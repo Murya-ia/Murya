@@ -4,6 +4,7 @@
 
 import { Logo } from '@murya/commun/logo';
 import type { UiLanguage } from '../i18n/i18n';
+import { Mascotte } from '../ui/Mascotte';
 
 const NAMES: Record<UiLanguage, string> = { dje: 'Zarma', fr: 'Français' };
 
@@ -17,6 +18,7 @@ export function LanguageScreen({
   return (
     <main className="page centre-vertical">
       <Logo size={56} />
+      <Mascotte humeur="salut" taille={128} />
       {options.map((language, i) => (
         <button
           key={language}

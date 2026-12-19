@@ -88,6 +88,36 @@ beforeAll(async () => {
   );
 });
 
+describe('inscription libre', () => {
+  it('crée une invitation sans recruteur et un jeton qui ouvre le parcours', async () => {
+    const res = await call<{ jeton: string }>('voice_self_register', 'dje');
+    expect(res.jeton).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    const h = hash(res.jeton);
+    const { rows } = await db.query<{ recruiter_id: string | null }>(
+      `select recruiter_id from public.invites where token_hash = sha256(convert_to($1, 'UTF8'))`,
+      [res.jeton],
+    );
+    expect(rows[0]!.recruiter_id).toBeNull();
+
+    const session = await call<{ langue: string; voix: unknown }>('voice_session', h);
+    expect(session.langue).toBe('dje');
+    expect(session.voix).toBeNull();
+
+    // Le consentement crée une voix, elle aussi sans recruteur.
+    await call('voice_consent', h, consentId, POINTS, 'fr', 'Auto Test', null);
+    const { rows: spk } = await db.query<{ recruiter_id: string | null }>(
+      `select s.recruiter_id from public.speakers s join public.invites i on i.id = s.invite_id
+       where i.token_hash = sha256(convert_to($1, 'UTF8'))`,
+      [res.jeton],
+    );
+    expect(spk[0]!.recruiter_id).toBeNull();
+  });
+
+  it('refuse une langue inconnue', async () => {
+    await expect(call('voice_self_register', 'xx')).rejects.toThrow('langue_inconnue');
+  });
+});
+
 describe('invitations', () => {
   it('un recruteur crée un lien : seul le hachage du jeton est stocké', async () => {
     const token = await invite();

@@ -24,6 +24,7 @@ import { isOffline, type Sentence, type Session } from '../data/session';
 import { useT, type TextKey } from '../i18n/i18n';
 import { Icon } from '../ui/icons';
 import { LevelMeter } from '../ui/LevelMeter';
+import { Mascotte } from '../ui/Mascotte';
 import { ModelButton } from '../ui/ModelButton';
 
 /** Fréquence des voix variées (spec §4.1). La voix principale garde celle du téléphone (§4.2). */
@@ -241,9 +242,7 @@ export function RecordScreen({
   if (phase === 'pause') {
     return (
       <main className="page centre-vertical">
-        <span className="grande-icone">
-          <Icon name="valider" size={56} />
-        </span>
+        <Mascotte humeur="repos" taille={120} />
         <h1>{t('enregistrement.pause_titre')}</h1>
         <p>{t('enregistrement.pause_texte')}</p>
         <button onClick={() => setPhase('pret')}>{t('commun.continuer')}</button>
@@ -261,6 +260,13 @@ export function RecordScreen({
         : 'enregistrement.progression';
   const canOverride =
     (take?.problems.length ?? 0) > 0 && failedAttempts >= ATTEMPTS_BEFORE_OVERRIDE;
+  // Prompt oral : la phrase montrée est en français, la personne la dit en zarma à voix haute.
+  const isPrompt = current.mode === 'traduction_orale';
+  const consigne: TextKey = isPrompt
+    ? 'traduction.consigne'
+    : repetition
+      ? 'repetition.consigne'
+      : 'enregistrement.lisez';
 
   return (
     <main className="page ecran-enregistrement">
@@ -269,11 +275,15 @@ export function RecordScreen({
         <progress max={sentences.length} value={position - 1} />
       </div>
 
-      <p className="aide">{t(repetition ? 'repetition.consigne' : 'enregistrement.lisez')}</p>
-      <p className="phrase" lang={voiceLanguage}>
+      <p className="aide">{t(consigne)}</p>
+      <p
+        className={`phrase${isPrompt ? ' prompt-oral' : ''}`}
+        lang={isPrompt ? 'fr' : voiceLanguage}
+      >
         {current.texte}
       </p>
-      {repetition && <ModelButton api={api} sentenceId={current.id} />}
+      {isPrompt && <p className="aide traduire-rappel">{t('traduction.rappel')}</p>}
+      {repetition && !isPrompt && <ModelButton api={api} sentenceId={current.id} />}
 
       <LevelMeter rms={level} active={phase === 'enregistrement'} />
 

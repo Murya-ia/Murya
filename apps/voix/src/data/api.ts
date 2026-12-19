@@ -41,3 +41,20 @@ export function createApi(token: string, baseUrl = API_URL): Api {
     post: (path, body) => call('POST', path, body ?? {}),
   };
 }
+
+/**
+ * Inscription libre : crée une participation sans lien d'invitation et renvoie un jeton
+ * (à garder dans le téléphone comme un lien). Pas d'en-tête Authorization : c'est son but.
+ */
+export async function selfRegister(language = 'dje', baseUrl = API_URL): Promise<string> {
+  const response = await fetch(`${baseUrl}/inscription`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ langue: language }),
+  });
+  const data = (await response.json().catch(() => ({}))) as { jeton?: string; erreur?: string };
+  if (!response.ok || !data.jeton) {
+    throw new ApiError(response.status, data.erreur ?? `http_${response.status}`);
+  }
+  return data.jeton;
+}

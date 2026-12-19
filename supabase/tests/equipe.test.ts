@@ -58,6 +58,39 @@ beforeAll(async () => {
   for (let i = 1; i <= 4; i++) sentences.push(await createSentence(db, `S000${i}`, `Phrase ${i}`));
 });
 
+describe('suppression de phrases (spec §5.2)', () => {
+  it('seul un admin supprime ; les phrases sans audio partent, celles avec audio restent', async () => {
+    await createSentence(db, 'DEL1', 'À supprimer 1');
+    await createSentence(db, 'DEL2', 'À supprimer 2');
+    const withAudio = await createSentence(db, 'DELAUDIO', 'A un enregistrement');
+    await createRecording(db, speakerOfAwa, withAudio);
+
+    // Un non-admin ne peut pas supprimer.
+    await expect(
+      as(awa, `select public.delete_sentences('dje', $1) as r`, [['DEL1']]),
+    ).rejects.toThrow('acces_refuse');
+
+    // L'admin supprime les phrases sans audio et garde celle qui a un enregistrement.
+    const r = await as<{ supprimees: number; ignorees_avec_audio: number }>(
+      admin,
+      `select public.delete_sentences('dje', $1) as r`,
+      [['DEL1', 'DEL2', 'DELAUDIO']],
+    );
+    expect(r.supprimees).toBe(2);
+    expect(r.ignorees_avec_audio).toBe(1);
+
+    const { rows } = await db.query<{ code: string }>(
+      `select code from public.sentences where code = any($1) order by code`,
+      [['DEL1', 'DEL2', 'DELAUDIO']],
+    );
+    expect(rows.map((x) => x.code)).toEqual(['DELAUDIO']);
+
+    // Nettoyage : ne pas laisser d'enregistrement résiduel pour les tests d'écoute suivants.
+    await db.query(`delete from public.recordings where sentence_id = $1`, [withAudio]);
+    await db.query(`delete from public.sentences where id = $1`, [withAudio]);
+  });
+});
+
 describe('validation du test (spec §3.5)', () => {
   it('seul le recruteur de la voix (ou un admin) peut valider, avec un message pour refaire', async () => {
     const speaker = (await createSpeaker(db, awa)).id;
@@ -235,6 +268,52 @@ describe('import des phrases (spec §5.2)', () => {
        where s.code = 'S0100' order by v.version`,
     );
     expect(versions.map((v) => v.version)).toEqual([1, 2]);
+  });
+});
+
+describe('traduire à l’oral (prompt oral)', () => {
+  it('importe un prompt oral : texte = le français, mode = traduction_orale, zarma vide refusé', async () => {
+    const data = JSON.stringify([
+      { id: 'PR001', zarma: '', francais: 'Bonjour', mode: 'oral', statut: 'Validée' },
+      { id: 'PR002', zarma: '', francais: '', mode: 'oral', statut: 'Validée' },
+    ]);
+    const result = await as<Record<string, unknown>>(
+      admin,
+      `select public.import_sentences('dje', $1::jsonb) as r`,
+      [data],
+    );
+    expect(result).toMatchObject({ ajoutees: 1 });
+    expect(result.erreurs).toEqual([{ ligne: 3, id: 'PR002', erreur: 'texte_vide' }]);
+    const { rows } = await db.query<{ text: string; translation_fr: string | null; mode: string }>(
+      `select text, translation_fr, collection_mode as mode from public.sentences where code = 'PR001'`,
+    );
+    expect(rows[0]).toEqual({ text: 'Bonjour', translation_fr: null, mode: 'traduction_orale' });
+  });
+
+  it('pas de « validé » sans transcription ; « corrige » écrit le zarma, que l’export reprend', async () => {
+    const { rows: s } = await db.query<{ id: number }>(
+      `insert into public.sentences (language_code, code, text, collection_mode)
+       values ('dje', 'PR010', 'Merci', 'traduction_orale') returning id`,
+    );
+    const promptId = s[0]!.id;
+    const spk = (await createSpeaker(db, awa)).id;
+    await db.query(`update public.speakers set status = 'active' where id = $1`, [spk]);
+    const rec = await createRecording(db, spk, promptId);
+
+    await expect(submit(bachir, rec, 'valide')).rejects.toThrow('transcription_requise');
+    await submit(bachir, rec, 'corrige', ['Fofo']);
+
+    const { rows: ex } = await db.query<{ id: number }>(
+      `insert into public.exports (language_code, kind, version, requested_by)
+       values ('dje', 'varie', 999, $1) returning id`,
+      [admin],
+    );
+    const { rows: start } = await db.query<{ r: { audios: { phrase: string; texte: string }[] } }>(
+      `select public.worker_export_start($1) as r`,
+      [ex[0]!.id],
+    );
+    const audio = start[0]!.r.audios.find((a) => a.phrase === 'PR010');
+    expect(audio?.texte).toBe('Fofo');
   });
 });
 

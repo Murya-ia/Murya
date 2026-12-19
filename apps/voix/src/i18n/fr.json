@@ -23,6 +23,7 @@
 
   "consentement.titre": "Votre accord",
   "consentement.cocher": "Cochez chaque point pour donner votre accord :",
+  "consentement.lire_complet": "Lire le texte complet",
   "consentement.nom": "Votre nom",
   "consentement.contact": "Téléphone ou WhatsApp (facultatif)",
   "consentement.nom_a_part": "Votre nom est gardé à part. Il n'est jamais lié à votre voix.",
@@ -86,6 +87,8 @@
   "enregistrement.progression": "{n} / {total}",
   "enregistrement.a_refaire": "À refaire : {n} / {total}",
   "enregistrement.lisez": "Lisez cette phrase :",
+  "traduction.consigne": "Dites cette phrase en zarma, à voix haute :",
+  "traduction.rappel": "Dites-la comme vous le diriez tous les jours. Il n'y a pas une seule bonne façon.",
   "enregistrement.toucher": "Touchez pour enregistrer",
   "enregistrement.ouverture_micro": "Ouverture du micro…",
   "enregistrement.en_cours": "Parlez maintenant…",

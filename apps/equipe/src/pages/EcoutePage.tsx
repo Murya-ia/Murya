@@ -27,7 +27,13 @@ interface Item {
     valide_quand_meme?: boolean;
   } | null;
   reserve_jusqua: string;
-  phrase: { code: string; texte: string; traduction: string | null; mots: number };
+  phrase: {
+    code: string;
+    texte: string;
+    traduction: string | null;
+    mots: number;
+    mode?: 'lecture' | 'traduction_orale';
+  };
   voix: string;
   avis: { decision: string; motif: string | null; commentaire: string | null }[];
   double_ecoute?: boolean;
@@ -119,8 +125,12 @@ export function EcoutePage() {
       setError(errorText(rpcError));
       setItem(null);
     } else {
-      setItem(data as Item | null);
-      setCorrected((data as Item | null)?.phrase.texte ?? '');
+      const claimed = data as Item | null;
+      setItem(claimed);
+      // Prompt oral : le texte montré est le français ; la transcription zarma part de zéro.
+      setCorrected(
+        claimed?.phrase.mode === 'traduction_orale' ? '' : (claimed?.phrase.texte ?? ''),
+      );
     }
   }, [client, langue.code, mode]);
 
@@ -185,7 +195,8 @@ export function EcoutePage() {
       if (event.key === ' ') {
         event.preventDefault();
         player.current?.toggle();
-      } else if (event.key === '1') choose('valide');
+      } else if (event.key === '1')
+        choose(item.phrase.mode === 'traduction_orale' ? 'corrige' : 'valide');
       else if (event.key === '2') choose('corrige');
       else if (event.key === '3') choose('rejete');
       else if (event.key.toLowerCase() === 'd' && canDoubt(item)) choose('doute');
@@ -278,10 +289,20 @@ export function EcoutePage() {
             </span>
           </div>
 
-          <p className="texte-attendu" lang={langue.code}>
+          {item.phrase.mode === 'traduction_orale' && (
+            <p className="etape alerte">
+              Prompt oral · à transcrire en {langue.name_fr.toLowerCase()}
+            </p>
+          )}
+          <p
+            className="texte-attendu"
+            lang={item.phrase.mode === 'traduction_orale' ? 'fr' : langue.code}
+          >
             {item.phrase.texte}
           </p>
-          {item.phrase.traduction && <p className="aide">{item.phrase.traduction}</p>}
+          {item.phrase.mode !== 'traduction_orale' && item.phrase.traduction && (
+            <p className="aide">{item.phrase.traduction}</p>
+          )}
 
           <AudioPlayer key={item.id} recordingId={item.id} controlRef={player} />
           <Indicators item={item} />
@@ -299,12 +320,20 @@ export function EcoutePage() {
           )}
 
           <div className="decisions">
-            <button onClick={() => choose('valide')} disabled={busy}>
-              Validé <kbd>1</kbd>
-            </button>
-            <button className="secondaire" onClick={() => choose('corrige')} disabled={busy}>
-              À corriger <kbd>2</kbd>
-            </button>
+            {item.phrase.mode === 'traduction_orale' ? (
+              <button onClick={() => choose('corrige')} disabled={busy}>
+                Transcrire <kbd>1</kbd>
+              </button>
+            ) : (
+              <>
+                <button onClick={() => choose('valide')} disabled={busy}>
+                  Validé <kbd>1</kbd>
+                </button>
+                <button className="secondaire" onClick={() => choose('corrige')} disabled={busy}>
+                  À corriger <kbd>2</kbd>
+                </button>
+              </>
+            )}
             <button
               className="secondaire danger-texte"
               onClick={() => choose('rejete')}
@@ -324,7 +353,11 @@ export function EcoutePage() {
 
           {pending === 'corrige' && (
             <div className="complement">
-              <label htmlFor="corrige">Texte exactement comme il est dit dans l’audio</label>
+              <label htmlFor="corrige">
+                {item.phrase.mode === 'traduction_orale'
+                  ? `Transcription : écrivez en ${langue.name_fr.toLowerCase()} exactement ce qui est dit`
+                  : 'Texte exactement comme il est dit dans l’audio'}
+              </label>
               <textarea
                 id="corrige"
                 ref={textArea}
@@ -334,7 +367,9 @@ export function EcoutePage() {
                 lang={langue.code}
               />
               <button onClick={() => void submit('corrige')} disabled={busy || !corrected.trim()}>
-                Enregistrer la correction
+                {item.phrase.mode === 'traduction_orale'
+                  ? 'Enregistrer la transcription'
+                  : 'Enregistrer la correction'}
               </button>
             </div>
           )}

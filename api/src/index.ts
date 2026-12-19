@@ -8,6 +8,7 @@ import { checkR2Credentials } from './r2';
 import { proof } from './routes/proof';
 import { team } from './routes/team';
 import { voice } from './routes/voice';
+import { businessStatus, rpc, VoiceError } from './supabase';
 import { allowedOrigins } from './util';
 
 const app = new Hono<{ Bindings: Env }>();
@@ -31,7 +32,7 @@ const limitByIp: MiddlewareHandler<{ Bindings: Env }> = async (c, next) => {
   if (result?.success === false) return c.json({ erreur: 'trop_de_requetes' }, 429);
   await next();
 };
-for (const path of ['/sante', '/telechargement/*', '/preuve/*', '/equipe/*']) {
+for (const path of ['/sante', '/inscription', '/telechargement/*', '/preuve/*', '/equipe/*']) {
   app.use(path, limitByIp);
 }
 
@@ -42,6 +43,25 @@ app.get('/sante', async (c) => {
   if (c.req.query('verifier') !== 'r2') return c.json({ ok: true, ...health });
   const r2 = await checkR2Credentials(c.env);
   return c.json({ ok: r2 === 'ok', ...health, r2 }, r2 === 'ok' ? 200 : 503);
+});
+
+// Inscription libre : crée une invitation « auto » et renvoie son jeton. Aucun jeton requis
+// pour l'appeler (c'est son but), mais la limite par adresse IP (ci-dessus) freine les abus.
+const LANGUAGE_RE = /^[a-z]{2,3}$/;
+app.post('/inscription', async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as { langue?: unknown };
+  const langue = typeof body.langue === 'string' ? body.langue : 'dje';
+  if (!LANGUAGE_RE.test(langue)) return c.json({ erreur: 'requete_invalide' }, 400);
+  try {
+    const result = await rpc(c.env, 'voice_self_register', { p_language: langue });
+    return c.json(result);
+  } catch (error) {
+    if (error instanceof VoiceError) {
+      return c.json({ erreur: error.code }, businessStatus(error.code) as 400);
+    }
+    console.error(`inscription : ${(error as Error).message}`);
+    return c.json({ erreur: 'erreur_interne' }, 500);
+  }
 });
 
 app.route('/telechargement', downloads);

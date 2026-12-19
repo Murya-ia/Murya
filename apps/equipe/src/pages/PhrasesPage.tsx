@@ -20,6 +20,7 @@ interface SentenceRow {
   theme: string | null;
   active: boolean;
   is_test: boolean;
+  collection_mode: 'lecture' | 'traduction_orale';
   version: number;
   validated_reads: number;
   pending_reads: number;
@@ -34,6 +35,7 @@ export function PhrasesPage() {
   const [search, setSearch] = useState('');
   const [onlyFlagged, setOnlyFlagged] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [deleteResult, setDeleteResult] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const all: SentenceRow[] = [];
@@ -41,7 +43,7 @@ export function PhrasesPage() {
       const { data, error: loadError } = await client
         .from('sentences')
         .select(
-          'id, code, text, translation_fr, theme, active, is_test, version, validated_reads, pending_reads',
+          'id, code, text, translation_fr, theme, active, is_test, collection_mode, version, validated_reads, pending_reads',
         )
         .eq('language_code', langue.code)
         .order('code')
@@ -87,6 +89,34 @@ export function PhrasesPage() {
     else void load();
   }
 
+  async function deleteFiltered() {
+    const codes = visible.map((s) => s.code);
+    if (codes.length === 0) return;
+    if (
+      !confirm(
+        `Supprimer définitivement ${codes.length} phrase(s) ? ` +
+          `Les phrases déjà enregistrées seront conservées. Action irréversible.`,
+      )
+    )
+      return;
+    setError(null);
+    setDeleteResult(null);
+    const { data, error: delError } = await client.rpc('delete_sentences', {
+      p_language: langue.code,
+      p_codes: codes,
+    });
+    if (delError) return setError(errorText(delError));
+    const r = data as { supprimees: number; ignorees_avec_audio: number };
+    setDeleteResult(
+      `${r.supprimees} phrase(s) supprimée(s)` +
+        (r.ignorees_avec_audio
+          ? ` · ${r.ignorees_avec_audio} conservée(s) (déjà enregistrée(s))`
+          : '') +
+        '.',
+    );
+    void load();
+  }
+
   const stats = useMemo(() => {
     const list = (sentences ?? []).filter((s) => s.active && !s.is_test);
     const byReads = [0, 1, 2, 3].map(
@@ -124,7 +154,13 @@ export function PhrasesPage() {
             />
             Seulement les phrases signalées ({flags.size})
           </label>
+          {has('admin') && search.trim() !== '' && visible.length > 0 && (
+            <button className="petit lien" onClick={() => void deleteFiltered()}>
+              Supprimer définitivement ces {visible.length}
+            </button>
+          )}
         </div>
+        {deleteResult && <p className="message succes">{deleteResult}</p>}
         {!sentences ? (
           <p>Chargement…</p>
         ) : (
@@ -146,9 +182,14 @@ export function PhrasesPage() {
                     <td>
                       {s.code}
                       {s.is_test && <span className="pastille-discrete">test</span>}
+                      {s.collection_mode === 'traduction_orale' && (
+                        <span className="pastille-discrete">prompt oral</span>
+                      )}
                       {s.version > 1 && <span className="pastille-discrete">v{s.version}</span>}
                     </td>
-                    <td lang={langue.code}>{s.text}</td>
+                    <td lang={s.collection_mode === 'traduction_orale' ? 'fr' : langue.code}>
+                      {s.text}
+                    </td>
                     <td className="aide">{s.translation_fr}</td>
                     <td>
                       {s.validated_reads}
@@ -250,6 +291,13 @@ function CsvImport({ onImported }: { onImported: () => void }) {
         francais, theme, auteur, relu_par, statut (et « test » = oui pour les 5 phrases du test).
         Seules les lignes au statut « Validée » sont importées ; une phrase existante est mise à
         jour par son id, avec une nouvelle version si son texte change.
+      </p>
+      <p className="aide">
+        Colonne <strong>mode</strong> facultative : laissez vide pour une phrase à lire ; mettez{' '}
+        <strong>oral</strong> pour un prompt oral (la personne voit le <strong>français</strong> et
+        le dit en {langue.name_fr.toLowerCase()} à voix haute — l'équipe transcrit ensuite à
+        l'écoute). Pour un prompt oral, le texte montré vient de la colonne{' '}
+        <strong>francais</strong> ; la colonne {column} reste vide.
       </p>
       <input
         type="file"

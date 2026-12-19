@@ -1,13 +1,14 @@
-// Consentement complet (spec §3.2) : texte versionné, bouton « Écouter », une case par point.
+// Consentement (spec §3.2) : texte versionné, une case à cocher par point, et un lien
+// « Lire le texte complet » (le texte important est sur les cases elles-mêmes). Pas d'audio :
+// les personnes qui lisent peu passent par le consentement oral assisté (recruteur).
 // « J'accepte » n'est actif que si toutes les cases sont cochées (et le nom saisi la première fois).
 
 import { useState, type FormEvent } from 'react';
 import { Logo } from '@murya/commun/logo';
 import type { Api } from '../data/api';
-import { consentAudio, consentText } from '../data/consent';
+import { consentText } from '../data/consent';
 import type { Session } from '../data/session';
 import { useLanguage, useT } from '../i18n/i18n';
-import { ListenButton } from '../ui/ListenButton';
 import { ErrorMessage } from '../ui/ErrorMessage';
 
 export function ConsentScreen({
@@ -65,8 +66,6 @@ export function ConsentScreen({
       <Logo size={36} />
       <h1>{t('consentement.titre')}</h1>
       {!firstVisit && <p className="message alerte">{t('consentement.nouvelle_version')}</p>}
-      <ListenButton src={consentAudio(session, language, 'complet')} />
-      {text.intro && <p className="texte-long">{text.intro}</p>}
 
       <form className="formulaire" onSubmit={(e) => void submit(e)}>
         <p>{t('consentement.cocher')}</p>
@@ -76,6 +75,13 @@ export function ConsentScreen({
             <span>{text.points?.[point] ?? point}</span>
           </label>
         ))}
+
+        {text.intro && (
+          <details className="texte-complet">
+            <summary>{t('consentement.lire_complet')}</summary>
+            <p className="texte-long">{text.intro}</p>
+          </details>
+        )}
 
         {firstVisit && (
           <>
