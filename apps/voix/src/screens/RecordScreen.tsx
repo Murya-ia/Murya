@@ -276,7 +276,10 @@ export function RecordScreen({
       </div>
 
       <p className="aide">{t(consigne)}</p>
-      <p className={`phrase${isPrompt ? ' prompt-oral' : ''}`} lang={isPrompt ? 'fr' : voiceLanguage}>
+      <p
+        className={`phrase${isPrompt ? ' prompt-oral' : ''}`}
+        lang={isPrompt ? 'fr' : voiceLanguage}
+      >
         {current.texte}
       </p>
       {isPrompt && <p className="aide traduire-rappel">{t('traduction.rappel')}</p>}

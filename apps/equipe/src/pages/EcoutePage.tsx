@@ -290,7 +290,9 @@ export function EcoutePage() {
           </div>
 
           {item.phrase.mode === 'traduction_orale' && (
-            <p className="etape alerte">Prompt oral · à transcrire en {langue.name_fr.toLowerCase()}</p>
+            <p className="etape alerte">
+              Prompt oral · à transcrire en {langue.name_fr.toLowerCase()}
+            </p>
           )}
           <p
             className="texte-attendu"

@@ -69,13 +69,31 @@ export function Mascotte({
           <circle cx="78" cy="86" r="6" fill="#3B2A1E" />
           <circle cx="52" cy="84" r="2" fill="#fff" />
           <circle cx="80" cy="84" r="2" fill="#fff" />
-          <path d="M57 110 q7 5 14 0" stroke="#3B2A1E" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+          <path
+            d="M57 110 q7 5 14 0"
+            stroke="#3B2A1E"
+            strokeWidth="3.5"
+            strokeLinecap="round"
+            fill="none"
+          />
         </>
       )}
 
       {/* Marques faciales sombres (de l'œil vers le nez) */}
-      <path d="M50 94 L59 116" stroke="#C98F55" strokeWidth="2.5" strokeLinecap="round" opacity="0.6" />
-      <path d="M78 94 L69 116" stroke="#C98F55" strokeWidth="2.5" strokeLinecap="round" opacity="0.6" />
+      <path
+        d="M50 94 L59 116"
+        stroke="#C98F55"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        opacity="0.6"
+      />
+      <path
+        d="M78 94 L69 116"
+        stroke="#C98F55"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        opacity="0.6"
+      />
       {/* Nez */}
       <ellipse cx="64" cy="118" rx="6" ry="4.5" fill="#3B2A1E" />
 
