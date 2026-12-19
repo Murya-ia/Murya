@@ -23,6 +23,7 @@
 
   "consentement.titre": "Votre accord",
   "consentement.cocher": "Cochez chaque point pour donner votre accord :",
+  "consentement.lire_complet": "Lire le texte complet",
   "consentement.nom": "Votre nom",
   "consentement.contact": "Téléphone ou WhatsApp (facultatif)",
   "consentement.nom_a_part": "Votre nom est gardé à part. Il n'est jamais lié à votre voix.",
