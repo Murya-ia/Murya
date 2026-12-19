@@ -44,6 +44,8 @@ export interface Sentence {
   code: string;
   texte: string;
   version: number;
+  /** 'traduction_orale' : `texte` est un prompt FRANÇAIS à dire en zarma à voix haute. */
+  mode?: 'lecture' | 'traduction_orale';
   enregistree?: boolean;
   sautee?: boolean;
 }

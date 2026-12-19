@@ -62,6 +62,8 @@ export function errorText(error: { message?: string } | null | undefined): strin
     deja_verifie: 'Cet audio a déjà été vérifié.',
     message_obligatoire: 'Écrivez un court message pour expliquer quoi refaire.',
     texte_corrige_obligatoire: 'Écrivez le texte exactement comme il est dit dans l’audio.',
+    transcription_requise:
+      'Prompt oral : écrivez la transcription (bouton « Transcrire ») au lieu de « Validé ».',
     motif_obligatoire: 'Choisissez un motif de rejet.',
     test_pas_en_attente: 'Ce test a déjà été traité.',
     lien_expire: 'Ce lien a expiré ou a été révoqué.',

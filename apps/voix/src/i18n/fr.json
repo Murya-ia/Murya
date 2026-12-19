@@ -86,6 +86,8 @@
   "enregistrement.progression": "{n} / {total}",
   "enregistrement.a_refaire": "À refaire : {n} / {total}",
   "enregistrement.lisez": "Lisez cette phrase :",
+  "traduction.consigne": "Dites cette phrase en zarma, à voix haute :",
+  "traduction.rappel": "Dites-la comme vous le diriez tous les jours. Il n'y a pas une seule bonne façon.",
   "enregistrement.toucher": "Touchez pour enregistrer",
   "enregistrement.ouverture_micro": "Ouverture du micro…",
   "enregistrement.en_cours": "Parlez maintenant…",

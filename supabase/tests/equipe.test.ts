@@ -271,6 +271,52 @@ describe('import des phrases (spec §5.2)', () => {
   });
 });
 
+describe('traduire à l’oral (prompt oral)', () => {
+  it('importe un prompt oral : texte = le français, mode = traduction_orale, zarma vide refusé', async () => {
+    const data = JSON.stringify([
+      { id: 'PR001', zarma: '', francais: 'Bonjour', mode: 'oral', statut: 'Validée' },
+      { id: 'PR002', zarma: '', francais: '', mode: 'oral', statut: 'Validée' },
+    ]);
+    const result = await as<Record<string, unknown>>(
+      admin,
+      `select public.import_sentences('dje', $1::jsonb) as r`,
+      [data],
+    );
+    expect(result).toMatchObject({ ajoutees: 1 });
+    expect(result.erreurs).toEqual([{ ligne: 3, id: 'PR002', erreur: 'texte_vide' }]);
+    const { rows } = await db.query<{ text: string; translation_fr: string | null; mode: string }>(
+      `select text, translation_fr, collection_mode as mode from public.sentences where code = 'PR001'`,
+    );
+    expect(rows[0]).toEqual({ text: 'Bonjour', translation_fr: null, mode: 'traduction_orale' });
+  });
+
+  it('pas de « validé » sans transcription ; « corrige » écrit le zarma, que l’export reprend', async () => {
+    const { rows: s } = await db.query<{ id: number }>(
+      `insert into public.sentences (language_code, code, text, collection_mode)
+       values ('dje', 'PR010', 'Merci', 'traduction_orale') returning id`,
+    );
+    const promptId = s[0]!.id;
+    const spk = (await createSpeaker(db, awa)).id;
+    await db.query(`update public.speakers set status = 'active' where id = $1`, [spk]);
+    const rec = await createRecording(db, spk, promptId);
+
+    await expect(submit(bachir, rec, 'valide')).rejects.toThrow('transcription_requise');
+    await submit(bachir, rec, 'corrige', ['Fofo']);
+
+    const { rows: ex } = await db.query<{ id: number }>(
+      `insert into public.exports (language_code, kind, version, requested_by)
+       values ('dje', 'varie', 999, $1) returning id`,
+      [admin],
+    );
+    const { rows: start } = await db.query<{ r: { audios: { phrase: string; texte: string }[] } }>(
+      `select public.worker_export_start($1) as r`,
+      [ex[0]!.id],
+    );
+    const audio = start[0]!.r.audios.find((a) => a.phrase === 'PR010');
+    expect(audio?.texte).toBe('Fofo');
+  });
+});
+
 describe('consentement oral', () => {
   it("crée la voix avec un consentement « oral » et range le fichier avec l'identité", async () => {
     const { rows } = await db.query<{ id: string }>(

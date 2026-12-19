@@ -261,6 +261,13 @@ export function RecordScreen({
         : 'enregistrement.progression';
   const canOverride =
     (take?.problems.length ?? 0) > 0 && failedAttempts >= ATTEMPTS_BEFORE_OVERRIDE;
+  // Prompt oral : la phrase montrée est en français, la personne la dit en zarma à voix haute.
+  const isPrompt = current.mode === 'traduction_orale';
+  const consigne: TextKey = isPrompt
+    ? 'traduction.consigne'
+    : repetition
+      ? 'repetition.consigne'
+      : 'enregistrement.lisez';
 
   return (
     <main className="page ecran-enregistrement">
@@ -269,11 +276,12 @@ export function RecordScreen({
         <progress max={sentences.length} value={position - 1} />
       </div>
 
-      <p className="aide">{t(repetition ? 'repetition.consigne' : 'enregistrement.lisez')}</p>
-      <p className="phrase" lang={voiceLanguage}>
+      <p className="aide">{t(consigne)}</p>
+      <p className={`phrase${isPrompt ? ' prompt-oral' : ''}`} lang={isPrompt ? 'fr' : voiceLanguage}>
         {current.texte}
       </p>
-      {repetition && <ModelButton api={api} sentenceId={current.id} />}
+      {isPrompt && <p className="aide traduire-rappel">{t('traduction.rappel')}</p>}
+      {repetition && !isPrompt && <ModelButton api={api} sentenceId={current.id} />}
 
       <LevelMeter rms={level} active={phase === 'enregistrement'} />
 

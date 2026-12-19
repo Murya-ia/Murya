@@ -20,6 +20,7 @@ interface SentenceRow {
   theme: string | null;
   active: boolean;
   is_test: boolean;
+  collection_mode: 'lecture' | 'traduction_orale';
   version: number;
   validated_reads: number;
   pending_reads: number;
@@ -42,7 +43,7 @@ export function PhrasesPage() {
       const { data, error: loadError } = await client
         .from('sentences')
         .select(
-          'id, code, text, translation_fr, theme, active, is_test, version, validated_reads, pending_reads',
+          'id, code, text, translation_fr, theme, active, is_test, collection_mode, version, validated_reads, pending_reads',
         )
         .eq('language_code', langue.code)
         .order('code')
@@ -181,9 +182,14 @@ export function PhrasesPage() {
                     <td>
                       {s.code}
                       {s.is_test && <span className="pastille-discrete">test</span>}
+                      {s.collection_mode === 'traduction_orale' && (
+                        <span className="pastille-discrete">prompt oral</span>
+                      )}
                       {s.version > 1 && <span className="pastille-discrete">v{s.version}</span>}
                     </td>
-                    <td lang={langue.code}>{s.text}</td>
+                    <td lang={s.collection_mode === 'traduction_orale' ? 'fr' : langue.code}>
+                      {s.text}
+                    </td>
                     <td className="aide">{s.translation_fr}</td>
                     <td>
                       {s.validated_reads}
@@ -285,6 +291,13 @@ function CsvImport({ onImported }: { onImported: () => void }) {
         francais, theme, auteur, relu_par, statut (et « test » = oui pour les 5 phrases du test).
         Seules les lignes au statut « Validée » sont importées ; une phrase existante est mise à
         jour par son id, avec une nouvelle version si son texte change.
+      </p>
+      <p className="aide">
+        Colonne <strong>mode</strong> facultative : laissez vide pour une phrase à lire ; mettez{' '}
+        <strong>oral</strong> pour un prompt oral (la personne voit le <strong>français</strong> et
+        le dit en {langue.name_fr.toLowerCase()} à voix haute — l'équipe transcrit ensuite à
+        l'écoute). Pour un prompt oral, le texte montré vient de la colonne{' '}
+        <strong>francais</strong> ; la colonne {column} reste vide.
       </p>
       <input
         type="file"
