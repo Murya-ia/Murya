@@ -24,6 +24,7 @@ import { isOffline, type Sentence, type Session } from '../data/session';
 import { useT, type TextKey } from '../i18n/i18n';
 import { Icon } from '../ui/icons';
 import { LevelMeter } from '../ui/LevelMeter';
+import { Mascotte } from '../ui/Mascotte';
 import { ModelButton } from '../ui/ModelButton';
 
 /** Fréquence des voix variées (spec §4.1). La voix principale garde celle du téléphone (§4.2). */
@@ -241,9 +242,7 @@ export function RecordScreen({
   if (phase === 'pause') {
     return (
       <main className="page centre-vertical">
-        <span className="grande-icone">
-          <Icon name="valider" size={56} />
-        </span>
+        <Mascotte humeur="repos" taille={120} />
         <h1>{t('enregistrement.pause_titre')}</h1>
         <p>{t('enregistrement.pause_texte')}</p>
         <button onClick={() => setPhase('pret')}>{t('commun.continuer')}</button>

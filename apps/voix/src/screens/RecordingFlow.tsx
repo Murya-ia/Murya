@@ -87,7 +87,7 @@ export function RecordingFlow({
   if (data.etape === 'sans_modele') {
     return (
       <MessageScreen
-        icon="valider"
+        mascotte="salut"
         title={t('repetition.sans_modele_titre')}
         action={{ label: t('attente.verifier'), onClick: () => void load() }}
       >
@@ -103,7 +103,7 @@ export function RecordingFlow({
   ) {
     return (
       <MessageScreen
-        icon="valider"
+        mascotte="bravo"
         title={t('verification.titre', { n: sessionNumber ?? '' })}
         action={{ label: t('attente.verifier'), onClick: () => void load() }}
       >
@@ -142,7 +142,7 @@ export function RecordingFlow({
     const total =
       (data.total ?? 0) || data.phrases.filter((p) => p.enregistree).length + queueState.pending;
     return (
-      <MessageScreen icon="valider" title={t('fin.titre')}>
+      <MessageScreen mascotte="bravo" title={t('fin.titre')}>
         <p>{t('fin.texte', { n: total })}</p>
         {queueState.pending > 0 && <p className="message alerte">{t('fin.envois_restants')}</p>}
       </MessageScreen>
@@ -186,7 +186,7 @@ function WaitingScreen({ onRefresh }: { onRefresh: () => void }) {
   const t = useT();
   return (
     <MessageScreen
-      icon="valider"
+      mascotte="bravo"
       title={t('attente.titre')}
       action={{ label: t('attente.verifier'), onClick: onRefresh }}
     >

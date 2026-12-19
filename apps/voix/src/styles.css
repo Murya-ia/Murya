@@ -446,6 +446,12 @@ button.lien {
   overflow-wrap: anywhere;
 }
 
+/* Mascotte (gazelle) : centrée, un peu d'air autour. */
+.mascotte {
+  display: block;
+  margin: 4px auto 8px;
+}
+
 /* Prompt oral : la phrase est en français, à dire en zarma. Liseré vert pour la distinguer. */
 .phrase.prompt-oral {
   border-color: var(--vert);
