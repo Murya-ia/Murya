@@ -1,0 +1,32 @@
+# Applique le seed du consentement (supabase/seed/consentement_dje.sql) à un environnement,
+# à la main : GitHub > Actions > « Seed du consentement » > Run workflow > staging ou production.
+# Utilise le secret SUPABASE_DB_URL de l'environnement choisi (personne ne tape de mot de passe).
+# Le seed est idempotent : le relancer ne crée une nouvelle version que si le texte a changé.
+name: Seed du consentement
+
+on:
+  workflow_dispatch:
+    inputs:
+      environnement:
+        description: staging ou production
+        type: choice
+        options: [staging, production]
+        default: staging
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seed-consentement-${{ inputs.environnement }}
+  cancel-in-progress: false
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environnement }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Appliquer le seed du consentement
+        run: psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/seed/consentement_dje.sql
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
