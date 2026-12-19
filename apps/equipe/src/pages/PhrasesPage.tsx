@@ -34,6 +34,7 @@ export function PhrasesPage() {
   const [search, setSearch] = useState('');
   const [onlyFlagged, setOnlyFlagged] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [deleteResult, setDeleteResult] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const all: SentenceRow[] = [];
@@ -87,6 +88,34 @@ export function PhrasesPage() {
     else void load();
   }
 
+  async function deleteFiltered() {
+    const codes = visible.map((s) => s.code);
+    if (codes.length === 0) return;
+    if (
+      !confirm(
+        `Supprimer définitivement ${codes.length} phrase(s) ? ` +
+          `Les phrases déjà enregistrées seront conservées. Action irréversible.`,
+      )
+    )
+      return;
+    setError(null);
+    setDeleteResult(null);
+    const { data, error: delError } = await client.rpc('delete_sentences', {
+      p_language: langue.code,
+      p_codes: codes,
+    });
+    if (delError) return setError(errorText(delError));
+    const r = data as { supprimees: number; ignorees_avec_audio: number };
+    setDeleteResult(
+      `${r.supprimees} phrase(s) supprimée(s)` +
+        (r.ignorees_avec_audio
+          ? ` · ${r.ignorees_avec_audio} conservée(s) (déjà enregistrée(s))`
+          : '') +
+        '.',
+    );
+    void load();
+  }
+
   const stats = useMemo(() => {
     const list = (sentences ?? []).filter((s) => s.active && !s.is_test);
     const byReads = [0, 1, 2, 3].map(
@@ -124,7 +153,13 @@ export function PhrasesPage() {
             />
             Seulement les phrases signalées ({flags.size})
           </label>
+          {has('admin') && search.trim() !== '' && visible.length > 0 && (
+            <button className="petit lien" onClick={() => void deleteFiltered()}>
+              Supprimer définitivement ces {visible.length}
+            </button>
+          )}
         </div>
+        {deleteResult && <p className="message succes">{deleteResult}</p>}
         {!sentences ? (
           <p>Chargement…</p>
         ) : (

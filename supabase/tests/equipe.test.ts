@@ -58,6 +58,39 @@ beforeAll(async () => {
   for (let i = 1; i <= 4; i++) sentences.push(await createSentence(db, `S000${i}`, `Phrase ${i}`));
 });
 
+describe('suppression de phrases (spec §5.2)', () => {
+  it('seul un admin supprime ; les phrases sans audio partent, celles avec audio restent', async () => {
+    await createSentence(db, 'DEL1', 'À supprimer 1');
+    await createSentence(db, 'DEL2', 'À supprimer 2');
+    const withAudio = await createSentence(db, 'DELAUDIO', 'A un enregistrement');
+    await createRecording(db, speakerOfAwa, withAudio);
+
+    // Un non-admin ne peut pas supprimer.
+    await expect(
+      as(awa, `select public.delete_sentences('dje', $1) as r`, [['DEL1']]),
+    ).rejects.toThrow('acces_refuse');
+
+    // L'admin supprime les phrases sans audio et garde celle qui a un enregistrement.
+    const r = await as<{ supprimees: number; ignorees_avec_audio: number }>(
+      admin,
+      `select public.delete_sentences('dje', $1) as r`,
+      [['DEL1', 'DEL2', 'DELAUDIO']],
+    );
+    expect(r.supprimees).toBe(2);
+    expect(r.ignorees_avec_audio).toBe(1);
+
+    const { rows } = await db.query<{ code: string }>(
+      `select code from public.sentences where code = any($1) order by code`,
+      [['DEL1', 'DEL2', 'DELAUDIO']],
+    );
+    expect(rows.map((x) => x.code)).toEqual(['DELAUDIO']);
+
+    // Nettoyage : ne pas laisser d'enregistrement résiduel pour les tests d'écoute suivants.
+    await db.query(`delete from public.recordings where sentence_id = $1`, [withAudio]);
+    await db.query(`delete from public.sentences where id = $1`, [withAudio]);
+  });
+});
+
 describe('validation du test (spec §3.5)', () => {
   it('seul le recruteur de la voix (ou un admin) peut valider, avec un message pour refaire', async () => {
     const speaker = (await createSpeaker(db, awa)).id;
