@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { orthographyAlerts } from './orthography';
+import { normalizeOrthography, orthographyAlerts } from './orthography';
 
 describe('orthographyAlerts', () => {
   it("n'alerte pas sur une phrase écrite selon l'alphabet officiel", () => {
@@ -58,5 +58,38 @@ describe('orthographyAlerts, autres langues', () => {
   it('garde seulement les alertes communes', () => {
     expect(orthographyAlerts('nya bang é', 'hau')).toEqual([]);
     expect(orthographyAlerts('a  b', 'hau')).toContain('espaces_en_trop');
+  });
+});
+
+describe('normalizeOrthography', () => {
+  it('zarma : « ng » en fin de syllabe → ŋ, « ny » → ɲ', () => {
+    expect(normalizeOrthography('bang')).toBe('baŋ');
+    expect(normalizeOrthography('nya')).toBe('ɲa');
+    expect(normalizeOrthography('Nya')).toBe('Ɲa');
+    // « ng » suivi d'une voyelle n'est pas touché (peut être n+g).
+    expect(normalizeOrthography('nga')).toBe('nga');
+  });
+
+  it('zarma : le texte corrigé ne déclenche plus les alertes', () => {
+    expect(orthographyAlerts(normalizeOrthography('nya bang'))).not.toContain('ny_au_lieu_de_ɲ');
+    expect(orthographyAlerts(normalizeOrthography('nya bang'))).not.toContain('ng_au_lieu_de_ŋ');
+  });
+
+  it('kanouri : ə → ǝ, r + barre → ɍ', () => {
+    expect(normalizeOrthography('kə', 'kby')).toBe('kǝ');
+    expect(normalizeOrthography('kar\u0335a', 'kby')).toBe('kaɍa');
+  });
+
+  it('tamasheq : γ grec → ɣ latin, ə → ǝ', () => {
+    expect(normalizeOrthography('aγa', 'ttq')).toBe('aɣa');
+    expect(normalizeOrthography('ə', 'ttq')).toBe('ǝ');
+  });
+
+  it('réduit les espaces et rogne, dans toutes les langues', () => {
+    expect(normalizeOrthography('  a   b  ', 'hau')).toBe('a b');
+  });
+
+  it('ne change rien quand tout est déjà correct', () => {
+    expect(normalizeOrthography('Ay ga koy ɲaŋ do.')).toBe('Ay ga koy ɲaŋ do.');
   });
 });

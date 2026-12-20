@@ -4,6 +4,7 @@
 // la « Double écoute » (spec §5.5), à l'aveugle.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { normalizeOrthography } from '@murya/commun';
 import { AudioPlayer, type PlayerControl } from '../components/AudioPlayer';
 import { errorText, useTeam } from '../lib/team';
 import { ownRecruits, type ReviewCounts } from './AccueilPage';
@@ -366,6 +367,11 @@ export function EcoutePage() {
                 rows={2}
                 lang={langue.code}
               />
+              <OrthographySuggestion
+                text={corrected}
+                language={langue.code}
+                onApply={setCorrected}
+              />
               <button onClick={() => void submit('corrige')} disabled={busy || !corrected.trim()}>
                 {item.phrase.mode === 'traduction_orale'
                   ? 'Enregistrer la transcription'
@@ -409,6 +415,36 @@ export function EcoutePage() {
 /** « Doute » : seulement en première écoute (pas sur un doute, ni en double écoute). */
 function canDoubt(item: Item): boolean {
   return item.statut !== 'doute' && !item.double_ecoute;
+}
+
+/**
+ * Propose l'orthographe officielle du texte transcrit, sans l'imposer : si une correction est
+ * possible, on l'affiche et l'équipe l'applique d'un clic. On ne montre rien pour une simple
+ * différence d'espaces (bruit pendant la saisie).
+ */
+function OrthographySuggestion({
+  text,
+  language,
+  onApply,
+}: {
+  text: string;
+  language: string;
+  onApply: (value: string) => void;
+}) {
+  const suggestion = normalizeOrthography(text, language);
+  const sameContent = suggestion === text.replace(/\s+/g, ' ').trim();
+  if (!text.trim() || sameContent) return null;
+  return (
+    <div className="message alerte suggestion-ortho">
+      <p>Orthographe officielle suggérée :</p>
+      <p lang={language}>
+        <strong>{suggestion}</strong>
+      </p>
+      <button type="button" className="petit" onClick={() => onApply(suggestion)}>
+        Appliquer la correction
+      </button>
+    </div>
+  );
 }
 
 function CommentField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
