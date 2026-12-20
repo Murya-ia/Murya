@@ -215,7 +215,7 @@ describe('consentement', () => {
 });
 
 describe('test et lot', () => {
-  it('enregistre les 5 phrases de test, puis passe en attente du recruteur', async () => {
+  it('enregistre les 5 phrases de test, puis la voix passe active (sans attente)', async () => {
     const h = await readyVoice();
     const etape = await call<{ etape: string; phrases: { id: number }[] }>('voice_sentences', h);
     expect(etape.etape).toBe('test');
@@ -223,9 +223,11 @@ describe('test et lot', () => {
 
     for (const [i, sentence] of testSentences.entries()) {
       const { confirmed } = await recordAndConfirm(h, sentence);
-      expect(confirmed.statut_voix).toBe(i < 4 ? 'inscrite' : 'test_en_attente');
+      // Collecte bénévole : le test ne passe plus « en attente », la voix devient active.
+      expect(confirmed.statut_voix).toBe(i < 4 ? 'inscrite' : 'active');
     }
-    expect((await call<{ etape: string }>('voice_sentences', h)).etape).toBe('attente');
+    // Pas d'attente : la voix enchaîne directement sur son lot.
+    expect((await call<{ etape: string }>('voice_sentences', h)).etape).toBe('lot');
     const { rows } = await db.query<{ n: number }>(
       `select count(*)::int as n from public.jobs where kind = 'verifier_audio'`,
     );
