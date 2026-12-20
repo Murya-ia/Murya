@@ -59,6 +59,39 @@ export function orthographyAlerts(text: string, language = 'dje'): OrthographyAl
   return alerts;
 }
 
+/**
+ * Propose une version normalisée du texte selon l'alphabet officiel, SANS jamais l'imposer :
+ * l'équipe la relit et l'applique si elle veut. On ne corrige que les cas sûrs (les mêmes que
+ * les alertes) ; les cas ambigus (nasales, apostrophes) restent signalés, pas remplacés.
+ *   - zarma (dje) : « ng » en fin de syllabe → « ŋ » ; « ny » → « ɲ ».
+ *   - kanouri (kby) : « ə » → « ǝ » ; « r̵ » (r + barre) → « ɍ ».
+ *   - tamasheq (ttq) : « γ » grec → « ɣ » latin ; « ə » → « ǝ ».
+ * Dans toutes les langues : espaces multiples réduits, texte rogné.
+ */
+export function normalizeOrthography(text: string, language = 'dje'): string {
+  let s = text.normalize('NFC');
+  if (language === 'dje') {
+    // « ng » qui n'est PAS suivi d'une voyelle (fin de syllabe) → « ŋ » (comme l'alerte).
+    s = s
+      .replace(/NG(?![aeiouAEIOUɛɔ])/g, 'Ŋ')
+      .replace(/Ng(?![aeiouAEIOUɛɔ])/g, 'Ŋ')
+      .replace(/ng(?![aeiouAEIOUɛɔ])/g, 'ŋ');
+    // « ny » → « ɲ » (digramme de l'alphabet officiel).
+    s = s.replace(/NY/g, 'Ɲ').replace(/Ny/g, 'Ɲ').replace(/ny/g, 'ɲ');
+  }
+  if (language === 'kby') {
+    s = s.replace(/ə/g, 'ǝ');
+    s = s.replace(/([rR])\u0335/g, (_m, r: string) => (r === 'R' ? 'Ɍ' : 'ɍ'));
+  }
+  if (language === 'ttq') {
+    s = s.replace(/[γΓ]/g, (c) => (c === 'Γ' ? 'Ɣ' : 'ɣ'));
+    s = s.replace(/ə/g, 'ǝ');
+  }
+  // Espaces : un seul entre les mots, rien aux extrémités.
+  s = s.replace(/\s+/g, ' ').trim();
+  return s;
+}
+
 export const ORTHOGRAPHY_ALERT_TEXT: Record<OrthographyAlert, string> = {
   tilde_au_dessus:
     'Tilde au-dessus (ã, ẽ…) : les nasales s’écrivent avec le tilde sous la voyelle (a̰, ḛ…).',
