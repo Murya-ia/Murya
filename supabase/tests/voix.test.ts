@@ -321,6 +321,29 @@ describe('test et lot', () => {
     expect(await voiceStatus(h)).toBe('terminee');
   });
 
+  it('respecte le nombre de phrases défini sur le lien (quota), au lieu du réglage global', async () => {
+    const token = await asUser(db, recruiter, async () => {
+      const { rows } = await db.query<{ token: string }>(
+        `select token from public.create_invite($1, 'dje', $2)`,
+        ['Quota 2', 2],
+      );
+      return rows[0]!.token;
+    });
+    const h = hash(token);
+    await call('voice_consent', h, consentId, POINTS, 'fr', 'Quota Test', null);
+    await call('voice_profile', h, 'femme', '26-40', 'Niamey', 'zarma', null);
+    for (const s of testSentences) await recordAndConfirm(h, s);
+    await db.query(
+      `update public.speakers set status = 'active', test_reviewed_at = now()
+       where invite_id = (select id from public.invites where token_hash = decode($1, 'hex'))`,
+      [h],
+    );
+    // batch_size global = 3 ; le quota du lien (2) doit l'emporter.
+    const lot = await call<{ etape: string; phrases: unknown[] }>('voice_sentences', h);
+    expect(lot.etape).toBe('lot');
+    expect(lot.phrases).toHaveLength(2);
+  });
+
   it("bloque l'enregistrement tant que la fiche n'est pas remplie", async () => {
     const h = hash(await invite());
     await call('voice_consent', h, consentId, POINTS, 'fr', 'Nom', null);
