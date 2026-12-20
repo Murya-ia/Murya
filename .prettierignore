@@ -4,6 +4,7 @@ dist
 coverage
 package-lock.json
 supabase/migrations
+supabase/maintenance
 MURYA_SPEC.md
 docs/exemples
 worker/.venv
