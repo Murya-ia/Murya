@@ -1,5 +1,6 @@
 // Parcours complet d'une voix (spec §3) : lien d'invitation → langue → accord → fiche →
 // tutoriel → test de 5 phrases enregistrées au micro → envoi → lot ouvert tout seul.
+// Puis l'accès ouvert : lien de groupe → participation créée → série → « Encore ».
 // Le faux serveur ci-dessous joue le rôle de l'API et de R2, et garde ce qu'il reçoit.
 
 import { expect, test, type Page, type Route } from '@playwright/test';
@@ -19,7 +20,18 @@ const LOT_SENTENCES = Array.from({ length: 12 }, (_, i) => ({
   version: 1,
 }));
 
+/** Accès ouvert : séries de deux phrases, pour un essai court. */
+const SERIES = [
+  [201, 202],
+  [203, 204],
+].map((ids) =>
+  ids.map((id) => ({ id, code: `S${id}`, texte: `Phrase de série ${id}.`, version: 1 })),
+);
+
 interface Server {
+  /** Séries (accès ouvert) au lieu du test et du lot ; `current` : série en cours. */
+  series: { current: number } | null;
+  registrations: Record<string, unknown>[];
   consent: Record<string, unknown> | null;
   profile: Record<string, unknown> | null;
   tutorial: boolean;
@@ -28,8 +40,10 @@ interface Server {
   authorizations: Set<string>;
 }
 
-async function fakeServer(page: Page): Promise<Server> {
+async function fakeServer(page: Page, options: { open?: boolean } = {}): Promise<Server> {
   const server: Server = {
+    series: options.open ? { current: 1 } : null,
+    registrations: [],
     consent: null,
     profile: null,
     tutorial: false,
@@ -66,8 +80,32 @@ async function fakeServer(page: Page): Promise<Server> {
     const path = new URL(request.url()).pathname;
     const body = request.postDataJSON() as Record<string, unknown> | null;
     const recorded = new Set(server.confirmed.map((c) => c.phrase_id));
+    // Réponse d'une série, comme la fonction SQL `voice_sentences`.
+    const seriesStep = (current: number) => {
+      const sentences = SERIES[current - 1]!.map((s) => ({
+        ...s,
+        enregistree: recorded.has(s.id),
+      }));
+      const done = sentences.every((s) => s.enregistree);
+      return {
+        etape: done ? 'fin' : 'lot',
+        a_refaire: [],
+        phrases: done ? [] : sentences,
+        serie: current,
+        total: recorded.size,
+        encore: current < SERIES.length ? 2 : 0,
+      };
+    };
 
     switch (path) {
+      case '/inscription':
+        server.registrations.push(body ?? {});
+        return body?.groupe === 'ferme22'
+          ? json(route, { erreur: 'groupe_ferme' }, 410)
+          : json(route, { jeton: TOKEN });
+      case '/voix/encore':
+        if (seriesStep(server.series!.current).etape === 'fin') server.series!.current += 1;
+        return json(route, seriesStep(server.series!.current));
       case '/voix/session':
         return json(route, {
           langue: 'dje',
@@ -105,6 +143,7 @@ async function fakeServer(page: Page): Promise<Server> {
         server.tutorial = true;
         return json(route, { ok: true });
       case '/voix/phrases':
+        if (server.series) return json(route, seriesStep(server.series.current));
         return recorded.size >= 5
           ? json(route, {
               etape: 'lot',
@@ -164,7 +203,7 @@ test("parcours d'une nouvelle voix, du lien jusqu'au lot ouvert après le test",
   await page.goto(`/i/${TOKEN}`);
 
   // Le jeton quitte aussitôt la barre d'adresse.
-  await expect(page).toHaveURL('http://localhost:5173/');
+  await expect(page).toHaveURL('/');
   await page.getByRole('button', { name: 'Français' }).click();
 
   // Accord : bouton désactivé tant que tout n'est pas coché et le nom rempli.
@@ -217,4 +256,77 @@ test("parcours d'une nouvelle voix, du lien jusqu'au lot ouvert après le test",
   }
   expect(new Set(server.confirmed.map((c) => c.phrase_id))).toEqual(new Set([1, 2, 3, 4, 5]));
   expect([...server.authorizations]).toEqual([`Bearer ${TOKEN}`]);
+});
+
+test('lien de groupe : participer sans compte, finir une série, en refaire une', async ({
+  page,
+}) => {
+  const server = await fakeServer(page, { open: true });
+  await page.goto('/g/k7mpq2x');
+  await page.getByRole('button', { name: 'Participer maintenant' }).click();
+  await page.getByRole('button', { name: 'Français' }).click();
+  await expect(page).toHaveURL('/');
+  expect(server.registrations).toEqual([{ groupe: 'k7mpq2x' }]);
+
+  // L'accord d'abord, comme pour tout le monde.
+  await expect(page.getByRole('heading', { name: 'Votre accord' })).toBeVisible();
+  for (const box of await page.getByRole('checkbox').all()) await box.check();
+  await page.getByLabel('Votre nom').fill('Essai Groupe');
+  await page.getByRole('button', { name: /^J.accepte$/ }).click();
+  await page.getByText('Un homme').click();
+  await page.getByText('18 à 25 ans').click();
+  await page.getByLabel('Région où vous avez grandi').selectOption({ index: 1 });
+  await page.getByLabel('Votre langue maternelle').selectOption({ index: 1 });
+  await page.getByRole('button', { name: 'Continuer' }).click();
+  await page.getByRole('button', { name: /^J.ai compris$/ }).click();
+
+  // Première série. « Garder ma place » est là aussi pendant l'enregistrement, replié.
+  await expect(page.getByText('Phrase de série 201.')).toBeVisible();
+  await expect(page.getByText('1 / 2')).toBeVisible();
+  const whatsapp = page.getByRole('link', { name: /sur WhatsApp/ });
+  await expect(whatsapp).toBeHidden();
+  await page.getByText('Garder ma place').click();
+  await expect(whatsapp).toBeVisible();
+  await recordSentence(page);
+
+  // La personne rouvre le lien de groupe au milieu de sa série : elle reprend, sans se réinscrire.
+  await expect.poll(() => server.confirmed.length).toBe(1);
+  await page.goto('/g/k7mpq2x');
+  await expect(page.getByText('Phrase de série 202.')).toBeVisible();
+  await expect(page).toHaveURL('/');
+  expect(server.registrations).toHaveLength(1);
+  await recordSentence(page);
+
+  // Fin de la série : son lien personnel, et la suite si elle veut.
+  await expect(page.getByRole('heading', { name: 'Merci beaucoup !' })).toBeVisible();
+  await expect(page.getByText('Vous avez enregistré 2 phrases.')).toBeVisible();
+  const href = await whatsapp.getAttribute('href');
+  expect(decodeURIComponent(href!)).toContain(`${new URL(page.url()).origin}/i/${TOKEN}`);
+  const more = page.getByRole('button', { name: 'Encore 2 phrases' });
+  await expect(more).toBeEnabled({ timeout: 15_000 });
+  await more.click();
+
+  await expect(page.getByText('Phrase de série 203.')).toBeVisible();
+  await expect(page.getByText('1 / 2')).toBeVisible();
+  await recordSentence(page);
+  await expect(page.getByText('Phrase de série 204.')).toBeVisible();
+  await recordSentence(page);
+
+  // Plus rien à enregistrer : on remercie, sans bouton.
+  await expect(page.getByText(/toutes les phrases ont assez de voix/)).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByRole('button', { name: /^Encore/ })).toHaveCount(0);
+  expect(server.confirmed.map((c) => c.phrase_id)).toEqual([201, 202, 203, 204]);
+});
+
+test('lien de groupe fermé : on le dit, et on peut participer quand même', async ({ page }) => {
+  const server = await fakeServer(page, { open: true });
+  await page.goto('/g/ferme22');
+  const participate = page.getByRole('button', { name: 'Participer maintenant' });
+  await participate.click();
+  await expect(page.getByText('Ce lien de groupe est fermé.')).toBeVisible();
+  await participate.click();
+  await expect(page.getByRole('button', { name: 'Français' })).toBeVisible();
+  expect(server.registrations).toEqual([{ groupe: 'ferme22' }, { langue: 'dje' }]);
 });

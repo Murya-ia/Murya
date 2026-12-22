@@ -55,7 +55,12 @@ export interface Sentences {
   etape: 'test' | 'attente' | 'lot' | 'verification' | 'sans_modele' | 'fin';
   phrases: Sentence[];
   a_refaire?: Sentence[];
+  /** Série en cours (1, 2…) : on enregistre par petites séries, puis « Encore ». */
+  serie?: number;
+  /** Phrases de cette voix reçues par le serveur, toutes séries comprises. */
   total?: number;
+  /** Taille de la série suivante ; 0 : toutes les phrases ont assez de voix. */
+  encore?: number;
   /** Voix principale : séance en cours et audio de référence (adresse signée, 1 h). */
   seance?: { numero: number; reference_url?: string };
 }
@@ -100,6 +105,11 @@ export function saveToken(token: string): void {
   write(KEYS.token, token);
 }
 
+/** Lien refusé par le serveur : ce téléphone repart de l'accueil. */
+export function forgetToken(): void {
+  for (const key of [KEYS.token, KEYS.session, KEYS.sentences]) write(key, null);
+}
+
 export function readLanguage(): UiLanguage | null {
   const value = read(KEYS.language);
   return value === 'dje' || value === 'fr' ? value : null;
@@ -123,6 +133,16 @@ export const cache = {
   sentences: () => readJson<Sentences>(KEYS.sentences),
   saveSentences: (s: Sentences) => write(KEYS.sentences, JSON.stringify(s)),
 };
+
+/**
+ * Phrases enregistrées par cette voix : celles que le serveur avait reçues, plus celles faites
+ * depuis sur ce téléphone (envoyées ou en attente).
+ */
+export function recordedCount(data: Sentences, onPhone: Set<number>): number {
+  const received = data.phrases.filter((p) => p.enregistree).length;
+  const since = data.phrases.filter((p) => !p.enregistree && onPhone.has(p.id)).length;
+  return Math.max(data.total ?? 0, received) + since;
+}
 
 /** Une coupure réseau (fetch impossible) se reconnaît à une TypeError. */
 export function isOffline(error: unknown): boolean {

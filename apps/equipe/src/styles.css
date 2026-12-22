@@ -220,6 +220,12 @@ a.bouton {
   transition: background-color 0.15s;
 }
 
+a.bouton.petit {
+  min-height: 38px;
+  padding: 0 16px;
+  font-size: 0.9rem;
+}
+
 @media (hover: hover) {
   a.bouton:hover {
     background: var(--vert-clair);
@@ -1277,6 +1283,16 @@ progress {
 
 .voir-plus {
   margin-top: 12px;
+}
+
+/* Liste page par page : précédentes · « 51 à 100 sur 1 240 » · suivantes. */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 14px;
 }
 
 .intro {

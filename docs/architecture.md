@@ -53,10 +53,32 @@ Le lot de phrases est gardé dans le téléphone : on peut enregistrer sans rés
 
 ### Attribution des lots
 
-`attribuer_lot` prend les phrases les moins lues (validées + en cours), jamais déjà lues par
+`assign_batch` prend les phrases les moins lues (validées + en cours), jamais déjà lues par
 cette voix, avec `FOR UPDATE SKIP LOCKED` : 200 voix qui demandent un lot à la même seconde
 prennent des phrases différentes au lieu de s'attendre. `pg_cron` libère chaque nuit les phrases
-attribuées depuis plus de X jours sans enregistrement.
+attribuées depuis plus de X jours sans enregistrement ; s'il n'en reste plus assez, la demande
+d'une voix les libère aussi.
+
+- **Plafond** : une phrase dont `validated_reads + pending_reads` atteint `target_reads` (3)
+  n'est plus donnée. Une place est « en cours » tant que la voix doit dire la phrase ou que son
+  audio attend une décision ; un rejet, une phrase sautée ou expirée la libèrent.
+- **Séries** : inscription libre et lien de groupe donnent une petite série (réglage
+  `series_size`, 20, ou le nombre du lien) ; `POST /voix/encore` ouvre la suivante. Deux appuis
+  de suite n'ouvrent qu'une série. Un lien personnel commence par son propre nombre (150 sinon).
+- **Voix principale** : séances de 150 phrases, hors séries.
+
+### Accès des voix
+
+| Adresse      | Usage                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------- |
+| `/`          | inscription libre (zarma)                                                                               |
+| `/g/<code>`  | lien de groupe : 7 caractères, **pas un secret** — il ne permet que de créer une nouvelle participation |
+| `/i/<jeton>` | lien personnel : la clé d'une participation, préparé par un recruteur ou obtenu par « Garder ma place » |
+
+Les trois mènent à la même chose : un jeton, gardé dans le téléphone. Un téléphone qui en a déjà
+un reprend sa participation, même si on rouvre un lien de groupe : jamais deux voix pour une
+personne sur le même téléphone. Sans compte, une personne qui change de téléphone sans avoir
+gardé son lien recommence comme une nouvelle voix.
 
 ### File d'écoute
 
@@ -86,7 +108,8 @@ l'audio, et la page envoie la liste des audios passés pendant la séance pour n
   Un compte connecté qui n'est pas dans `team_members` ne voit rien (RLS).
 - Jetons d'invitation : 32 octets aléatoires, stockés en SHA-256. L'app retire le jeton de la barre
   d'adresse après la première ouverture. `Referrer-Policy: no-referrer`, aucun service tiers sur
-  l'app voix, jeton masqué avant envoi à Sentry.
+  l'app voix, jeton masqué avant envoi à Sentry. Le jeton d'une voix sans lien personnel vaut 90
+  jours après sa dernière visite.
 - Limite de débit principale **par jeton** ; limite par IP large (au Niger, beaucoup d'abonnés
   d'un même opérateur partagent une IP).
 - Sauvegarde **chaque nuit** vers Backblaze B2, chiffrée avec age (la clé privée reste chez
@@ -160,6 +183,7 @@ Tous les textes de phrases sont normalisés en Unicode **NFC** (contrôlé par l
 | 28/10/2026 | Voix principale : **une par langue**, désignée par un admin ; elle passe le test comme les autres ; séances de 150 phrases (réglage) qui **s'ouvrent seules** quand la précédente est entièrement vérifiée ; **audio de référence choisi par un admin** parmi ses audios validés. Ses lectures validées comptent comme les autres. |
 | 30/10/2026 | **Toutes les langues parlées au Niger** (Charte de la refondation 2025, art. 12) sont enregistrées : zarma (`dje`), kanouri manga (`kby`) et tamasheq tawellemmet (`ttq`) actives ; haoussa, peul, gourmantché, tagdal, tasawaq, boudouma, toubou et arabe inactives (variété à confirmer avant de les activer). Chaque membre a **ses langues** et n'agit que dans elles (contrôle en base) ; les admins ont toutes les langues. L'accord des nouvelles langues reprend le texte français de l'accord zarma, avec les audios de l'accord enregistrés dans chaque langue. |
 | 04/11/2026 | Test d'intrusion : audios et fiches des voix réservés aux vérificateurs de la langue (jamais leurs propres recrues), au recruteur pour ses recrues (fiches et audios du test) et aux admins ; validation et mots décidés seulement dans ses langues ; droits vérifiés **avant** d'écrire un fichier ; limite de 300 requêtes par minute et par adresse IP hors parcours des voix ; adresses d'envoi signées pour une taille exacte et une clé vide (`If-None-Match`), donc un audio reçu ne se remplace pas. |
+| 22/12/2026 | **Accès ouvert** : le lien par personne ne tient pas pour des milliers de volontaires. On participe sans compte, par l'adresse publique ou par un lien de groupe ; séries de 20 phrases (« Encore » pour continuer) et **trois voix au plus par phrase**. Le lien personnel reste pour la voix principale et pour les personnes qui ne lisent pas. Participation bénévole. |
 
 ### Questions encore ouvertes
 

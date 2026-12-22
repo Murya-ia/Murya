@@ -3,7 +3,7 @@
 // un faux serveur dans l'essai : on vérifie l'appli, ses écrans et ses envois.
 //
 //   npx playwright install chromium   (une seule fois)
-//   npm run e2e
+//   npm run e2e                       (E2E_PORT=… si le port 5173 sert déjà une autre copie)
 
 import { defineConfig, devices } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
@@ -38,13 +38,15 @@ function fakeMicrophone(): string {
   return path;
 }
 
+const PORT = Number(process.env.E2E_PORT ?? 5173);
+
 export default defineConfig({
   testDir: 'e2e',
   timeout: 120_000,
   fullyParallel: false,
   reporter: [['list']],
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL: `http://localhost:${PORT}`,
     ...devices['Pixel 7'],
     permissions: ['microphone'],
     // En local : le Chrome de l'ordinateur. Dans la CI : le Chromium installé par Playwright.
@@ -58,8 +60,8 @@ export default defineConfig({
     },
   },
   webServer: {
-    command: 'npm run dev -w @murya/voix',
-    url: 'http://localhost:5173',
+    command: `npm run dev -w @murya/voix -- --port ${PORT} --strictPort`,
+    url: `http://localhost:${PORT}`,
     reuseExistingServer: true,
     timeout: 120_000,
     env: { VITE_API_URL: 'https://api.essai' },

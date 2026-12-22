@@ -69,6 +69,63 @@ describe('CORS', () => {
   });
 });
 
+describe('POST /inscription', () => {
+  let calls: { fn: string; args: Record<string, unknown> }[];
+  const supabase = (body: unknown, status = 200) => {
+    calls = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        calls.push({
+          fn: String(input).split('/rpc/')[1]!,
+          args: JSON.parse(String(init?.body)) as Record<string, unknown>,
+        });
+        return new Response(JSON.stringify(body), { status });
+      }),
+    );
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('inscrit librement, sans lien de groupe', async () => {
+    supabase({ jeton: 'J' });
+    const res = await post('/inscription', { langue: 'dje' }, env());
+    expect(await res.json()).toEqual({ jeton: 'J' });
+    expect(calls).toEqual([
+      { fn: 'voice_self_register', args: { p_language: 'dje', p_group_code: null } },
+    ]);
+  });
+
+  it('transmet le code du lien de groupe, même recopié en majuscules', async () => {
+    supabase({ jeton: 'J' });
+    const res = await post('/inscription', { groupe: ' K7MPQ2X ' }, env());
+    expect(res.status).toBe(200);
+    expect(calls[0]!.args).toMatchObject({ p_group_code: 'k7mpq2x' });
+  });
+
+  it('donne une erreur claire : lien inconnu, lien fermé, plus de phrases', async () => {
+    for (const [code, status] of [
+      ['groupe_inconnu', 404],
+      ['groupe_ferme', 410],
+      ['plus_de_phrases', 409],
+    ] as const) {
+      supabase({ code: 'P0001', message: code }, 400);
+      const res = await post('/inscription', { groupe: 'k7mpq2x' }, env());
+      expect(res.status).toBe(status);
+      expect(await res.json()).toEqual({ erreur: code });
+    }
+    supabase({ jeton: 'J' });
+    expect((await post('/inscription', { groupe: '../../x' }, env())).status).toBe(404);
+    expect(calls).toEqual([]); // un code impossible n'arrive pas jusqu'à la base
+  });
+
+  it('applique la limite par adresse', async () => {
+    supabase({ jeton: 'J' });
+    const limited = { limit: async () => ({ success: false }) } as unknown as RateLimit;
+    expect((await post('/inscription', {}, env({ RL_TEAM: limited }))).status).toBe(429);
+    expect(calls).toEqual([]);
+  });
+});
+
 describe('page de preuve', () => {
   it('est désactivée sans PROOF_CODE', async () => {
     const res = await post('/preuve/url-envoi', { code: 'x', id: ID }, env({ PROOF_CODE: '' }));

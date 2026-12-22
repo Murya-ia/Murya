@@ -23,6 +23,7 @@ const ACTIONS: Record<string, string> = {
   consentement_oral: 'Consentement oral enregistré',
   test_envoye: 'Test envoyé par la voix',
   test_valide: 'Test validé',
+  test_valide_auto: 'Test accepté sans attente',
   test_a_refaire: 'Test à refaire',
   audio_valide: 'Audio validé',
   audio_corrige: 'Audio corrigé (texte modifié)',
@@ -43,6 +44,9 @@ const ACTIONS: Record<string, string> = {
   reference_choisie: 'Audio de référence choisi',
   audio_accord: 'Audio de l’accord envoyé',
   lecture_assistee: '« Écouter puis répéter » activé ou arrêté',
+  lien_groupe_cree: 'Lien de groupe créé',
+  lien_groupe_ferme: 'Lien de groupe fermé',
+  lien_groupe_rouvert: 'Lien de groupe rouvert',
 };
 
 /** Détail court et lisible selon l'action. */
@@ -67,6 +71,8 @@ function detail(entry: Entry): string {
       return `v${String(d.version ?? '').padStart(3, '0')} · ${d.type === 'principale' ? 'voix principale' : 'voix variées'}${d.heures != null ? ` · ${d.heures} h` : ''}`;
     case 'export_telecharge':
       return String(d.fichier ?? '');
+    case 'lien_groupe_cree':
+      return d.phrases ? `${d.phrases} phrases par série` : '';
     default:
       return '';
   }

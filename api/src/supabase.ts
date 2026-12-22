@@ -36,6 +36,9 @@ const BUSINESS_ERRORS: Record<string, number> = {
   membre_inconnu: 404,
   langue_non_attribuee: 403,
   langue_inconnue: 400,
+  groupe_inconnu: 404,
+  groupe_ferme: 410,
+  plus_de_phrases: 409,
   requete_invalide: 400,
 };
 

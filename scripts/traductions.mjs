@@ -19,7 +19,7 @@ const CSV = join(ROOT, 'docs/traduction-zarma.csv');
 const CONTEXT = {
   commun: 'Boutons et messages utilisés sur plusieurs écrans',
   langue: 'Premier écran : choix de la langue',
-  accueil: "Page d'accueil (personne sans lien d'invitation)",
+  accueil: "Page d'accueil (personne qui n'a pas encore commencé)",
   erreur: "Messages d'erreur",
   consentement: "Écran de l'accord (cases à cocher)",
   rappel: "Rappel de l'accord, quelques jours plus tard",
@@ -31,7 +31,8 @@ const CONTEXT = {
   micro: "Messages sur l'accès au micro du téléphone",
   suite: 'Après le test : les phrases suivantes arrivent toutes seules',
   attente: 'Voix principale, après le test : attente de la réponse de l’équipe',
-  fin: 'Fin : toutes les phrases sont enregistrées',
+  fin: 'Fin d’une série de phrases : remerciement, et « Encore »',
+  place: '« Garder ma place » : la personne s’envoie son lien personnel sur WhatsApp',
   seance: 'Voix principale : début de séance (audio de référence)',
   verification: 'Voix principale : séance finie, en attente de vérification',
   repetition: 'Mode « écouter puis répéter » (personnes qui ne lisent pas)',
