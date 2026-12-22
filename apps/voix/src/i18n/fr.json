@@ -114,6 +114,10 @@
   "micro.non_supporte": "Ce navigateur ne permet pas d'enregistrer. Ouvrez le lien avec Chrome (Android) ou Safari (iPhone).",
   "micro.autre": "Impossible d'ouvrir le micro. Fermez les autres applications qui l'utilisent, puis réessayez.",
 
+  "suite.titre": "Bravo, c'est bien parti !",
+  "suite.envoi": "Vos premières phrases sont en train de partir. La suite s'ouvre toute seule.",
+  "suite.texte": "Vos phrases suivantes arrivent.",
+
   "attente.titre": "Merci ! Votre test est terminé.",
   "attente.texte": "Une personne de l'équipe va l'écouter. Revenez sur ce lien dans un ou deux jours.",
   "attente.message": "Message de l'équipe :",
