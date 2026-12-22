@@ -158,6 +158,25 @@ describe('phrases', () => {
   });
 });
 
+describe('« Encore 20 phrases »', () => {
+  it('ouvre la série suivante et répond comme /phrases', async () => {
+    const reply = { etape: 'lot', phrases: [], serie: 2, total: 20, encore: 20 };
+    replies.voice_more = { body: reply };
+    const res = await request('POST', '/voix/encore');
+    expect(await res.json()).toEqual(reply);
+    expect(calls).toEqual([{ fn: 'voice_more', args: { p_token_hash: await sha256Hex(TOKEN) } }]);
+  });
+
+  it('ne donne jamais la clé de l’audio de référence', async () => {
+    replies.voice_more = {
+      body: { etape: 'lot', phrases: [], seance: { numero: 2, reference_cle: KEY } },
+    };
+    const text = await (await request('POST', '/voix/encore')).text();
+    expect(JSON.parse(text)).toMatchObject({ seance: { numero: 2 } });
+    expect(text).not.toContain('reference_cle');
+  });
+});
+
 describe('envoi des audios', () => {
   it('prépare un envoi : URL signée vers R2 pour la clé fixée par la base', async () => {
     replies.voice_prepare_upload = { body: { cle: KEY, prise: 1, statut: 'en_envoi' } };
