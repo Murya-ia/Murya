@@ -62,6 +62,7 @@ prononce « Mourya » : il est écrit `/muʁja/` dans le texte donné au logicie
 | `apercu.cjs`                              | quelques images pour vérifier → `apercu/`                                         |
 | `verifier.cjs`                            | passe toutes les images en brouillon et signale les erreurs, sans rien filmer     |
 | `filmer.cjs`                              | tout le film → `parties/`                                                         |
+| `assembler.sh`                            | images + son → la vidéo WhatsApp et la vidéo haute qualité                        |
 
 ## Refaire la vidéo
 
@@ -76,19 +77,8 @@ Il faut Chrome, ffmpeg et Python (avec numpy et pillow). À la racine du projet,
    `node verifier.cjs 0 60` pour chercher les erreurs dans tout le film
 5. `python musique.py` (avec la variable `GAIN=2.5`)
 6. `node filmer.cjs --fenetres 3` (3 à 6 minutes selon l'ordinateur)
-7. Assembler, en gardant les couleurs justes et un fichier de moins de 16 Mo pour WhatsApp (dans Git
-   Bash) :
-
-   ```bash
-   COUL="scale=in_color_matrix=bt601:in_range=pc:out_color_matrix=bt709:out_range=tv,format=yuv420p,hqdn3d=1:1:3:3"
-   TAGS="-color_primaries bt709 -color_trc bt709 -colorspace bt709 -color_range tv"
-   VIDEO="-c:v libx264 -preset slow -b:v 1840k -maxrate 3M -bufsize 6M -profile:v high $TAGS"
-   ffmpeg -y -f concat -safe 0 -i parties/liste.txt -vf "$COUL" $VIDEO -pass 1 -an -f null -
-   ffmpeg -y -f concat -safe 0 -i parties/liste.txt -i mix.wav -map 0:v -map 1:a -vf "$COUL" $VIDEO \
-     -pass 2 -c:a aac -b:a 144k -movflags +faststart -t 59.9 murya-presentation.mp4
-   ```
-
-   Pour la version haute qualité : une seule passe, avec `-crf 17` à la place des débits.
+7. `bash assembler.sh` (dans Git Bash) : `murya-presentation.mp4`, moins de 16 Mo pour WhatsApp, et
+   `murya-presentation-hd.mp4`
 
 ## Autre langue, autre voix
 
