@@ -169,10 +169,37 @@ describe('UploadQueue', () => {
     const queue = new UploadQueue(memoryStore(), net.transport);
     await queue.add({ ...audio('a'), sentenceId: 7 });
     await flush();
-    expect(queue.recordedSentenceIds).toEqual(new Set([7])); // en attente
+    expect(queue.recordedSentenceIds('jeton')).toEqual(new Set([7])); // en attente
+    expect(queue.sendingFor('jeton')).toBe(1);
     await vi.advanceTimersByTimeAsync(retryDelay(1));
-    expect(queue.state.pending).toBe(0);
-    expect(queue.recordedSentenceIds).toEqual(new Set([7])); // envoyée : toujours comptée
+    expect(queue.sendingFor('jeton')).toBe(0);
+    expect(queue.recordedSentenceIds('jeton')).toEqual(new Set([7])); // envoyée : toujours comptée
+  });
+
+  it('redemande une phrase dont l’audio est refusé définitivement', async () => {
+    const net = fakeTransport();
+    net.failures.push({ step: 'confirm', error: new ApiError(422, 'format_invalide') });
+    const queue = new UploadQueue(memoryStore(), net.transport);
+    await queue.add({ ...audio('a'), sentenceId: 7 });
+    await flush();
+    expect(queue.state.blocked).toBe(1);
+    expect(queue.sendingFor('jeton')).toBe(0);
+    expect(queue.recordedSentenceIds('jeton')).toEqual(new Set());
+  });
+
+  it('téléphone partagé : un ancien lien expiré ne bloque pas la voix qui participe', async () => {
+    const store = memoryStore();
+    const net = fakeTransport();
+    net.failures.push({ step: 'prepare', error: new ApiError(410, 'lien_expire') });
+    const queue = new UploadQueue(store, net.transport);
+    await queue.add({ ...audio('ancien', 1), token: 'ancien-jeton', sentenceId: 7 });
+    await flush();
+    await queue.add({ ...audio('nouveau', 2), sentenceId: 8 });
+    await flush();
+    expect(net.received).toEqual(new Set(['nouveau']));
+    expect(store.data.has('ancien')).toBe(true); // gardé, jamais effacé
+    expect(queue.sendingFor('jeton')).toBe(0);
+    expect(queue.recordedSentenceIds('jeton')).toEqual(new Set([8]));
   });
 
   it('envoie dans l’ordre d’enregistrement, un à la fois', async () => {

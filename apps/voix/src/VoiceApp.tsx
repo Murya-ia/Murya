@@ -3,8 +3,15 @@
 // sans réseau, l'app reprend la dernière réponse connue.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { createApi } from './data/api';
-import { cache, isOffline, readLanguage, saveLanguage, type Session } from './data/session';
+import { createApi, isLinkRefused } from './data/api';
+import {
+  cache,
+  forgetToken,
+  isOffline,
+  readLanguage,
+  saveLanguage,
+  type Session,
+} from './data/session';
 import { useUploadQueue } from './data/useUploadQueue';
 import { LanguageProvider, translate, uiLanguagesFor, type UiLanguage } from './i18n/i18n';
 import { ConsentScreen } from './screens/ConsentScreen';
@@ -88,6 +95,18 @@ export function VoiceApp({ token }: { token: string }) {
 
   function renderStep() {
     const t = (key: Parameters<typeof translate>[1]) => translate(language ?? 'fr', key);
+    // Lien refusé (expiré, retiré) : les dernières réponses connues ne servent plus à rien, les
+    // audios ne partiraient pas. La personne peut repartir de l'accueil.
+    if (isLinkRefused(error)) {
+      return (
+        <MessageScreen
+          icon="attention"
+          action={{ label: t('erreur.sans_ce_lien'), onClick: startOver }}
+        >
+          <ErrorMessage error={error} />
+        </MessageScreen>
+      );
+    }
     if (error && !session) {
       return (
         <MessageScreen
@@ -121,9 +140,16 @@ export function VoiceApp({ token }: { token: string }) {
         queue={queue}
         queueState={queueState}
         session={session}
+        onVoiceChanged={load}
       />
     );
   }
+}
+
+/** Repart de l'accueil. Page rechargée : la file d'envoi de l'ancien lien s'arrête avec elle. */
+function startOver(): void {
+  forgetToken();
+  location.replace('/');
 }
 
 /** Nom de l'écran affiché (même logique que `renderStep`), pour remonter en haut à chaque
@@ -134,6 +160,7 @@ function currentStep(
   error: unknown,
   reminderSeen: boolean,
 ): string {
+  if (isLinkRefused(error)) return 'lien-refuse';
   if (!session) return error ? 'erreur' : 'chargement';
   if (!language) return 'langue';
   const voice = session.voix;

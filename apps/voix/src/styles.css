@@ -51,9 +51,11 @@ select {
   text-align: center;
 }
 
+/* Trois courtes phrases, une par ligne. */
 .devise {
   font-size: 1.4rem;
   margin: 8px 0 0;
+  white-space: pre-line;
 }
 
 .gris {
@@ -341,6 +343,59 @@ h1 {
   height: 22px;
   min-height: 0;
   margin: 0;
+}
+
+/* Lien qui a l'aspect d'un bouton (WhatsApp). */
+a.bouton {
+  min-height: 56px;
+  padding: 8px 24px;
+  border-radius: 999px;
+  background: var(--vert);
+  color: var(--blanc);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+a.bouton.secondaire {
+  background: var(--sable);
+  color: var(--noir);
+}
+
+a.bouton:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--noir);
+  outline-offset: 2px;
+}
+
+h2 {
+  font-size: 1.2rem;
+  margin: 16px 0 0;
+}
+
+/* « Garder ma place » : le lien personnel, à s'envoyer à soi-même. */
+.garder-place {
+  width: 100%;
+  text-align: center;
+}
+
+.garder-place p {
+  margin: 0;
+}
+
+.garder-place-replie summary {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--vert);
+  text-decoration: underline;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.garder-place-replie summary::-webkit-details-marker {
+  display: none;
 }
 
 .avec-icone {

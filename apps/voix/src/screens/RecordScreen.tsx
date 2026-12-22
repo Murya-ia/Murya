@@ -23,6 +23,7 @@ import type { UploadQueue } from '../data/queue';
 import { isOffline, type Sentence, type Session } from '../data/session';
 import { useT, type TextKey } from '../i18n/i18n';
 import { Icon } from '../ui/icons';
+import { KeepPlaceToggle } from '../ui/KeepPlace';
 import { LevelMeter } from '../ui/LevelMeter';
 import { Mascotte } from '../ui/Mascotte';
 import { ModelButton } from '../ui/ModelButton';
@@ -80,13 +81,13 @@ export function RecordScreen({
   // Phrases déjà faites : selon le serveur (la réponse peut arriver après l'affichage, quand
   // l'app s'ouvre d'abord avec la dernière réponse connue), en attente d'envoi, ou faites ici.
   const done = useMemo(() => {
-    const recorded = queue.recordedSentenceIds;
+    const recorded = queue.recordedSentenceIds(token);
     const ids = sentences
       .filter((s) => s.enregistree || s.sautee || recorded.has(s.id))
       .map((s) => s.id);
     return new Set([...ids, ...localDone]);
     // queuePending : la file d'envoi se recharge depuis le téléphone après le premier affichage.
-  }, [sentences, localDone, queue, queuePending]);
+  }, [sentences, localDone, queue, token, queuePending]);
   const current = useMemo(() => sentences.find((s) => !done.has(s.id)), [sentences, done]);
 
   const [phase, setPhase] = useState<Phase>('pret');
@@ -360,6 +361,7 @@ export function RecordScreen({
           {t('enregistrement.ne_peux_pas_lire')}
         </button>
       )}
+      {phase !== 'enregistrement' && <KeepPlaceToggle token={token} />}
     </main>
   );
 }
