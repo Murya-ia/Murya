@@ -22,9 +22,11 @@ select 'zz', format('C%s', lpad(i::text, 4, '0')), format('Phrase d''essai numé
 from generate_series(1, 300) i
 on conflict (language_code, code) do nothing;
 
--- Lots de 100 phrases : assez pour toute la durée de l'essai.
+-- Lots de 100 phrases : assez pour toute la durée de l'essai. Pas de plafond de voix par phrase :
+-- 500 voix se partagent 300 phrases.
 insert into public.settings (scope, key, value, description)
-values ('zz', 'batch_size', '100', 'Essai de charge')
+values ('zz', 'batch_size', '100', 'Essai de charge'),
+       ('zz', 'target_reads', '100000', 'Essai de charge')
 on conflict (scope, key) do nothing;
 
 create temp table charge_jetons (jeton text not null);
