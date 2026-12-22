@@ -1,7 +1,7 @@
 // Après consentement, fiche et tutoriel : choisit entre test, attente, lot, phrases à refaire
 // et fin, selon la réponse du serveur (ou la dernière connue, sans réseau).
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Api } from '../data/api';
 import type { QueueState, UploadQueue } from '../data/queue';
 import { cache, isOffline, type Sentences, type Session } from '../data/session';
@@ -11,6 +11,9 @@ import { ListenButton } from '../ui/ListenButton';
 import { MessageScreen } from './MessageScreen';
 import { RecordScreen } from './RecordScreen';
 import { useScrollToTop } from '../ui/useScrollToTop';
+
+/** Relances automatiques, au plus, pour passer du test au lot (ensuite, le bouton reste là). */
+const AUTO_ADVANCE_TRIES = 3;
 
 export function RecordingFlow({
   token,
@@ -50,6 +53,17 @@ export function RecordingFlow({
   }, [load]);
 
   const finished = useCallback(() => setFinishedLocally(true), []);
+
+  // Test fini : la voix est activée par le serveur dès qu'il a reçu le dernier audio. On demande
+  // donc la suite tout seul, sans que la personne ait à attendre quelqu'un ou à toucher un bouton.
+  const testDone = data?.etape === 'test' && finishedLocally;
+  const autoTries = useRef(0);
+  useEffect(() => {
+    if (!testDone || queueState.pending > 0 || autoTries.current >= AUTO_ADVANCE_TRIES) return;
+    autoTries.current += 1;
+    void load();
+  }, [testDone, queueState.pending, load]);
+
   // Voix principale : audio de référence écouté pour cette séance (mémorisé dans le téléphone).
   const [, setReferenceHeard] = useState(0);
 
@@ -81,7 +95,20 @@ export function RecordingFlow({
     onFinished: finished,
   };
 
-  if (data.etape === 'attente' || (data.etape === 'test' && finishedLocally)) {
+  if (testDone) {
+    const sending = queueState.pending > 0;
+    return (
+      <MessageScreen
+        mascotte="bravo"
+        title={t('suite.titre')}
+        action={sending ? undefined : { label: t('commun.continuer'), onClick: () => void load() }}
+      >
+        <p>{t(sending ? 'suite.envoi' : 'suite.texte')}</p>
+      </MessageScreen>
+    );
+  }
+  // Voix principale : l'équipe écoute le test avant d'ouvrir les séances.
+  if (data.etape === 'attente') {
     return <WaitingScreen onRefresh={() => void load()} />;
   }
   if (data.etape === 'sans_modele') {

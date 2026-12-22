@@ -1,5 +1,5 @@
 // Parcours complet d'une voix (spec §3) : lien d'invitation → langue → accord → fiche →
-// tutoriel → test de 5 phrases enregistrées au micro → envoi → attente de l'équipe.
+// tutoriel → test de 5 phrases enregistrées au micro → envoi → lot ouvert tout seul.
 // Le faux serveur ci-dessous joue le rôle de l'API et de R2, et garde ce qu'il reçoit.
 
 import { expect, test, type Page, type Route } from '@playwright/test';
@@ -9,6 +9,13 @@ const TEST_SENTENCES = [1, 2, 3, 4, 5].map((n) => ({
   id: n,
   code: `TEST0${n}`,
   texte: `Phrase de test numéro ${n}.`,
+  version: 1,
+}));
+
+const LOT_SENTENCES = Array.from({ length: 12 }, (_, i) => ({
+  id: 101 + i,
+  code: `LOT${101 + i}`,
+  texte: `Phrase du lot numéro ${i + 1}.`,
   version: 1,
 }));
 
@@ -79,7 +86,7 @@ async function fakeServer(page: Page): Promise<Server> {
           reglages: { verifications: null, duree_max_s: 20, pause_toutes: 50 },
           voix: server.consent && {
             numero: 'V042',
-            statut: recorded.size >= 5 ? 'test_en_attente' : 'inscrite',
+            statut: recorded.size >= 5 ? 'active' : 'inscrite',
             consentement_a_jour: true,
             rappel_requis: false,
             fiche_remplie: server.profile !== null,
@@ -99,7 +106,11 @@ async function fakeServer(page: Page): Promise<Server> {
         return json(route, { ok: true });
       case '/voix/phrases':
         return recorded.size >= 5
-          ? json(route, { etape: 'attente', phrases: [] })
+          ? json(route, {
+              etape: 'lot',
+              a_refaire: [],
+              phrases: LOT_SENTENCES.map((s) => ({ ...s, enregistree: recorded.has(s.id) })),
+            })
           : json(route, {
               etape: 'test',
               phrases: TEST_SENTENCES.map((s) => ({ ...s, enregistree: recorded.has(s.id) })),
@@ -115,7 +126,7 @@ async function fakeServer(page: Page): Promise<Server> {
       case '/voix/envoi/confirmer':
         server.confirmed.push(body ?? {});
         return json(route, {
-          statut_voix: server.confirmed.length >= 5 ? 'test_en_attente' : 'inscrite',
+          statut_voix: server.confirmed.length >= 5 ? 'active' : 'inscrite',
           deja_recu: false,
         });
       default:
@@ -146,7 +157,9 @@ async function recordSentence(page: Page) {
   throw new Error('enregistrement refusé à chaque essai');
 }
 
-test("parcours d'une nouvelle voix, du lien jusqu'à l'envoi du test", async ({ page }) => {
+test("parcours d'une nouvelle voix, du lien jusqu'au lot ouvert après le test", async ({
+  page,
+}) => {
   const server = await fakeServer(page);
   await page.goto(`/i/${TOKEN}`);
 
@@ -186,10 +199,10 @@ test("parcours d'une nouvelle voix, du lien jusqu'à l'envoi du test", async ({ 
     await recordSentence(page);
   }
 
-  await expect(page.getByRole('heading', { name: 'Merci ! Votre test est terminé.' })).toBeVisible({
-    timeout: 30_000,
-  });
-  await expect.poll(() => server.confirmed.length, { timeout: 30_000 }).toBe(5);
+  // La suite s'ouvre toute seule : aucun bouton à toucher, personne à attendre.
+  await expect(page.getByText('Phrase du lot numéro 1.')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('1 / 12')).toBeVisible();
+  expect(server.confirmed).toHaveLength(5);
 
   // Ce que le serveur a reçu.
   expect(server.consent).toMatchObject({

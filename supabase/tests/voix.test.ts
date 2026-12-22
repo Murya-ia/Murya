@@ -346,6 +346,34 @@ describe('test et lot', () => {
     expect(lot.phrases).toHaveLength(2);
   });
 
+  it('un lien de 100 phrases se fait d’une seule traite, sans attendre personne', async () => {
+    for (let i = 1; i <= 100; i++) {
+      await createSentence(db, `L${String(i).padStart(3, '0')}`, `Longue série ${i}`);
+    }
+    const token = await asUser(db, recruiter, async () => {
+      const { rows } = await db.query<{ token: string }>(
+        `select token from public.create_invite($1, 'dje', $2)`,
+        ['Cent phrases', 100],
+      );
+      return rows[0]!.token;
+    });
+    const h = hash(token);
+    await call('voice_consent', h, consentId, POINTS, 'fr', 'Cent Test', null);
+    await call('voice_profile', h, 'homme', '18-25', 'Niamey', 'zarma', null);
+    for (const s of testSentences) await recordAndConfirm(h, s);
+
+    // Aucune validation de l'équipe entre le test et le lot, ni pendant le lot.
+    const lot = await call<{ etape: string; phrases: { id: number }[] }>('voice_sentences', h);
+    expect(lot.etape).toBe('lot');
+    expect(lot.phrases).toHaveLength(100);
+    const statuses: string[] = [];
+    for (const phrase of lot.phrases) {
+      statuses.push((await recordAndConfirm(h, phrase.id)).confirmed.statut_voix);
+    }
+    expect(statuses.slice(0, 99).every((s) => s === 'active')).toBe(true);
+    expect(statuses[99]).toBe('terminee');
+  });
+
   it("bloque l'enregistrement tant que la fiche n'est pas remplie", async () => {
     const h = hash(await invite());
     await call('voice_consent', h, consentId, POINTS, 'fr', 'Nom', null);
