@@ -3,9 +3,11 @@ const { ouvrir } = require('./outils.cjs');
 const [, , nom, liste] = process.argv;
 (async () => {
   const { page, fermer } = await ouvrir('film.html');
-  const fs = require('fs');
+  // Brouillon rapide : QUALITE=8 node apercu.cjs …
+  if (process.env.QUALITE)
+    await page.evaluate((q) => (window.QUALITE = q), Number(process.env.QUALITE));
   if (nom === 'reperes') {
-    console.log(JSON.stringify(await page.evaluate('({S:REPERES.S,T:REPERES.T,FIN})')));
+    console.log(JSON.stringify(await page.evaluate('({S:REPERES.S,T:REPERES.T,U:REPERES.U,FIN})')));
     return fermer();
   }
   const f = [];

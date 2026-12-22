@@ -1,7 +1,7 @@
 {
   "name": "murya-video-presentation",
   "private": true,
-  "description": "Vidéo de présentation de Murya (motion design, 59 s, vertical)",
+  "description": "Vidéo de présentation de Murya (motion design, 1 min, vertical)",
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.8",
     "d3-geo": "^3.1.1",

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { creerIphone, creerPortable, creerStudio } from './appareils.js';
 import { creerRendu } from './rendu.js';
+import { creerUsages, ICONE_WA } from './usages.js';
 
 const L = 1080;
 const H = 1920;
@@ -114,7 +115,7 @@ const NOMS = [
 
 // ------------------------------------------------------------------ textes animés
 const textes = [];
-/** l : lignes ; t : moment de chaque mot, ou [début, écart] ; *mot* = en couleur ; ~ = espace insécable. */
+/** l : lignes ; t : moment de chaque mot, ou [début, écart] ; *mot* = en couleur ; ~ = espace insécable ; {wa} = icône WhatsApp. */
 function texte({
   l,
   y,
@@ -142,7 +143,8 @@ function texte({
       n.innerHTML = w
         .replaceAll("'", '’')
         .replaceAll('~', ' ')
-        .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+        .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+        .replace('{wa}', ICONE_WA);
       m.append(n);
       div.append(m);
       ms.push(n);
@@ -341,8 +343,8 @@ texte({
   l: ['Mais nos langues', 'à nous~?'],
   y: 660,
   t: [0, 1, 2, 3, 4].map((i) => M('s02', i)),
-  out: M('s03') - 0.34,
-  dur: 0.18,
+  out: M('s03') - 0.28,
+  dur: 0.17,
   taille: 122,
   poids: 780,
 });
@@ -350,8 +352,8 @@ texte({
   l: ['Presque pas.'],
   y: 730,
   t: [M('s03', 0), M('s03', 1)],
-  out: T_POINT - 0.44,
-  dur: 0.18,
+  out: T_POINT - 0.32,
+  dur: 0.16,
   taille: 160,
   poids: 780,
 });
@@ -392,7 +394,7 @@ function scene1(t) {
   a.globalAlpha = 1;
   // L'onde de la voix ; à la fin, la ligne se referme sur le point du logo.
   const nait = mix(0.9, 1, E.expo(av(t, 0, 0.7)));
-  const ferme = E.io(av(t, T_POINT - 0.38, T_POINT + 0.02));
+  const ferme = E.io(av(t, T_POINT - 0.32, T_POINT + 0.02));
   const [px, py] = posPoint(...LOGO1);
   const x = mix(540, px, ferme);
   const y = mix(1180, py, ferme);
@@ -414,7 +416,7 @@ function scene1(t) {
 texte({
   l: ['« la voix », en haoussa'],
   y: 1236,
-  t: [M('s04', 1) + 0.12, 0.05],
+  t: [M('s04', 0) + 0.42, 0.05],
   out: T_MONTE + 0.05,
   taille: 50,
   poids: 560,
@@ -457,10 +459,10 @@ const anneaux = [];
   }
 }
 /** Dessine les anneaux de noms autour de (px, py) ; `force(R, x, y)` donne l'opacité. */
-function dessinerAnneaux(px, py, t, rayon, force) {
+function dessinerAnneaux(px, py, t, rayon, force, coul = '#f7f4ea') {
   a.textAlign = 'center';
   a.textBaseline = 'middle';
-  a.fillStyle = '#f7f4ea';
+  a.fillStyle = coul;
   a.font = '640 40px Manrope';
   for (const an of anneaux) {
     const R = rayon(an.R);
@@ -554,62 +556,6 @@ function scene2(t) {
   });
 }
 
-// ================================================================== scène 3 : à quoi ça sert
-texte({
-  l: ['Demain, vous lui parlerez', 'dans votre langue,'],
-  y: 250,
-  t: [0, 1, 2, 3, 4, 5, 6].map((i) => M('s07', i)),
-  out: M('s08') - 0.32,
-  taille: 82,
-  coul: 'var(--vert)',
-  poids: 780,
-});
-texte({
-  l: ['et elle vous répondra.'],
-  y: 426,
-  t: [7, 8, 9, 10].map((i) => M('s07', i)),
-  out: M('s08') - 0.32,
-  taille: 82,
-  coul: 'var(--vert)',
-  poids: 780,
-});
-texte({
-  l: ['Par une application,'],
-  y: 410,
-  t: [0, 1, 2].map((i) => M('s08', i)),
-  out: M('s09') - 0.3,
-  taille: 100,
-  coul: 'var(--vert)',
-  poids: 780,
-});
-texte({
-  l: ['ou par un simple appel.'],
-  y: 522,
-  t: [3, 4, 5, 6, 7].map((i) => M('s08', i)),
-  out: M('s09') - 0.3,
-  taille: 86,
-  coul: 'var(--vert)',
-  poids: 780,
-});
-texte({
-  l: ['Même sans savoir'],
-  y: 560,
-  t: [0, 1, 2].map((i) => M('s09', i)),
-  out: S.s10 - 0.12,
-  taille: 108,
-  coul: 'var(--vert)',
-  poids: 780,
-});
-const lettres = texte({
-  l: ['lire, ni écrire.'],
-  y: 690,
-  t: [3, 4, 5].map((i) => M('s09', i)),
-  out: S.s10 - 0.12,
-  taille: 164,
-  coul: 'var(--vert)',
-  poids: 800,
-});
-
 const el = (cl, html, st = {}) => {
   const d = document.createElement('div');
   d.className = cl;
@@ -618,155 +564,9 @@ const el = (cl, html, st = {}) => {
   racine.append(d);
   return d;
 };
-const micro =
-  '<svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><path d="M12 14.5a3.5 3.5 0 0 0 3.5-3.5V5.5a3.5 3.5 0 0 0-7 0V11a3.5 3.5 0 0 0 3.5 3.5Zm6-3.5a6 6 0 0 1-12 0H4a8 8 0 0 0 7 7.93V22h2v-3.07A8 8 0 0 0 20 11h-2Z"/></svg>';
 const symbole = (taille, coul) =>
   `<svg width="${taille}" height="${taille}" viewBox="315 97 501 489" fill="${coul}">${logo.symbole.map((d) => `<path d="${d}"/>`).join('')}</svg>`;
-const barres = (n) => `<span class="onde">${'<b></b>'.repeat(n)}</span>`;
-const bulles = [
-  {
-    h: ['en zarma', 'Où est le centre de santé<br>le plus proche ?'],
-    y: 610,
-    x: 'd',
-    t: M('s07', 1),
-    n: 24,
-  },
-  {
-    h: ['en haoussa', "Quel est le prix du mil<br>aujourd'hui ?"],
-    y: 858,
-    x: 'd',
-    t: M('s07', 3) + 0.12,
-    n: 24,
-  },
-  {
-    h: ['en peul', "Quels papiers pour inscrire<br>mon enfant à l'école ?"],
-    y: 1106,
-    x: 'd',
-    t: M('s07', 5) + 0.1,
-    n: 24,
-  },
-  {
-    h: ['Murya', 'Murya répond à voix haute,<br>dans la même langue.'],
-    y: 1386,
-    x: 'g',
-    t: M('s07', 8) - 0.02,
-    n: 24,
-  },
-].map((o) => {
-  const d = el(
-    `bulle ${o.x === 'd' ? 'moi' : 'elle'}`,
-    `<div class="tete">${o.x === 'd' ? micro : ''}<span>${o.h[0]}</span>${barres(o.n)}</div><p>${o.h[1].replaceAll("'", '’')}</p>`,
-    {
-      top: o.y + 'px',
-      [o.x === 'd' ? 'right' : 'left']: o.x === 'd' ? '66px' : '190px',
-      transformOrigin: o.x === 'd' ? '100% 100%' : '0% 100%',
-    },
-  );
-  if (o.x === 'g') d.querySelector('.onde').style.color = '#1f5c47';
-  return { ...o, d, b: [...d.querySelectorAll('b')] };
-});
-const avatar = el('avatar', symbole(66, '#f7f4ea'), { left: '62px', top: '1500px' });
-const cApp = el(
-  'carte app',
-  `<div class="rond">${symbole(150, '#0f3d2e')}</div><span>Une application</span>`,
-  { left: '70px', top: '800px' },
-);
-const cTel = el(
-  'carte appel',
-  `<div class="rond"><svg width="124" height="124" viewBox="0 0 24 24" fill="#fff"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.22 2.2Z"/></svg></div><span>Un simple appel</span>`,
-  { left: '560px', top: '800px' },
-);
-const ou = el('ou', 'ou', { left: '484px', top: '1039px' });
-
-function scene3(t) {
-  if (t < S.s07 + 0.62) {
-    scene2(Math.min(t, S.s07 - 0.001));
-    svg.style.opacity = 1 - av(t, S.s07 - 0.1, S.s07 + 0.12);
-    volet(a, av(t, S.s07 - 0.06, S.s07 + 0.6), 540, 940, 'ivoire', t);
-  } else {
-    fond(a, 'ivoire', t);
-    svg.style.display = 'none';
-  }
-  // Conversation.
-  const sort = E.entree(av(t, M('s08') - 0.34, M('s08') - 0.04));
-  for (const o of bulles) {
-    const k = E.ressort(av(t, o.t - 0.05, o.t + 0.75));
-    const vis = t > o.t - 0.05 && sort < 1;
-    o.d.style.display = vis ? '' : 'none';
-    if (!vis) continue;
-    o.d.style.transform = `translateY(${(1 - k) * 70 - sort * 160}px) scale(${mix(0.72, 1, k) * (1 - 0.06 * sort)})`;
-    o.d.style.opacity = borne(k * 2) * (1 - sort);
-    const parle =
-      o.x === 'g'
-        ? av(t, o.t, o.t + 0.2) * (1 - av(t, M('s08') - 0.5, M('s08') - 0.3))
-        : av(t, o.t, o.t + 0.15) * (1 - av(t, o.t + 0.95, o.t + 1.25));
-    o.b.forEach(
-      (x, i) =>
-        (x.style.transform = `scaleY(${borne(0.12 + parle * 0.95 * bruit(i * 1.3 + o.y, t * 1.1), 0.12, 1).toFixed(3)})`),
-    );
-  }
-  const ka = E.ressort(av(t, bulles[3].t - 0.12, bulles[3].t + 0.6));
-  avatar.style.display = t > bulles[3].t - 0.12 && sort < 1 ? '' : 'none';
-  avatar.style.transform = `translateY(${-sort * 160}px) scale(${ka})`;
-  avatar.style.opacity = 1 - sort;
-  // Deux façons de lui parler.
-  const s2 = E.entree(av(t, M('s09') - 0.32, M('s09') - 0.02));
-  [
-    [cApp, M('s08', 2) - 0.12, -1],
-    [cTel, M('s08', 6) - 0.1, 1],
-    [ou, M('s08', 3) - 0.02, 0],
-  ].forEach(([d, d0, c]) => {
-    const vis = t > d0 && s2 < 1;
-    d.style.display = vis ? '' : 'none';
-    if (!vis) return;
-    const k = E.ressort(av(t, d0, d0 + 0.85));
-    const flotte = Math.sin(t * 1.7 + c) * 7;
-    d.style.transform = `translateY(${(1 - k) * 190 + flotte - s2 * 200}px) rotate(${c * (1 - k) * 9}deg) scale(${mix(0.7, 1, k)})`;
-    d.style.opacity = borne(k * 2.2) * (1 - s2);
-  });
-  // Ondes autour du combiné.
-  const kr = av(t, M('s08', 6), M('s08', 6) + 0.2) * (1 - s2);
-  if (kr > 0)
-    for (let i = 0; i < 3; i++) {
-      const u = (t * 0.9 + i / 3) % 1;
-      b.strokeStyle = `rgba(245,130,56,${0.5 * (1 - u) * kr})`;
-      b.lineWidth = 7;
-      b.beginPath();
-      b.arc(785, 1030 + Math.sin(t * 1.7 + 1) * 7, 128 + u * 84, 0, 7);
-      b.stroke();
-    }
-  const aplat = av(t, S.s10 - 0.34, S.s10 - 0.09);
-  if (aplat > 0) {
-    a.globalAlpha = aplat;
-    a.fillStyle = '#f7f4ea';
-    a.fillRect(0, 0, L, H);
-    a.globalAlpha = 1;
-  }
-  // « lire », « écrire » : les lettres s'effacent, l'onde de la voix prend leur place.
-  const kv =
-    E.sortie(av(t, M('s09', 0) - 0.05, M('s09', 0) + 0.55)) *
-    (1 - av(t, S.s10 - 0.32, S.s10 - 0.1));
-  if (kv > 0) {
-    const g = a.createLinearGradient(100, 0, 980, 0);
-    g.addColorStop(0, '#2b7a5c');
-    g.addColorStop(0.5, '#0f3d2e');
-    g.addColorStop(1, '#f58238');
-    a.globalAlpha = kv;
-    onde(a, {
-      t,
-      x: 540,
-      y: 1150,
-      l: 880,
-      n: 57,
-      amp: mix(0.2, 1, env(t)),
-      h: 330,
-      ep: 9,
-      k: kv,
-      coul: g,
-    });
-    a.globalAlpha = 1;
-  }
-}
+// La scène 3 (ce que Murya fera demain) est dans usages.js ; elle est créée plus bas, avec le téléphone.
 
 // ================================================================== scène 4 : la carte
 const pNiger = new Path2D(carte.niger);
@@ -782,26 +582,26 @@ texte({
   poids: 780,
 });
 texte({
-  l: ['Ensuite, les autres', 'langues du pays.'],
+  l: ['Puis les autres', 'langues du pays.'],
   y: 262,
   t: mots.s11.map((m) => m.t),
-  out: M('s12') - 0.36,
-  dur: 0.2,
+  out: M('s12') - 0.26,
+  dur: 0.16,
   taille: 98,
   poids: 780,
 });
 texte({
-  l: ['Et ensuite,', "toute l'Afrique."],
-  y: 190,
+  l: ['Puis', "toute l'Afrique."],
+  y: 176,
   t: mots.s12.map((m) => m.t),
   out: S.s13 - 0.1,
-  taille: 122,
+  taille: 128,
   poids: 790,
 });
 texte({
   l: ['Aucun pays laissé de côté.'],
   y: 468,
-  t: [FM('s12') - 0.42, 0.06],
+  t: [M('s12', 2) + 0.16, 0.05],
   out: S.s13 - 0.1,
   taille: 58,
   poids: 640,
@@ -821,7 +621,7 @@ const DEC = {
   boudouma: [34, 138],
 };
 const maj1 = (s) => s[0].toUpperCase() + s.slice(1);
-const T_ZOOM = M('s12') - 0.12;
+const T_ZOOM = S.s10 + 7 * 0.6 - 0.34; // l'Afrique apparaît sur un temps de la musique
 function camCarte(t) {
   const k = E.io(av(t, T_ZOOM, T_ZOOM + 1.15));
   const z = Math.exp(mix(Math.log(4.25), Math.log(1.0), k)) * (1 + 0.015 * (t - S.s10));
@@ -934,7 +734,7 @@ const dist = carte.pts.map(([x, y]) => Math.hypot(x - carte.niamey[0], y - carte
 function scene4(t) {
   const { z, cx, cy, Y, k } = camCarte(t);
   // L'ivoire se resserre et devient le Niger.
-  const entree = E.io(av(t, S.s10 - 0.08, S.s10 + 0.7));
+  const entree = E.io(av(t, S.s10 - 0.14, S.s10 + 0.62));
   fond(a, 'vert', t);
   svg.style.display = 'none';
   const X = (x) => 540 + (x - cx) * z;
@@ -977,13 +777,13 @@ function scene4(t) {
       a.stroke();
     }
   // Le Niger.
-  const gros = mix(16, 1, entree);
+  const gros = 8 ** (1 - entree);
   a.save();
   a.translate(X(CN[0]), W(CN[1]));
   a.scale(gros, gros);
   a.scale(z, z);
   a.translate(-CN[0], -CN[1]);
-  const or = av(t, S.s10 + 0.05, S.s10 + 0.5);
+  const or = av(t, S.s10 + 0.1, S.s10 + 0.55);
   const g = a.createLinearGradient(nx0, ny0, nx1, ny1);
   g.addColorStop(0, `rgb(${mix(247, 255, or)},${mix(244, 158, or)},${mix(234, 88, or)})`);
   g.addColorStop(1, `rgb(${mix(247, 236, or)},${mix(244, 104, or)},${mix(234, 34, or)})`);
@@ -1002,7 +802,7 @@ function scene4(t) {
   const kz = av(t, M('s10', 8) - 0.15, M('s10', 8) + 0.1) * (1 - av(t, T_ZOOM, T_ZOOM + 0.3));
   if (kz > 0)
     for (let i = 0; i < 3; i++) {
-      const u = ((t - M('s10', 8)) * 0.8 + i / 3) % 1;
+      const u = ((t - M('s10', 8)) * 0.8 + 1 + i / 3) % 1;
       a.strokeStyle = `rgba(255,255,255,${0.75 * (1 - u) * kz})`;
       a.lineWidth = 6;
       a.beginPath();
@@ -1035,7 +835,7 @@ function scene4(t) {
     pastille(b, 540 + e.x * z, Y + e.y * z, e.n, {
       k: E.ressort(borne((d - 0.04) / 0.7)),
       taille: 25,
-      al: 1 - av(t, S.s13 - 0.28, S.s13 - 0.05),
+      al: 1 - av(t, S.s13 - 0.3, S.s13 - 0.1),
     });
   }
 }
@@ -1195,6 +995,46 @@ const touches = [
   [T.stop, 220, zones.micro.y + 64],
   [T.valider, 220, zones.valider.y + 36],
 ];
+/** Barre d'état de l'iPhone et trait du bas. */
+function barreEtat(x, coul = '#0b0b0b') {
+  x.fillStyle = coul;
+  x.font = '600 51px InterV';
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  x.fillText('9:41', 207, 98);
+  for (let j = 0; j < 4; j++) {
+    x.beginPath();
+    x.roundRect(1040 + j * 15, 112 - 9 - j * 7.5, 10, 10 + j * 7.5, 3);
+    x.fill();
+  }
+  x.lineWidth = 8.5;
+  x.strokeStyle = coul;
+  x.lineCap = 'butt';
+  for (const r of [36, 23]) {
+    x.beginPath();
+    x.arc(1141, 116, r, -Math.PI * 0.75, -Math.PI * 0.25);
+    x.stroke();
+  }
+  x.beginPath();
+  x.moveTo(1141, 116);
+  x.arc(1141, 116, 13, -Math.PI * 0.75, -Math.PI * 0.25);
+  x.fill();
+  x.lineWidth = 3.4;
+  x.globalAlpha = 0.4;
+  x.beginPath();
+  x.roundRect(1190, 80, 72, 36, 12);
+  x.stroke();
+  x.globalAlpha = 1;
+  x.beginPath();
+  x.roundRect(1195, 85, 62, 26, 7.5);
+  x.fill();
+  x.beginPath();
+  x.roundRect(1266, 91, 5, 14, 3);
+  x.fill();
+  x.beginPath();
+  x.roundRect(660 - 216, 2868 - 39, 432, 15, 8);
+  x.fill();
+}
 function dessinerTel(t) {
   const { x } = eT;
   let i = etats.length - 1;
@@ -1251,63 +1091,7 @@ function dessinerTel(t) {
     x.arc(px * 3, h + py * 3, mix(30, 62, E.sortie(av(u, 0.14, 0.44))) * 3, 0, 7);
     x.stroke();
   }
-  // Barre d'état de l'iPhone et trait du bas.
-  x.fillStyle = '#0b0b0b';
-  x.font = '600 51px InterV';
-  x.textAlign = 'center';
-  x.textBaseline = 'middle';
-  x.fillText('9:41', 207, 98);
-  for (let j = 0; j < 4; j++) {
-    x.beginPath();
-    x.roundRect(1040 + j * 15, 112 - 9 - j * 7.5, 10, 10 + j * 7.5, 3);
-    x.fill();
-  }
-  x.lineWidth = 8.5;
-  x.strokeStyle = '#0b0b0b';
-  x.lineCap = 'butt';
-  for (const r of [36, 23]) {
-    x.beginPath();
-    x.arc(1141, 116, r, -Math.PI * 0.75, -Math.PI * 0.25);
-    x.stroke();
-  }
-  x.beginPath();
-  x.moveTo(1141, 116);
-  x.arc(1141, 116, 13, -Math.PI * 0.75, -Math.PI * 0.25);
-  x.fill();
-  x.lineWidth = 3.4;
-  x.strokeStyle = 'rgba(11,11,11,.4)';
-  x.beginPath();
-  x.roundRect(1190, 80, 72, 36, 12);
-  x.stroke();
-  x.beginPath();
-  x.roundRect(1195, 85, 62, 26, 7.5);
-  x.fill();
-  x.beginPath();
-  x.roundRect(1266, 91, 5, 14, 3);
-  x.fill();
-  x.beginPath();
-  x.roundRect(660 - 216, 2868 - 39, 432, 15, 8);
-  x.fill();
-  // Reprise : l'écran s'éteint, puis revient au même endroit.
-  const nuit = cle(t, [
-    [M('s23', 1), 0],
-    [M('s23', 1) + 0.16, 1, E.lin],
-    [M('s23', 3) - 0.05, 1],
-    [M('s23', 3) + 0.2, 0, E.sortie],
-  ]);
-  if (nuit > 0) {
-    x.fillStyle = `rgba(3,4,4,${nuit})`;
-    x.fillRect(0, 0, 1320, 2868);
-  }
-  const rep = av(t, M('s23', 3) + 0.05, M('s23', 3) + 0.4);
-  if (rep > 0) {
-    const pu = 1 + 0.05 * Math.sin(t * 9) * (1 - av(t, M('s23', 5), M('s23', 5) + 0.5));
-    x.strokeStyle = `rgba(245,130,56,${rep})`;
-    x.lineWidth = 11;
-    x.beginPath();
-    x.roundRect(660 - 640 * pu, h + 2, 1280 * pu, 124, 50);
-    x.stroke();
-  }
+  barreEtat(x);
   eT.t.needsUpdate = true;
 }
 /** Hauteur de la phrase au-dessus de l'écran (0 : posée, 1 : sortie). */
@@ -1350,7 +1134,7 @@ function dessinerPc(t) {
       }
     }
   } else {
-    const clic = M('s21', 4) + 0.02;
+    const clic = M('s22', 4) + 0.02;
     const e = t - clic;
     x.drawImage(
       imgs[e < 0 ? 'pc-phrase1' : `pc-enreg${Math.min(2, Math.floor(e))}`],
@@ -1420,31 +1204,21 @@ function lue(ox, oy, ow, oh) {
 
 // Textes de ces scènes.
 texte({
-  l: ['Mais pour apprendre', 'nos langues,'],
-  y: 236,
-  t: [0, 1, 2, 3, 4].map((i) => M('s13', i)),
-  out: M('s14') - 0.32,
-  dur: 0.2,
-  taille: 96,
+  l: ['Mais pour', '*apprendre,*'],
+  y: 214,
+  t: mots.s13.map((m) => m.t),
+  out: M('s14') - 0.14,
+  dur: 0.14,
+  taille: 134,
   coul: 'var(--vert)',
-  poids: 780,
+  poids: 800,
 });
 texte({
-  l: ['Murya doit les entendre.'],
-  y: 448,
-  t: [5, 6, 7, 8].map((i) => M('s13', i)),
-  out: M('s14') - 0.32,
-  dur: 0.2,
-  taille: 80,
-  coul: 'var(--vert2)',
-  poids: 700,
-});
-texte({
-  l: ['Elle a besoin', 'de *vos* *voix.*'],
-  y: 236,
+  l: ['Murya a besoin', 'de *vos* *voix.*'],
+  y: 226,
   t: mots.s14.map((m) => m.t),
-  out: S.s15 - 0.36,
-  taille: 142,
+  out: S.s15 - 0.3,
+  taille: 136,
   coul: 'var(--vert)',
   poids: 800,
 });
@@ -1472,11 +1246,10 @@ void tout;
 const coche =
   '<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#f7f4ea" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.8 9.6 18 19.5 7"/></svg>';
 const atouts = [
-  ['Sur téléphone ou ordinateur', M('s21', 1) - 0.1],
-  ['Sans créer de compte', M('s22', 0) - 0.05],
-  ['Reprenez quand vous voulez', M('s23', 2) - 0.1],
+  ['Sans créer de compte', M('s21', 0) - 0.05],
+  ['Sur téléphone ou ordinateur', M('s22', 1) - 0.1],
 ].map(([w, d], i) => ({
-  d: el('atout', `<span class="v">${coche}</span><span>${w}</span>`, { top: `${148 + i * 112}px` }),
+  d: el('atout', `<span class="v">${coche}</span><span>${w}</span>`, { top: `${186 + i * 126}px` }),
   t0: d,
 }));
 
@@ -1504,9 +1277,7 @@ const portT = {
   y: [
     [S.s13 - 0.15, 2700],
     [S.s13 + 0.85, 1135, E.expo],
-    [M('s13', 5) + 0.2, 1205],
-    [M('s14') - 0.1, 1200],
-    [M('s14', 2), 1160],
+    [M('s14', 2), 1150],
     [S.s15 - 0.62, 1160],
     [S.s15 - 0.02, -900, E.entree],
     [S.s15, 1150, E.lin],
@@ -1518,10 +1289,8 @@ const portT = {
   d: [
     [S.s13 - 0.15, 190],
     [S.s13 + 0.9, 166, E.expo],
-    [M('s13', 5) + 0.3, 149],
-    [M('s14') - 0.1, 146],
-    [M('s14', 2), 166],
-    [S.s15, 170],
+    [M('s14', 2), 158],
+    [S.s15, 166],
     [S.s21 - 0.36, 195],
     [S.s21 + 0.75, 172, E.expo],
     [S.s24, 167, E.lin],
@@ -1529,8 +1298,7 @@ const portT = {
   ry: [
     [S.s13 - 0.15, 0.75],
     [S.s13 + 1.0, -0.17, E.expo],
-    [M('s13', 5) + 0.3, 0.09],
-    [M('s14', 2), -0.12],
+    [M('s14', 2), -0.02],
     [S.s15, -0.3],
     [S.s21 - 0.36, -0.95],
     [S.s21 + 0.85, -0.27, E.expo],
@@ -1539,7 +1307,7 @@ const portT = {
   rx: [
     [S.s13 - 0.15, 0.5],
     [S.s13 + 0.9, 0.16, E.expo],
-    [M('s13', 5) + 0.2, 0.12],
+    [M('s14', 2), 0.13],
     [S.s15, 0.2],
     [S.s21, 0.2],
     [S.s24, 0.17],
@@ -1617,6 +1385,8 @@ const telT = {
 function poser3d(t) {
   cam.position.set(0, 0, 0);
   cam.rotation.set(0, 0, 0);
+  if (t < S.s13 - 0.3) return usages.poser(t);
+  usages.cacher();
   const vPc = (t > S.s13 - 0.12 && t < S.s15) || (t > S.s21 - 0.34 && t < S.s24 + 0.24);
   const vTel = t > S.s15 - 0.62 && t < S.s24 + 0.24;
   portable.visible = vPc;
@@ -1649,6 +1419,43 @@ function poser3d(t) {
   }
 }
 let actif3d = false;
+const usages = creerUsages({
+  a,
+  b,
+  S,
+  M,
+  FM,
+  E,
+  av,
+  mix,
+  borne,
+  cle,
+  env,
+  bruit,
+  texte,
+  el,
+  fond,
+  volet,
+  dessinerAnneaux,
+  pastille,
+  logo,
+  symbole,
+  toile,
+  eT,
+  cam,
+  gTel,
+  portable,
+  Q,
+  placer,
+  cartePhrase,
+  barreEtat,
+  scene2,
+  svg,
+  rendre(t, n) {
+    R3.image(s3, cam, t, poser3d, { n: window.QUALITE ?? n, obturateur: 1 / 60 });
+    actif3d = true;
+  },
+});
 function scenes3d(t) {
   svg.style.display = 'none';
   // Décors.
@@ -1662,7 +1469,7 @@ function scenes3d(t) {
       const cc = camCarte(t);
       volet(
         a,
-        av(t, S.s13 - 0.06, S.s13 + 0.58),
+        av(t, S.s13 - 0.17, S.s13 + 0.45),
         540 + (carte.niamey[0] - cc.cx) * cc.z,
         cc.Y + (carte.niamey[1] - cc.cy) * cc.z,
         'ivoire',
@@ -1691,7 +1498,7 @@ function scenes3d(t) {
       }
   } else if (t < S.s24 - 0.06) {
     fond(a, 'vert', t);
-    volet(a, av(t, S.s21 - 0.08, S.s21 + 0.56), 540, 1130, 'ivoire', t);
+    volet(a, av(t, S.s21 - 0.15, S.s21 + 0.47), 540, 640, 'ivoire', t);
   }
   dessinerTel(t);
   dessinerPc(t);
@@ -1837,7 +1644,7 @@ const bouton = el('appel-final', 'Ouvrez le lien, prêtez votre voix', { top: '1
 function scene8(t) {
   if (t < S.s24 + 0.5) {
     fond(a, 'ivoire', t);
-    volet(a, av(t, S.s24 - 0.08, S.s24 + 0.5), 540, 1090, 'nuit', t);
+    volet(a, av(t, S.s24 - 0.14, S.s24 + 0.44), 540, 900, 'nuit', t);
     if (t < S.s24 + 0.24) {
       dessinerTel(t);
       dessinerPc(t);
@@ -1850,11 +1657,11 @@ function scene8(t) {
   const [cx, cy, s] = SY;
   const X = (x) => cx + (x - 565.5) * s;
   const Y = (y) => cy + (y - 341.5) * s;
-  const pose = M('s25', 2) + 0.16; // le point orange (« la vôtre ») se pose
+  const pose = M('s25', 2) - 0.02; // le point orange (« la vôtre ») se pose
   const plein = E.doux(av(t, pose + 0.02, pose + 0.42));
   const choc = t > pose ? t - pose : -1;
   const vaguelette = t > pose ? 1 : 0;
-  const signature = E.io(av(t, S.s26 - 0.12, S.s26 + 0.55));
+  const signature = E.io(av(t, S.s26 - 0.06, S.s26 + 0.55));
   if (plein < 1)
     for (const g of grains) {
       const k = E.expo(av(t, S.s24 + 0.05 + g.d, S.s24 + 1.05 + g.d));
@@ -1934,7 +1741,6 @@ function scene8(t) {
   g.putImageData(im, 0, 0);
 }
 
-const elsScene3 = [...bulles.map((o) => o.d), avatar, cApp, cTel, ou];
 const els3d = [...etapes.map((e) => e.d), ...atouts.map((e) => e.d)];
 function aller(t) {
   t = Math.min(t, FIN);
@@ -1947,11 +1753,11 @@ function aller(t) {
     svg.style.display = 'none';
     scene1(t);
   } else if (t < S.s07 - 0.06) scene2(t);
-  else if (t < S.s10 - 0.08) scene3(t);
+  else if (t < S.s10 - 0.08) usages.scene3(t);
   else if (t < S.s13 - 0.15) scene4(t);
   else if (t < S.s24 - 0.08) scenes3d(t);
   else scene8(t);
-  if (t < S.s07 - 0.06 || t >= S.s10 - 0.08) for (const e of elsScene3) e.style.display = 'none';
+  if (t < S.s07 - 0.06 || t >= S.s10 - 0.08) for (const e of usages.els) e.style.display = 'none';
   if (t < S.s13 - 0.15 || t >= S.s24 - 0.08) for (const e of els3d) e.style.display = 'none';
   if (t < S.s24 - 0.08) bouton.style.display = 'none';
   if (avant3d && !actif3d) R3.vider();
@@ -1964,6 +1770,7 @@ window.FIN = FIN;
 window.REPERES = {
   S,
   T,
+  U: usages.T,
   M: Object.fromEntries(Object.entries(mots).map(([k, v]) => [k, v.map((m) => [m.m, m.t])])),
 };
 aller(0);

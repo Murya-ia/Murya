@@ -360,84 +360,111 @@ pose(mus, 6 * B, basse(n('G1'), 3.2 * B, 0.7), 0.42)
 # --- 2. Murya : le thème s'ouvre.
 t = S['s04']
 signature(t - 0.02)
-for a, acc, bt in grille(t, [('D', 4), ('A', 4), ('Bm', 2)]):
+for a, acc, bt in grille(t, [('D', 4), ('A', 3), ('Bm', 2)]):
     joue_nappe(a, acc, bt, g=0.5, br=1700, att=0.12)
     joue_basse(a, acc, bt)
     joue_motif(a + (0 if a > t else 2 * B), acc, bt if a > t else 2, MOTIF_A, g=0.44)
 rythme(t, S['s07'], 0.85)
 
-# --- 3. À quoi ça sert : léger, souriant.
+# --- 3. Ce que Murya fera : trois usages.
+# 3a : l'application, puis la conversation WhatsApp. Léger, souriant.
 t = S['s07']
-for i, (a, acc, bt) in enumerate(grille(t, [('G', 4), ('D', 4), ('Em', 4), ('A', 2)])):
+for i, (a, acc, bt) in enumerate(grille(t, [('G', 4), ('D', 4), ('A', 4)])):
     joue_nappe(a, acc, bt, g=0.42, br=1400, att=0.25)
     joue_basse(a, acc, bt, g=0.55)
     joue_motif(a, acc, bt, MOTIF_B if i % 2 else MOTIF_A, inst=kora, g=0.40, pan=-0.3)
     joue_motif(a, acc, bt, MOTIF_DOUX, g=0.26, octave=0, pan=0.4)
-rythme(t, S['s10'] - B, 0.75, clap=True)
+rythme(t, S['t1'] - B / 2, 0.75)
+# 3b : on vous parle français, vous ne comprenez pas (la musique se retient), puis Murya répète (elle repart).
+t = S['t1']
+for i, (a, acc, bt) in enumerate(grille(t, [('Bm', 4), ('G', 4), ('D', 4)])):
+    joue_nappe(a, acc, bt, g=0.46, br=1600 if i else 850, att=0.25)
+    if i:
+        joue_basse(a, acc, bt, g=0.57)
+        joue_motif(a, acc, bt, MOTIF_A if i == 1 else MOTIF_B, g=0.42)
+        joue_motif(a, acc, bt, MOTIF_B, inst=kora, g=0.26, pan=-0.4)
+    else:
+        pose(mus, a, basse(n('B1'), 3.6 * B, 0.8), 0.5)
+        joue_motif(a, acc, bt, MOTIF_DOUX, g=0.32, pan=0.3)
+rythme(t, t + 4 * B, 0.55, caisse=False, clap=False)
+rythme(t + 4 * B, S['p1'] - B / 2, 0.85)
+# 3c : l'affiche (on se retient encore), la photo, puis la lecture à voix haute.
+t = S['p1']
+for i, (a, acc, bt) in enumerate(grille(t, [('Em', 4), ('G', 3), ('A', 4)])):
+    joue_nappe(a, acc, bt, g=0.46, br=(850, 1300, 1800)[i], att=0.25)
+    if i == 2:
+        joue_basse(a, acc, bt, g=0.57)
+        joue_motif(a, acc, bt, MOTIF_A, g=0.42)
+        joue_motif(a, acc, bt, MOTIF_B, inst=kora, g=0.28, pan=-0.4)
+    else:
+        pose(mus, a, basse(n(ACC[acc][1]), (bt - 0.4) * B, 0.8), 0.5)
+        joue_motif(a, acc, bt, MOTIF_DOUX, inst=kalimba if i == 0 else kora, g=0.33, pan=0.3)
+rythme(t, t + 7 * B, 0.55, caisse=False, clap=False)
+rythme(t + 7 * B, S['s10'] - B / 2, 0.85)
 
 # --- 4. La carte : on grandit jusqu'à « toute l'Afrique ».
 t = S['s10']
-zoom = M('s12') - 0.12
-for i, (a, acc, bt) in enumerate(grille(t, [('Bm', 4), ('G', 4)])):
+zoom = S['s10'] + 7 * B - 0.34  # l'Afrique apparaît pile sur le temps
+for i, (a, acc, bt) in enumerate(grille(t, [('Bm', 4), ('G', 3)])):
     joue_nappe(a, acc, bt, g=0.46, br=1500 + 500 * i, att=0.2)
     joue_basse(a, acc, bt, g=0.6)
     joue_motif(a, acc, bt, MOTIF_A, g=0.42)
     joue_motif(a, acc, bt, MOTIF_B, inst=kora, g=0.3, pan=-0.4)
 rythme(t, zoom - 0.35, 0.9)
-a = t + 8 * B
-joue_nappe(a, 'D', 4, g=0.66, br=3000, att=0.35)
-joue_basse(a, 'D', 4, g=0.7)
+a = t + 7 * B
+joue_nappe(a, 'D', 3, g=0.66, br=3000, att=0.2)
+joue_basse(a, 'D', 3, g=0.7)
 for k, note in enumerate(['D5', 'E5', 'F#5', 'A5', 'B5', 'D6', 'E6', 'F#6']):
     pose(mus, zoom + 0.34 + k * B / 4, kora(n(note), 0.85), 0.36, pan=-0.6 + k * 0.17, envoi=0.5)
     pose(mus, zoom + 0.34 + k * B / 4, kalimba(n(note) - 12, 0.7), 0.26, pan=0.5 - k * 0.12, envoi=0.4)
-rythme(a + B / 2, S['s13'] - B / 2, 0.95)
+rythme(a, S['s13'] - B / 2, 0.95)
 
 # --- 5. « Elle a besoin de vos voix » : on se rapproche, sans percussions.
 t = S['s13']
-for a, acc, bt in grille(t, [('G', 4), ('A', 3), ('Bm', 2)]):
+for a, acc, bt in grille(t, [('G', 3), ('A', 2)]):
     joue_nappe(a, acc, bt, g=0.5, br=1100, att=0.3)
     joue_motif(a, acc, bt, MOTIF_DOUX, g=0.40)
     pose(mus, a, basse(n(ACC[acc][1]), bt * B * 0.9, 0.8), 0.5)
-for k in range(9):
+for k in range(4):
     pose(mus, t + k * B, calebasse(True, 0.36), 0.36, envoi=0.2)
 
 # --- 6. Comment faire : le rythme revient, régulier et entraînant.
 t = S['s15']
-for i, (a, acc, bt) in enumerate(grille(t, [('D', 4), ('A', 4), ('Bm', 4), ('G', 4)])):
+for i, (a, acc, bt) in enumerate(grille(t, [('D', 4), ('G', 4), ('A', 4)])):
     joue_nappe(a, acc, bt, g=0.40, br=1500, att=0.15)
     joue_basse(a, acc, bt, g=0.6)
     joue_motif(a, acc, bt, MOTIF_A if i % 2 == 0 else MOTIF_B, g=0.42)
-    if i >= 2:
+    if i >= 1:
         joue_motif(a, acc, bt, MOTIF_B, inst=kora, g=0.24, pan=-0.45)
 rythme(t, S['s21'], 0.85)
 
 # --- 7. Téléphone et ordinateur : on respire, toujours en marche.
 t = S['s21']
-for i, (a, acc, bt) in enumerate(grille(t, [('Em', 4), ('A', 4), ('D', 2)])):
+for i, (a, acc, bt) in enumerate(grille(t, [('Bm', 3), ('A', 3)])):
     joue_nappe(a, acc, bt, g=0.42, br=1500, att=0.2)
     joue_basse(a, acc, bt, g=0.56)
     joue_motif(a, acc, bt, MOTIF_B, inst=kora, g=0.38, pan=-0.3)
     joue_motif(a, acc, bt, MOTIF_DOUX, g=0.28)
-rythme(t, S['s24'] - B, 0.78)
+rythme(t, S['s24'] - B / 2, 0.78)
 
 # --- 8. Chaque voix compte : une à une, les notes se rassemblent.
 t = S['s24']
-pose_pt = M('s25', 2) + 0.16
-joue_nappe(t, 'G', 4, g=0.5, br=1300, att=0.6)
-joue_nappe(t + 4 * B, 'A', 2, g=0.56, br=1900, att=0.3)
-pose(mus, t, basse(n('G1'), 3.7 * B, 0.8), 0.5)
-pose(mus, t + 4 * B, basse(n('A1'), 1.8 * B, 0.8), 0.5)
+pose_pt = M('s25', 2) - 0.02
+joue_nappe(t, 'G', 3, g=0.5, br=1300, att=0.5)
+joue_nappe(t + 3 * B, 'A', 2, g=0.56, br=1900, att=0.3)
+pose(mus, t, basse(n('G1'), 2.7 * B, 0.8), 0.5)
+pose(mus, t + 3 * B, basse(n('A1'), 1.8 * B, 0.8), 0.5)
 gamme = ['D5', 'E5', 'F#5', 'A5', 'B5', 'D6', 'E6', 'F#6']
 for k in range(22):
     u = k / 22
-    pose(mus, t + 0.12 + 2.5 * u**0.8, kalimba(n(gamme[rng.integers(0, 8)]), 0.5), 0.15 + 0.13 * u, pan=rng.uniform(-0.8, 0.8), envoi=0.6)
+    pose(mus, t + 0.12 + 2.25 * u**0.8, kalimba(n(gamme[rng.integers(0, 8)]), 0.5), 0.15 + 0.13 * u, pan=rng.uniform(-0.8, 0.8), envoi=0.6)
 
 # --- 9. Signature : dernier accord, le logo sonore revient.
 t = S['s26']
 signature(t, 0.66)
-joue_nappe(t, 'D', 9.4, g=0.6, br=2000, att=0.1)
+joue_nappe(t, 'D', 7.2, g=0.6, br=2000, att=0.1)
 pose(mus, t, basse(n('D2'), 4 * B, 1.0), 0.6)
-pose(mus, t + 4.5 * B, basse(n('D2'), 4.5 * B, 0.8), 0.5)
+pose(mus, t + 4.5 * B, basse(n('D2'), 3.2 * B, 0.8), 0.5)
 for k, (d, note) in enumerate([(M('s27'), 'A4'), (M('s28'), 'B4'), (M('s29'), 'D5')]):
     pose(mus, d, kalimba(n(note), 0.8), 0.4, pan=-0.25 + 0.25 * k, envoi=0.5)
     pose(mus, d + 0.15, kalimba(n(note) + 5, 0.5), 0.26, pan=0.3 - 0.2 * k, envoi=0.5)
@@ -453,22 +480,80 @@ for i, note in ((3, 'D4'), (4, 'F#4'), (5, 'A4')):
     fxp(M('s01', i) - 0.03, bulle(n(note), 0.9), 0.5)
 plat = np.sin(2 * np.pi * np.cumsum(np.geomspace(330, 62, int(0.75 * SR))) / SR) * np.linspace(1, 0, int(0.75 * SR)) ** 1.6
 fxp(M('s03') - 0.04, plat * 0.4, 0.55, envoi=0.4)
-fxp(S['s04'] - 0.75, montee(0.75), 0.6)
+fxp(S['s04'] - 0.46, montee(0.46), 0.6)
 fxp(S['s04'] - 0.02, impact(1.0), 0.75, envoi=0.35)
 fxp(S['s04'] - 0.05, souffle(0.8, 0.2, 500, 6000), 0.42)
 fxp(M('s06') - 0.06, impact(0.6, 74), 0.5, envoi=0.4)
-# 3 : bulles, cartes, onde.
-fxp(S['s07'] - 0.22, souffle(0.75), 0.5)
-for d, note in ((M('s07', 1), 'D5'), (M('s07', 3) + 0.12, 'E5'), (M('s07', 5) + 0.1, 'F#5'), (M('s07', 8) - 0.02, 'A5')):
-    fxp(d - 0.02, bulle(n(note), 1.0), 0.62, pan=0.25 if note != 'A5' else -0.25)
-fxp(M('s08', 2) - 0.12, souffle(0.4, 0.4, 300, 2600), 0.3, envoi=0.1)
-fxp(M('s08', 2) - 0.02, bulle(n('D4'), 1.0), 0.6, pan=-0.35)
-fxp(M('s08', 6) - 0.1, souffle(0.4, 0.4, 300, 2600), 0.3, envoi=0.1)
-fxp(M('s08', 6), bulle(n('A4'), 1.0), 0.6, pan=0.35)
-for k in range(2):  # deux courtes sonneries
-    r = np.sin(2 * np.pi * 440 * np.arange(int(0.17 * SR)) / SR) + np.sin(2 * np.pi * 554.4 * np.arange(int(0.17 * SR)) / SR)
-    r *= np.minimum(1, np.minimum(np.arange(len(r)), np.arange(len(r))[::-1]) / 500)
-    fxp(M('s08', 6) + 0.22 + k * 0.24, r * 0.16, 0.42, pan=0.35, envoi=0.25)
+# 3a : le téléphone arrive, se retourne ; les messages partent, Murya répond.
+def recu(t, g=0.6):
+    """Un message arrive : deux notes claires, douces."""
+    fxp(t, bulle(n('A5'), 1.0), g, pan=-0.2)
+    fxp(t + 0.085, bulle(n('D6'), 0.9), g * 0.9, pan=-0.2)
+    fxp(t + 0.085, cloche(n('D6'), 0.6), g * 0.3, envoi=0.5)
+
+
+def envoye(t, note, g=0.6):
+    """Un message part : un petit souffle, un « pop »."""
+    fxp(t - 0.1, souffle(0.3, 0.45, 500, 3200), 0.24, pan=0.3, envoi=0.1)
+    fxp(t, bulle(n(note), 1.0), g, pan=0.3)
+
+
+def flou(t, g=0.4):
+    """On ne comprend plus : un son qui glisse et s'éteint."""
+    L = int(0.55 * SR)
+    f = np.geomspace(410, 170, L)
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.5 * np.sin(2 * np.pi * np.cumsum(f * 1.03) / SR)
+    fxp(t, x * np.sin(np.pi * np.linspace(0, 1, L)) ** 0.7 * np.linspace(1, 0.25, L) * 0.2, g, envoi=0.5)
+
+
+def declic():
+    """Déclencheur d'appareil photo : deux claquements mécaniques rapprochés."""
+    L = int(0.2 * SR)
+    t = np.arange(L) / SR
+    b = filtre(rng.standard_normal(L), bas=7500, haut=1300, ordre=2)
+    x = np.zeros(L)
+    for d, v, k in ((0.0, 1.0, 0.006), (0.012, 0.55, 0.01), (0.082, 0.85, 0.007), (0.095, 0.5, 0.016)):
+        x += np.where(t >= d, np.exp(-(t - d) / k), 0) * v * b
+        x += np.where(t >= d, np.exp(-(t - d) / 0.012) * np.sin(2 * np.pi * 330 * (t - d)), 0) * v * 0.22
+    return x * 0.5
+
+
+tour1 = M('s07', 4) - 0.1
+tour2 = S['t1'] - 0.1
+photo = S['p1'] + 5 * B
+fxp(S['s07'] - 0.26, souffle(0.95, 0.45, 260, 5200), 0.52)
+fxp(S['s07'] + 0.42, impact(0.5, 70), 0.36, envoi=0.25)
+fxp(M('s07', 3) - 0.03, bulle(n('D5'), 1.0), 0.5)
+fxp(tour1 - 0.02, souffle(0.98, 0.52, 260, 4600), 0.5, envoi=0.2)
+fxp(M('s07', 7) - 0.04, bulle(n('F#5'), 1.0), 0.6)
+fxp(M('s07', 7) + 0.05, bulle(n('A5'), 0.9), 0.5)
+envoye(M('s08', 2) - 0.03, 'E5')
+envoye(M('s08', 6) - 0.03, 'F#5')
+recu(M('s09', 3) - 0.05)
+# 3b : quelqu'un parle français, puis Murya répète dans trois langues ; on choisit la sienne.
+fxp(tour2 - 0.02, souffle(1.0, 0.5, 260, 5000), 0.52, envoi=0.2)
+fxp(S['t1'] + 0.12, bulle(n('D4'), 1.0), 0.5, pan=-0.4)
+fxp(M('t1', 0) + 0.1, bulle(n('F#4'), 1.0), 0.45, pan=0.2)
+flou(M('t1', 7))
+fxp(M('t2') - 0.06, souffle(0.6, 0.45, 300, 3000), 0.3)
+for i, note in ((5, 'D5'), (7, 'F#5'), (9, 'A5')):
+    fxp(M('t2', i) - 0.05, bulle(n(note), 1.0), 0.55)
+    fxp(M('t2', i) - 0.05, cloche(n(note), 0.8), 0.26, envoi=0.5)
+fxp(M('t3') - 0.2, souffle(0.36, 0.4, 400, 3000), 0.2)
+fxp(M('t3', 3) + 0.06, tape(0.9), 0.42)
+fxp(FM('t3') - 0.02, cloche(n('D6'), 0.7), 0.24, envoi=0.5)
+# 3c : l'affiche, la photo, la lecture ligne par ligne.
+fxp(S['p1'] - 0.26, souffle(0.95), 0.5)
+fxp(S['p1'] + 0.34, impact(0.45, 82), 0.32, envoi=0.2)
+flou(M('p1', 7) - 0.05)
+fxp(M('p2') - 0.3, souffle(0.7, 0.55, 300, 4200), 0.4)
+fxp(M('p2') + 0.24, tape(0.5, 1900), 0.3)
+fxp(photo, declic(), 0.9, envoi=0.2)
+fxp(photo + 0.14, souffle(0.6, 0.5, 400, 3600), 0.3)
+envoye(photo + 0.7, 'E5', 0.5)
+recu(M('p3') + 0.02)
+for i, note in enumerate(['D5', 'E5', 'F#5', 'A5', 'B5', 'D6']):
+    fxp(M('p3', 3) - 0.05 + i * 0.235, bulle(n(note), 0.7), 0.26, pan=-0.35 + 0.14 * i, envoi=0.3)
 # 4 : la carte.
 fxp(S['s10'] - 0.15, souffle(0.95, 0.55, 260, 3200), 0.5)
 fxp(S['s10'] + 0.62, impact(0.7, 58), 0.55, envoi=0.3)
@@ -510,11 +595,9 @@ for k in range(2):
 fxp(M('s20', 1), cloche(n('D6'), 0.8), 0.3, envoi=0.5)
 # 7 : téléphone et ordinateur.
 fxp(S['s21'] - 0.28, souffle(0.95), 0.52)
-for d, note in ((M('s21', 1) - 0.08, 'D5'), (M('s22') - 0.02, 'F#5'), (M('s23', 2) - 0.08, 'A5')):
+for d, note in ((M('s21', 0) - 0.05, 'D5'), (M('s22', 1) - 0.1, 'F#5')):
     fxp(d + 0.1, bulle(n(note), 1.0), 0.55, pan=-0.3)
-fxp(M('s21', 4) + 0.02, tape(0.9, 900), 0.45, pan=0.25)
-fxp(M('s23', 1), tape(0.7, 420), 0.4)
-fxp(M('s23', 3) + 0.05, bulle(n('D5'), 0.8), 0.4)
+fxp(M('s22', 4) + 0.02, tape(0.9, 900), 0.45, pan=0.25)
 # 8 : votre voix rejoint les autres.
 fxp(S['s24'] - 0.26, souffle(0.9), 0.5)
 fxp(pose_pt - 0.95, montee(0.95), 0.6)
@@ -572,11 +655,11 @@ parle = np.clip(suivre(vx, 0.03, 0.42) / 0.07, 0, 1)
 creux = filtre(m, bas=3600, haut=420, ordre=1)
 m = m - creux * (0.42 * parle)[:, None]
 m *= 10 ** (-27.0 / 20) / np.sqrt((m**2).mean())
-m *= (1 - 0.52 * parle)[:, None]
+m *= (1 - 0.56 * parle)[:, None]
 # La signature finale respire : la musique y remonte un peu.
-m *= (1 + 0.55 * np.clip((np.arange(N) / SR - (S['s26'] - 0.2)) / 0.4, 0, 1))[:, None]
+m *= (1 + 0.4 * np.clip((np.arange(N) / SR - (FM('s26') + 0.05)) / 0.5, 0, 1))[:, None]
 f = fx + 0.5 * reverb(rfx, 1.9)
-f *= 0.46 * (1 - 0.25 * parle)[:, None]
+f *= 0.46 * (1 - 0.42 * parle)[:, None]
 
 mix = m + f + vx[:, None] * np.array([1.0, 1.0])
 mix *= 10 ** (float(__import__('os').environ.get('GAIN', '0')) / 20)

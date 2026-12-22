@@ -96,112 +96,62 @@
       color: var(--orange);
     }
 
+    .t .ic {
+      width: 1.02em;
+      height: 1.02em;
+      vertical-align: -0.17em;
+      margin-right: 0.02em;
+    }
+
     .bulle {
       position: absolute;
       border-radius: 46px;
-      padding: 30px 40px 34px;
-      box-shadow: 0 26px 50px -22px rgba(7, 29, 22, 0.42);
-    }
-    .bulle.moi {
-      background: linear-gradient(135deg, #2b7a5c 0%, #1f5c47 42%, #0f3d2e 100%);
-      color: var(--ivoire);
-      border-bottom-right-radius: 14px;
-    }
-    .bulle.elle {
+      padding: 34px 40px 38px;
       background: #fff;
-      color: var(--noir);
-      border-bottom-left-radius: 14px;
+      color: #17356b;
+      box-shadow: 0 30px 60px -24px rgba(3, 13, 10, 0.6);
     }
-    .bulle .tete {
-      display: flex;
-      align-items: center;
-      gap: 18px;
-      font-size: 27px;
-      font-weight: 650;
-      opacity: 0.86;
-      margin-bottom: 14px;
-      letter-spacing: -0.01em;
-    }
-    .bulle .onde {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      height: 38px;
-    }
-    .bulle .onde b {
-      width: 5px;
-      height: 38px;
-      border-radius: 4px;
-      background: currentColor;
-      transform: scaleY(0.1);
+    .bulle::before {
+      content: '';
+      position: absolute;
+      left: -26px;
+      top: 118px;
+      border: 16px solid transparent;
+      border-right: 30px solid #fff;
+      border-left: 0;
     }
     .bulle p {
-      font-size: 43px;
-      line-height: 1.22;
-      font-weight: 680;
-      letter-spacing: -0.022em;
-    }
-    .avatar {
-      position: absolute;
-      width: 104px;
-      height: 104px;
-      border-radius: 31px;
-      background: linear-gradient(140deg, #1f5c47, #0f3d2e);
-      display: grid;
-      place-items: center;
-      box-shadow: 0 18px 34px -14px rgba(7, 29, 22, 0.6);
-    }
-
-    .carte {
-      position: absolute;
-      width: 450px;
-      height: 590px;
-      border-radius: 66px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 46px;
-      font-size: 45px;
+      font-size: 49px;
+      line-height: 1.24;
       font-weight: 720;
-      letter-spacing: -0.03em;
-      box-shadow: 0 50px 80px -34px rgba(7, 29, 22, 0.45);
+      letter-spacing: -0.028em;
     }
-    .carte.app {
-      background: linear-gradient(150deg, #2b7a5c 0%, #1f5c47 38%, #0f3d2e 100%);
-      color: var(--ivoire);
-    }
-    .carte.appel {
-      background: #fff;
-      color: var(--vert);
-    }
-    .carte .rond {
-      width: 250px;
-      height: 250px;
-      display: grid;
-      place-items: center;
+    .bulle span {
       position: relative;
+      display: inline-block;
     }
-    .carte.app .rond {
-      border-radius: 60px;
-      background: var(--ivoire);
+    .bulle span i {
+      font-style: normal;
     }
-    .carte.appel .rond {
-      border-radius: 50%;
-      background: var(--orange);
-    }
-    .ou {
+    .bulle span b {
       position: absolute;
-      width: 112px;
-      height: 112px;
+      left: 0;
+      right: 0;
+      top: 0.42em;
+      height: 0.44em;
+      border-radius: 1em;
+      background: #17356b;
+      opacity: 0;
+    }
+    .agent {
+      position: absolute;
+      width: 252px;
+      height: 252px;
       border-radius: 50%;
-      background: var(--ivoire);
-      color: var(--vert);
-      display: grid;
-      place-items: center;
-      font-size: 42px;
-      font-weight: 760;
-      box-shadow: 0 16px 34px -12px rgba(7, 29, 22, 0.5);
+      box-shadow: 0 26px 50px -18px rgba(3, 13, 10, 0.6);
+    }
+    .agent svg {
+      display: block;
     }
 
     .etape {
@@ -233,14 +183,14 @@
     }
     .atout {
       position: absolute;
-      left: 86px;
+      left: 74px;
       display: flex;
       align-items: center;
       gap: 28px;
       color: var(--vert);
-      font-size: 61px;
-      font-weight: 740;
-      letter-spacing: -0.036em;
+      font-size: 66px;
+      font-weight: 750;
+      letter-spacing: -0.038em;
       white-space: nowrap;
     }
     .atout .v {
