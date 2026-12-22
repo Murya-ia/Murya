@@ -1,0 +1,9 @@
+node_modules/
+package-lock.json
+captures/
+apercu/
+parties/
+carte.json
+*.wav
+*.npz
+*.mp4
