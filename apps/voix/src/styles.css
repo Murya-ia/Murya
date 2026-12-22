@@ -481,9 +481,26 @@ button.lien {
 .progression progress {
   flex: 1;
   height: 10px;
-  accent-color: var(--vert);
+  appearance: none;
+  border: none;
+  background: var(--sable-fonce);
   border-radius: 999px;
   overflow: hidden;
+}
+
+/* Sans ces règles, Chrome dessine une barre grise et vert vif (hors couleurs de la marque). */
+.progression progress::-webkit-progress-bar {
+  background: var(--sable-fonce);
+}
+
+.progression progress::-webkit-progress-value {
+  background: var(--vert);
+  border-radius: 999px;
+}
+
+.progression progress::-moz-progress-bar {
+  background: var(--vert);
+  border-radius: 999px;
 }
 
 /* La phrase en très gros (spec §3.6), dans une carte blanche. */
