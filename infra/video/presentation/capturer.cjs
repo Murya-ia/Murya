@@ -65,7 +65,8 @@ const PHRASES = [
   'Combien coûte tout cela ensemble ?',
   'La première pluie est enfin tombée.',
 ];
-const lot = Array.from({ length: 100 }, (_, i) => ({
+// Une série : 20 phrases.
+const lot = Array.from({ length: 20 }, (_, i) => ({
   id: i + 1,
   code: 'P' + i,
   texte: PHRASES[i % PHRASES.length],
@@ -363,9 +364,8 @@ const MICRO = () => {
     accord(),
     enregistrement(),
     correct(),
-    avancement('phrase25', 24),
-    avancement('phrase58', 57),
-    avancement('phrase99', 98),
+    avancement('phrase10', 9),
+    avancement('phrase18', 17),
   ]);
   for (const x of r)
     if (x.status === 'rejected') console.log('ÉCHEC', String(x.reason).split('\n')[0]);

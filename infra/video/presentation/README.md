@@ -8,8 +8,9 @@ et ordinateur modélisés en 3D, musique et effets sonores.
 
 Deux sortes d'écrans, à ne pas confondre :
 
-- la **collecte des voix** (scènes 7 à 10) : ce sont les **vraies pages** de Murya, avec des données
-  d'exemple (aucune vraie voix, aucun vrai nom) ;
+- la **collecte des voix** (scènes 7 à 9) : ce sont les **vraies pages** de Murya, avec des données
+  d'exemple (aucune vraie voix, aucun vrai nom). Si l'appli change, relancer `capturer.cjs` avant de
+  refaire la vidéo ;
 - **l'IA elle-même** (scènes 3 à 5 : application, conversation WhatsApp, photo d'une affiche) : ce sont
   des **maquettes**, car elle n'existe pas encore. La voix dit « Demain… ». Quand l'IA sera prête,
   remplacer ces maquettes par ses vrais écrans.

@@ -432,7 +432,15 @@ texte({
   poids: 780,
   haut: 1.05,
 });
-texte({ l: ['Toutes.'], y: 780, t: [M('s06')], out: S.s07 - 0.05, taille: 284, poids: 800 });
+texte({
+  l: ['Toutes.'],
+  y: 780,
+  t: [M('s06')],
+  out: S.s07 - 0.2,
+  dur: 0.16,
+  taille: 284,
+  poids: 800,
+});
 const anneaux = [];
 {
   a.font = '640 40px Manrope';
@@ -866,8 +874,8 @@ await Promise.all(
     'tel-enreg2',
     'tel-correct',
     'tel-phrase2',
-    'tel-phrase25',
-    'tel-phrase58',
+    'tel-phrase10',
+    'tel-phrase18',
     'equipe-ecoute',
     'pc-phrase1',
     'pc-enreg0',
@@ -964,8 +972,8 @@ const T = {
 T.enreg = T.micro + 0.12;
 T.correct = T.stop + 0.12;
 T.suite = T.valider + 0.12;
-T.p25 = M('s20', 0) + 0.14;
-T.p58 = T.p25 + 0.26;
+T.p10 = M('s20', 0) + 0.14;
+T.p18 = T.p10 + 0.26;
 /** Voix de la personne qui enregistre : enveloppe inventée, comme une phrase dite calmement. */
 const parole = (t) => {
   const u = t - (T.enreg + 0.5);
@@ -985,8 +993,8 @@ const etats = [
   [T.enreg + 2, 'tel-enreg2'],
   [T.correct, 'tel-correct'],
   [T.suite, 'tel-phrase2', 'pousse'],
-  [T.p25, 'tel-phrase25', 'pousse'],
-  [T.p58, 'tel-phrase58', 'pousse'],
+  [T.p10, 'tel-phrase10', 'pousse'],
+  [T.p18, 'tel-phrase18', 'pousse'],
 ];
 const touches = [
   [T.lien, 220, zones.participer.y + 28],
@@ -1269,7 +1277,8 @@ const voix = Array.from({ length: 22 }, (_, i) => {
 const portT = {
   x: [
     [S.s13 - 0.1, 540],
-    [S.s15 - 0.1, 540],
+    [S.s15 - 0.6, 540],
+    [S.s15 - 0.08, 1840, E.entree], // le téléphone le pousse sur le côté, sans toucher au titre
     [S.s21 - 0.35, 1500],
     [S.s21 + 0.75, 556, E.expo],
     [S.s24, 566, E.lin],
@@ -1279,8 +1288,7 @@ const portT = {
     [S.s13 + 0.85, 1135, E.expo],
     [M('s14', 2), 1150],
     [S.s15 - 0.62, 1160],
-    [S.s15 - 0.02, -900, E.entree],
-    [S.s15, 1150, E.lin],
+    [S.s15, 1190],
     [S.s21 - 0.36, 1140],
     [S.s21 + 0.75, 1062, E.expo],
     [S.s24 - 0.2, 1054, E.lin],
@@ -1299,7 +1307,8 @@ const portT = {
     [S.s13 - 0.15, 0.75],
     [S.s13 + 1.0, -0.17, E.expo],
     [M('s14', 2), -0.02],
-    [S.s15, -0.3],
+    [S.s15 - 0.6, -0.08],
+    [S.s15, -0.6],
     [S.s21 - 0.36, -0.95],
     [S.s21 + 0.85, -0.27, E.expo],
     [S.s24, -0.18, E.lin],
