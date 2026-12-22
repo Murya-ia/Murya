@@ -228,7 +228,7 @@ function MemberCard({ member: m, days }: { member: MemberActivity; days: number 
 
       {recruits && (
         <p className="activite-recrutement">
-          <strong>Recrutement :</strong> {nb(m.recrutement.invitations)} invitation(s) ·{' '}
+          <strong>Recrutement :</strong> {nb(m.recrutement.invitations)} personne(s) invitée(s) ·{' '}
           {nb(m.recrutement.tests_valides)} test(s) validé(s)
           {m.recrutement.tests_a_refaire > 0 && ` · ${nb(m.recrutement.tests_a_refaire)} à refaire`}
         </p>
