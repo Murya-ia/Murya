@@ -21,17 +21,17 @@ voix.
 
 ## Le déroulé
 
-| Étape | Qui                 | Quoi                                                                                          |
-| ----- | ------------------- | --------------------------------------------------------------------------------------------- |
-| 1     | un recruteur        | crée un lien d'invitation pour chacun des 5 membres et l'envoie sur WhatsApp                  |
-| 2     | chaque membre       | ouvre son lien sur son téléphone, fait l'accord, la fiche, le tutoriel et le test (5 phrases) |
-| 3     | le recruteur        | écoute les 5 tests ; en valide 4, en fait refaire 1 (pour essayer ce chemin aussi)            |
-| 4     | chaque membre       | enregistre ses 150 phrases, en plusieurs fois, dont **une fois sans réseau** (mode avion)     |
-| 5     | les vérificateurs   | écoutent tous les audios : au moins un « à corriger », un « rejeté » et un « doute » chacun   |
-| 6     | chaque membre       | réenregistre les phrases rejetées (elles reviennent d'elles-mêmes dans son application)       |
-| 7     | responsable qualité | tranche les doutes, fait la double écoute de la semaine                                       |
-| 8     | un admin            | choisit les voix examen, lance un export, le télécharge et l'ouvre sur Hugging Face           |
-| 9     | un admin            | essaie un retrait sur la voix d'un membre volontaire, puis vérifie qu'elle a disparu partout  |
+| Étape | Qui                 | Quoi                                                                                            |
+| ----- | ------------------- | ----------------------------------------------------------------------------------------------- |
+| 1     | un recruteur        | crée un lien personnel (150 phrases) pour chaque membre et l'envoie sur WhatsApp                |
+| 2     | chaque membre       | ouvre son lien sur son téléphone, fait l'accord, la fiche, le tutoriel et le test (5 phrases)   |
+| 3     | un recruteur        | crée un lien de groupe, l'ouvre sur un autre téléphone et enregistre une série, puis « Encore » |
+| 4     | chaque membre       | enregistre ses 150 phrases, en plusieurs fois, dont **une fois sans réseau** (mode avion)       |
+| 5     | les vérificateurs   | écoutent tous les audios : au moins un « à corriger », un « rejeté » et un « doute » chacun     |
+| 6     | chaque membre       | réenregistre les phrases rejetées (elles reviennent d'elles-mêmes dans son application)         |
+| 7     | responsable qualité | tranche les doutes, fait la double écoute de la semaine                                         |
+| 8     | un admin            | choisit les voix examen, lance un export, le télécharge et l'ouvre sur Hugging Face             |
+| 9     | un admin            | essaie un retrait sur la voix d'un membre volontaire, puis vérifie qu'elle a disparu partout    |
 
 ## Ce que chacun note
 

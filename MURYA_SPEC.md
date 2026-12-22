@@ -47,6 +47,7 @@ Un membre peut avoir plusieurs rôles. L'authentification de l'équipe se fait p
    - Le jeton est long et aléatoire, non devinable, lié au recruteur et à une langue.
    - Il peut expirer ou être révoqué par le recruteur.
    - Le jeton identifie la session de la voix ; elle peut fermer le navigateur et revenir plus tard avec le même lien.
+   - Depuis décembre 2026, on participe aussi **sans invitation personnelle** : par l'adresse publique, ou par un **lien de groupe** (`/g/<code>`, un seul lien pour un groupe WhatsApp ou une classe). La personne reçoit alors son propre jeton, qu'elle peut s'envoyer (« Garder ma place »).
 2. Choix de la langue de l'interface : zarma ou français (zarma par défaut). Tous les textes de l'interface sont dans des fichiers de traduction.
 
 ### 3.2 Consentement
@@ -78,8 +79,8 @@ Un membre peut avoir plusieurs rôles. L'authentification de l'équipe se fait p
 ### 3.5 Test (5 phrases)
 1. La voix enregistre 5 phrases de test fixes.
 2. Son statut passe à `test_en_attente`.
-3. Le recruteur reçoit une notification dans l'espace équipe (et idéalement un e-mail), écoute, puis valide ou demande de recommencer, avec un message court.
-4. Une fois validée, la voix reçoit son lot de 150 phrases (statut `active`).
+3. Voix principale : le recruteur reçoit une notification dans l'espace équipe (et idéalement un e-mail), écoute, puis valide ou demande de recommencer, avec un message court. Pour les autres voix, le test est accepté tout de suite (décembre 2026) et ses audios sont vérifiés comme les autres.
+4. La voix reçoit alors ses phrases (statut `active`) : voir la section 7.
 
 ### 3.6 Enregistrement (écran principal)
 - La phrase s'affiche **en très gros**, centrée.
@@ -149,6 +150,7 @@ Par langue :
 
 ### 5.3 Recrutement
 - Créer un lien d'invitation (langue, nom ou surnom interne de la personne, recruteur).
+- Créer un **lien de groupe** (nom interne, nombre de phrases par série) ; voir combien de personnes et de phrases il apporte ; le fermer, le rouvrir.
 - Partager le lien en un clic (bouton qui ouvre WhatsApp avec le message d'invitation pré-rempli).
 - Suivi par voix : contactée → d'accord → test fait → test validé → terminée.
 - Valider ou refuser le test, avec un message.
@@ -235,8 +237,8 @@ Plus tard (pas maintenant) : brancher un modèle de reconnaissance vocale pour p
 
 ## 7. Distribution des phrases
 
-- Un lot = 150 phrases (configurable), mélangeant tous les thèmes.
-- Priorité aux phrases qui ont **le moins de lectures validées ou en cours**, pour que chaque phrase atteigne 2 à 3 voix (objectif configurable).
+- Un lot = 150 phrases (configurable), mélangeant tous les thèmes. Lien public et lien de groupe : des séries de 20 phrases (configurable), et la personne choisit d'en faire une autre.
+- Priorité aux phrases qui ont **le moins de lectures validées ou en cours**, pour que chaque phrase atteigne 2 à 3 voix (objectif configurable). Une phrase qui a ses 3 voix n'est plus donnée.
 - Une voix ne reçoit jamais deux fois la même phrase.
 - L'attribution doit rester correcte quand des centaines de voix demandent un lot en même temps : la faire dans une **fonction transactionnelle en base** (verrouillage de lignes, `SELECT … FOR UPDATE SKIP LOCKED` ou équivalent), pas dans le code de l'interface.
 - Une phrase attribuée mais non enregistrée après X jours redevient disponible.
@@ -282,7 +284,8 @@ Proposition, à justifier ou à remplacer par mieux en respectant la contrainte 
 
 - `languages` : code, nom, actif.
 - `consent_versions` : id, langue, version, texte, audio, date de publication.
-- `invites` : id, jeton haché, langue, recruteur, libellé interne, statut, expiration.
+- `invites` : id, jeton haché, langue, recruteur, libellé interne, statut, expiration, lien de groupe d'origine.
+- `group_links` : id, code court, langue, recruteur, nom interne, phrases par série, dates de création et de fermeture.
 - `speakers` : id, numéro (`V023`), langue, sexe, tranche d'âge, région, langue maternelle, téléphone, recruteur, statut, lecture assistée (oui/non), voix d'examen (oui/non), voix principale (oui/non), dates.
 - `identities` : speaker_id, nom, contact, consentement oral (clé du fichier) — **accès admin uniquement**.
 - `consents` : speaker_id, version, cases cochées, horodatage, mode (écrit / oral).

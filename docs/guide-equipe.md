@@ -52,33 +52,79 @@ enregistrées et validées, taux de rejet, quotas par sexe, âge et région, ale
 
 ## Voix (recruteurs et admins)
 
-### Inviter une voix
+Trois façons de participer. Personne n'a de compte à créer, et tout le monde donne son accord
+avant d'enregistrer.
 
-1. Carte **« Inviter une voix »** : tapez le nom ou un surnom de la personne (vous seul et les
-   admins le voyez), puis **« Créer le lien »**.
-2. **« Envoyer sur WhatsApp »** ouvre WhatsApp avec le message prêt ; ou **« Copier le
-   lien »**. Le lien est personnel : il ne faut pas le partager avec quelqu'un d'autre.
-3. La personne ouvre le lien sur son téléphone : elle choisit sa langue, lit et coche l'accord,
-   répond à quelques questions, regarde le tutoriel, puis lit les **5 phrases du test**.
+| Lien               | Pour qui                                                              |
+| ------------------ | --------------------------------------------------------------------- |
+| **Lien public**    | tout le monde : l'adresse de l'application, la même pour tous         |
+| **Lien de groupe** | un groupe WhatsApp, une classe, une association : un seul lien suffit |
+| **Lien personnel** | une seule personne : la voix principale, ou quelqu'un qui ne lit pas  |
+
+### Créer un lien de groupe
+
+1. Page **Voix**, bouton **« + Inviter »**. **« Lien de groupe »** est déjà choisi.
+2. Tapez le nom du groupe (« Classe de Niamey » ; vous seul et les admins le voyez). Le nombre
+   de phrases est facultatif : vide, chaque personne reçoit des séries de **20 phrases**.
+3. **« Créer le lien »**, puis **« Envoyer sur WhatsApp »** (le message est prêt) ou
+   **« Copier le lien »**.
+
+Chaque personne qui touche ce lien a sa propre participation : elle choisit la langue de
+l'écran, donne son accord, répond à quelques questions, regarde le tutoriel, lit les **5 phrases
+du test**, puis sa première série. À la fin d'une série, elle peut s'arrêter ou toucher
+**« Encore »** pour en recevoir une autre, autant de fois qu'elle veut.
+
+**Reprendre plus tard.** Sur le même téléphone, il suffit de rouvrir le lien : la personne
+retrouve sa place. Pour changer de téléphone, elle touche **« Garder ma place »** et s'envoie son
+lien personnel sur WhatsApp. Ce lien-là est à elle seule : il ne se partage pas.
+
+### Onglet « Liens »
+
+Pour chaque lien de groupe : combien de personnes ont donné leur accord, combien ont enregistré,
+combien de phrases, et la date du dernier audio. On peut copier le lien, le renvoyer sur
+WhatsApp, le **fermer** ou le **rouvrir**. Un lien fermé n'accepte plus de nouvelles personnes ;
+celles qui ont commencé continuent. Les admins y voient aussi le **lien public**.
+
+Vous n'écoutez jamais les audios des personnes venues par **votre** lien de groupe : comme pour
+vos recrues, un autre membre s'en charge (les admins peuvent tout écouter).
+
+### Trois voix par phrase
+
+Une phrase n'est plus donnée dès que **3 personnes** s'en occupent. Si un audio est rejeté, ou si
+quelqu'un ne finit pas sa série, la phrase repart chez une autre personne. Quand toutes les
+phrases ont leurs voix, l'application remercie et propose de revenir plus tard : c'est le moment
+d'importer de nouvelles phrases.
+
+### Inviter une seule personne (lien personnel)
+
+1. **« + Inviter »**, puis **« Lien personnel »** : tapez le nom ou un surnom, et le nombre de
+   phrases si vous voulez (vide = 150).
+2. **« Envoyer sur WhatsApp »** ou **« Copier le lien »**. Ce lien n'est affiché qu'une fois, et
+   il ne faut pas le partager avec quelqu'un d'autre.
 
 Pour une personne qui lit peu : **accord oral**. Enregistrez avec votre téléphone la personne
 qui donne son accord à voix haute. Puis, dans le suivi des voix, sur la ligne de son
 invitation, cliquez sur **« Consentement oral »** : tapez son nom, joignez le fichier et
 envoyez. Le fichier est rangé à part, jamais avec les audios.
 
-### Écouter le test
+### Le test
 
-Quand le test est fait, la ligne de la voix indique « Test fait — à écouter ». Cliquez sur
-**« Écouter le test »** : les 5 audios s'affichent avec leur forme d'onde.
+Les 5 phrases du test sont acceptées tout de suite : la personne continue sans attendre. Ses
+audios passent ensuite dans la page Écoute comme les autres. Seule la **voix principale** attend
+une décision : sa ligne indique « Test fait — à écouter ». Cliquez sur **« Écouter le test »** :
+les 5 audios s'affichent avec leur forme d'onde.
 
-- Bien enregistré : **« Valider le test »**. La voix reçoit alors son lot de phrases.
+- Bien enregistré : **« Valider le test »**. La voix reçoit alors sa première séance.
 - Problème (bruit, voix trop basse, mauvaise phrase) : écrivez un court message, puis
   **« Demander de refaire »**. La voix le lit dans son application.
 
-### Suivi des voix
+### Onglet « Suivi »
 
-Le tableau **« Suivi des voix »** montre chaque personne : son numéro (V012), son étape et son
-avancement. Une voix n'est jamais connue autrement que par son numéro dans les audios.
+La liste des voix, 25 par page, de la plus récente à la plus ancienne : le numéro (V012), l'étape
+et l'avancement. Les boutons du haut filtrent (« Liens personnels » cache les personnes venues
+par un lien de groupe ou par le lien public). Une personne venue par un lien ouvert n'apparaît
+qu'après avoir donné son accord. Une voix n'est jamais connue autrement que par son numéro dans
+les audios.
 
 ### Retrait d'une voix (droit à l'effacement)
 
