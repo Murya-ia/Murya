@@ -186,6 +186,9 @@ Tous les textes de phrases sont normalisés en Unicode **NFC** (contrôlé par l
 | 22/12/2026 | **Accès ouvert** : le lien par personne ne tient pas pour des milliers de volontaires. On participe sans compte, par l'adresse publique ou par un lien de groupe ; séries de 20 phrases (« Encore » pour continuer) et **trois voix au plus par phrase**. Le lien personnel reste pour la voix principale et pour les personnes qui ne lisent pas. Participation bénévole. |
 | 23/12/2026 | **Participation bénévole** : l'accord ne promet plus de paiement (introduction, point « benevolat », données personnelles), texte validé par le juriste. Il est publié comme une nouvelle version avec `supabase/seed/consentement_dje.sql` ; chaque voix déjà inscrite l'accepte avant de continuer, et ses audios en attente repartent ensuite. |
 
+| 23/12/2026 | **Export prêt pour l'entraînement** (après l'analyse du premier export). Aucune voix « examen » avant 10 voix (la toute première était partie dans `test`, et `train` était vide) ; phrase française à côté du texte ; volume monté dans l'export seulement (crête à 90 %, +30 dB au plus) ; textes remis selon les règles d'écriture, avec le texte de l'équipe à côté ; textes douteux marqués « à vérifier » ; tableau Excel pour relire. |
+| 23/12/2026 | **Règles d'écriture** dans un seul fichier (`packages/commun/src/orthographe.json`) : proposées à l'écoute, appliquées à l'export. Les textes enregistrés dans la base ne sont jamais réécrits tout seuls ; le responsable qualité et les admins peuvent corriger un texte déjà validé (Écoute → Textes validés). |
+
 ### Questions encore ouvertes
 
 - Logo : source vectorielle (sera déposée à la racine du dépôt) ; symbole SVG provisoire en attendant.
@@ -225,10 +228,34 @@ Conséquences pour le code :
 
 - La base normalise en NFC : `ḛ` tapé en deux caractères devient un seul ; `a̰` reste en deux.
   Ne jamais compter les « lettres » avec `.length` ; les mots se comptent par espaces.
-- L'import CSV (J3) signalera les variantes probables : tilde **au-dessus** (ã ẽ ĩ õ ũ),
-  « ny », « ng », apostrophes différentes (’ et ') — à trancher dans la liste des mots décidés.
 - Affichage : polices système (Noto sur Android, San Francisco sur iPhone). Le rendu du tilde
   souscrit sera vérifié sur la page de preuve, sur les vrais téléphones.
+
+### Règles d'écriture (« tch » → « c », « ng » → « ŋ »…)
+
+Un seul fichier de règles, `packages/commun/src/orthographe.json`, lu par deux programmes qui font
+exactement la même chose :
+
+| Où                                          | Programme                            | Ce qu'il fait                                       |
+| ------------------------------------------- | ------------------------------------ | --------------------------------------------------- |
+| Espace équipe (Écoute, Phrases, import CSV) | `packages/commun/src/orthography.ts` | **propose** la bonne écriture ; une personne décide |
+| Export (`worker/murya_worker/arranger.py`)  | `worker/murya_worker/orthographe.py` | l'**applique** ; le texte de l'équipe reste à côté  |
+
+Dans l'ordre : nettoyage (espaces, apostrophes, signes invisibles), **mots décidés par l'équipe**
+(table `orthography_decisions`, ils passent avant tout), noms et sigles gardés, règles de lettres,
+majuscules et ponctuation de la phrase française, puis la liste de ce qu'une personne doit
+regarder. Un mot de la phrase française resté dans le texte est gardé et signalé, pas transformé.
+
+- **Ajouter ou changer une règle** : modifier `orthographe.json`, compléter les exemples dans
+  `orthographe.cas.json` (lus par les tests des deux programmes), puis lancer `npm test` et
+  `pytest`.
+- **« ng » n'est pas toujours une faute** : l'arrêté écrit « ng » devant une voyelle (`zangu`) et
+  « ŋ » à la fin d'une syllabe ou devant une consonne. La règle suit cette différence.
+- **Vérifié** le 23/12/2026 : les deux programmes donnent le même résultat sur 33 938 textes ; sur
+  676 523 mots zarma déjà bien écrits (corpus public MT560), les règles n'en changent que 0,07 %,
+  surtout des noms bibliques ou étrangers.
+- Kanouri et tamasheq : seulement les lettres qui se ressemblent (« ə » → « ǝ »…). Leurs règles
+  viendront avec leurs équipes, dans le même fichier.
 
 ## Jalons
 
