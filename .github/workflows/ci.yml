@@ -16,7 +16,8 @@ concurrency:
 jobs:
   parcours-voix:
     name: Parcours complet d'une voix (navigateur)
-    runs-on: ubuntu-latest
+    # Version fixe : Playwright 1.57 n'installe pas encore son navigateur sur Ubuntu 26.04.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -59,7 +60,9 @@ jobs:
           supabase db start
           supabase db reset --local
       - name: Vérifier le SQL
-        run: supabase db lint --local --fail-on error
+        # Nos schémas seulement : le schéma « extensions » contient des fonctions de Supabase,
+        # dont une que son propre outil signale en erreur.
+        run: supabase db lint --local --schema public,acces,prive --fail-on error
       - name: Conseils de sécurité de Supabase
         run: supabase db advisors --local --type security --fail-on error
 
