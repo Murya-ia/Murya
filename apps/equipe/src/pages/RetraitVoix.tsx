@@ -12,6 +12,8 @@ export interface WithdrawalRequest {
   requested_by: string;
   requested_at: string;
   note: string | null;
+  /** Numéro de la voix, et nom donné à son invitation. */
+  speakers: { number: string; invites: { label: string } | null } | null;
 }
 
 /** Voix à retirer : de quoi l'afficher dans le panneau de confirmation. */
@@ -35,14 +37,11 @@ interface FoundSpeaker {
 /** Demandes en attente, en haut de la page Voix (admins). */
 export function WithdrawalRequests({
   requests,
-  numbers,
   names,
   onWithdraw,
   onChanged,
 }: {
   requests: WithdrawalRequest[];
-  /** Numéro et nom (libellé de l'invitation) de chaque voix, par identifiant. */
-  numbers: Map<string, { number: string; label: string }>;
   names: Map<string, string>;
   onWithdraw: (target: WithdrawTarget) => void;
   onChanged: () => void;
@@ -53,11 +52,12 @@ export function WithdrawalRequests({
       <h2>Demandes de retrait à confirmer ({requests.length})</h2>
       <ul className="liste-demandes">
         {requests.map((r) => {
-          const speaker = numbers.get(r.speaker_id);
+          const { speakers: speaker } = r;
+          const label = speaker?.invites?.label ?? '—';
           return (
             <li key={r.speaker_id}>
               <div>
-                <strong>{speaker?.number ?? 'Voix'}</strong> · {speaker?.label ?? '—'}
+                <strong>{speaker?.number ?? 'Voix'}</strong> · {label}
                 <p className="aide">
                   Demandé par {names.get(r.requested_by) ?? 'un membre'} le{' '}
                   {new Date(r.requested_at).toLocaleDateString('fr-FR')}
@@ -68,9 +68,7 @@ export function WithdrawalRequests({
                 {speaker && (
                   <button
                     className="petit danger"
-                    onClick={() =>
-                      onWithdraw({ id: r.speaker_id, number: speaker.number, label: speaker.label })
-                    }
+                    onClick={() => onWithdraw({ id: r.speaker_id, number: speaker.number, label })}
                   >
                     Retirer…
                   </button>

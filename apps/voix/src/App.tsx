@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { readToken, saveToken, TOKEN_RE } from './data/session';
 import { Home } from './Home';
 import { VoiceApp } from './VoiceApp';
@@ -7,16 +7,23 @@ import { VoiceApp } from './VoiceApp';
 const ProofPage = lazy(() => import('./proof/ProofPage'));
 
 /**
- * Lien d'invitation `/i/<jeton>` (spec §3.1) : on garde le jeton dans le téléphone, puis on
- * le retire de la barre d'adresse (il n'apparaît plus si la personne partage son écran).
- * La personne peut ensuite revenir par le même lien, ou simplement rouvrir l'app.
+ * Lit l'adresse ouverte :
+ *   - `/i/<jeton>` : lien personnel (spec §3.1). On garde le jeton dans le téléphone, puis on le
+ *     retire de la barre d'adresse (il n'apparaît plus si la personne partage son écran). Elle
+ *     peut ensuite revenir par le même lien, ou simplement rouvrir l'app ;
+ *   - `/g/<code>` : lien de groupe, le même pour tout le monde. Si ce téléphone participe déjà,
+ *     on reprend sa participation : jamais une deuxième voix pour la même personne.
  */
-function takeTokenFromUrl(): void {
-  const match = location.pathname.match(/^\/i\/([^/]+)\/?$/);
-  if (match && TOKEN_RE.test(match[1]!)) {
-    saveToken(match[1]!);
+function readAddress(): { token: string | null; groupCode: string | null } {
+  const [, kind, value = ''] = location.pathname.match(/^\/([ig])\/([^/]+)\/?$/) ?? [];
+  if (kind === 'i' && TOKEN_RE.test(value)) {
+    saveToken(value);
     history.replaceState(null, '', '/');
+    return { token: value, groupCode: null };
   }
+  const token = readToken();
+  if (token && kind === 'g') history.replaceState(null, '', '/');
+  return { token, groupCode: kind === 'g' ? value : null };
 }
 
 export function App() {
@@ -27,7 +34,21 @@ export function App() {
       </Suspense>
     );
   }
-  takeTokenFromUrl();
-  const token = readToken();
-  return token ? <VoiceApp token={token} /> : <Home />;
+  return <Participation />;
+}
+
+function Participation() {
+  const [address] = useState(readAddress);
+  const [token, setToken] = useState(address.token);
+  if (token) return <VoiceApp token={token} />;
+  return (
+    <Home
+      groupCode={address.groupCode}
+      onRegistered={(created) => {
+        saveToken(created);
+        history.replaceState(null, '', '/');
+        setToken(created);
+      }}
+    />
+  );
 }

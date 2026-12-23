@@ -1,102 +1,144 @@
-// Créer un lien d'invitation pour une voix (spec §5.3) et le partager sur WhatsApp en un clic.
-// Le lien n'est affiché qu'UNE fois : la base ne garde que son empreinte. S'il est perdu,
-// on en crée un nouveau.
+// Inviter des voix (spec §5.3) et partager le lien sur WhatsApp en un clic :
+//   - lien de groupe (le cas courant) : un seul lien pour un groupe WhatsApp, une classe ou une
+//     association. Il reste visible dans l'onglet « Liens » ;
+//   - lien personnel : une seule personne (voix principale, personne qui ne lit pas). Il n'est
+//     affiché qu'UNE fois : la base ne garde que son empreinte. S'il est perdu, on en crée un
+//     nouveau.
 
 import { useState, type FormEvent } from 'react';
-import { useTeam } from '../lib/team';
+import { Partage } from '../components/Partage';
+import { groupLink, groupMessage, personalLink, personalMessage } from '../lib/liens';
+import { errorText, useTeam } from '../lib/team';
 
-const VOICE_APP_URL = import.meta.env.VITE_VOICE_APP_URL ?? 'http://localhost:5173';
+type Mode = 'groupe' | 'personnel';
 
-interface CreatedInvite {
-  invite_id: string;
-  token: string;
-  expires_at: string;
+const MODES: Record<
+  Mode,
+  { tab: string; help: string; name: string; example: string; count: string; byDefault: number }
+> = {
+  groupe: {
+    tab: 'Lien de groupe',
+    help:
+      'Un seul lien pour un groupe WhatsApp, une classe ou une association. Chaque personne ' +
+      'qui l’ouvre participe sans compte. À la fin d’une série, elle peut en demander une autre.',
+    name: 'Nom du groupe (visible seulement par vous et les admins)',
+    example: 'Ex. : Classe de Niamey',
+    count: 'Phrases par série (laisser vide = 20)',
+    byDefault: 20,
+  },
+  personnel: {
+    tab: 'Lien personnel',
+    help:
+      'Pour une seule personne : la voix principale, ou quelqu’un qui ne lit pas (accord oral, ' +
+      '« écouter puis répéter »).',
+    name: 'Nom ou surnom (visible seulement par vous et les admins)',
+    example: 'Ex. : Hadiza',
+    count: 'Nombre de phrases (laisser vide = 150)',
+    byDefault: 150,
+  },
+};
+
+interface Created {
+  mode: Mode;
+  label: string;
+  link: string;
+  message: string;
+  count: number;
+  /** Lien personnel : date limite. Un lien de groupe reste ouvert jusqu'à ce qu'on le ferme. */
+  expires?: string;
 }
 
 export function InviteForm({ onCreated }: { onCreated?: () => void }) {
   const { client, langue } = useTeam();
+  const [mode, setMode] = useState<Mode>('groupe');
   const [label, setLabel] = useState('');
   const [quota, setQuota] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [created, setCreated] = useState<{
-    label: string;
-    link: string;
-    expires: string;
-    quota: number | null;
-  } | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [created, setCreated] = useState<Created | null>(null);
+  const texts = MODES[mode];
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    // Nombre de phrases facultatif : vide = réglage par défaut (150). Sinon un entier 1–5000.
-    const trimmedQuota = quota.trim();
-    let p_quota: number | null = null;
-    if (trimmedQuota !== '') {
-      const n = Number(trimmedQuota);
-      if (!Number.isInteger(n) || n < 1 || n > 5000) {
-        setError('Le nombre de phrases doit être un entier entre 1 et 5000 (ou vide).');
-        return;
-      }
-      p_quota = n;
+    // Nombre de phrases facultatif : vide = réglage par défaut. Sinon un entier de 1 à 5000.
+    const count = quota.trim() === '' ? null : Number(quota.trim());
+    if (count !== null && (!Number.isInteger(count) || count < 1 || count > 5000)) {
+      setError('Le nombre de phrases doit être un entier entre 1 et 5000 (ou vide).');
+      return;
     }
     setBusy(true);
     setError(null);
-    setCopied(false);
-    const { data, error: rpcError } = await client
-      .rpc('create_invite', { p_label: label.trim(), p_language: langue.code, p_quota })
-      .single<CreatedInvite>();
-    setBusy(false);
-    if (rpcError || !data) {
-      setError('Impossible de créer le lien. Vérifiez que vous avez le rôle recruteur.');
-      return;
+    const args = { p_label: label.trim(), p_language: langue.code, p_quota: count };
+    const common = { mode, label: label.trim(), count: count ?? texts.byDefault };
+    if (mode === 'groupe') {
+      const { data, error: rpcError } = await client.rpc('create_group_link', args);
+      setBusy(false);
+      if (rpcError) return setError(errorText(rpcError));
+      const link = groupLink((data as { code: string }).code);
+      setCreated({ ...common, link, message: groupMessage(link, langue) });
+    } else {
+      const { data, error: rpcError } = await client
+        .rpc('create_invite', args)
+        .single<{ token: string; expires_at: string }>();
+      setBusy(false);
+      if (rpcError) return setError(errorText(rpcError));
+      const link = personalLink(data.token);
+      setCreated({
+        ...common,
+        link,
+        message: personalMessage(link),
+        expires: new Date(data.expires_at).toLocaleDateString('fr-FR'),
+      });
     }
-    setCreated({
-      label: label.trim(),
-      link: `${VOICE_APP_URL}/i/${data.token}`,
-      expires: new Date(data.expires_at).toLocaleDateString('fr-FR'),
-      quota: p_quota,
-    });
     setLabel('');
     setQuota('');
     onCreated?.();
   }
 
-  const whatsappText = created
-    ? `Bonjour ! Merci d'accepter de prêter votre voix à Murya, l'IA qui parle les langues ` +
-      `locales africaines. ` +
-      `Voici votre lien personnel (ne le partagez avec personne) : ${created.link}`
-    : '';
-
-  async function copy() {
-    if (!created) return;
-    await navigator.clipboard.writeText(created.link);
-    setCopied(true);
+  function changeMode(next: Mode) {
+    setMode(next);
+    setError(null);
+    setCreated(null);
   }
 
   return (
     <section className="carte">
-      <h2>Inviter une voix</h2>
+      <h2>Inviter des voix</h2>
+      <div className="segments" role="tablist" aria-label="Type de lien">
+        {(['groupe', 'personnel'] as const).map((m) => (
+          <button
+            key={m}
+            role="tab"
+            aria-selected={mode === m}
+            className={mode === m ? 'actif' : ''}
+            onClick={() => changeMode(m)}
+          >
+            {MODES[m].tab}
+          </button>
+        ))}
+      </div>
+      <p className="aide intro">{texts.help}</p>
       <form className="ligne-formulaire" onSubmit={(e) => void submit(e)}>
         <div>
-          <label htmlFor="libelle">Nom ou surnom (visible seulement par vous et les admins)</label>
+          <label htmlFor="libelle">{texts.name}</label>
           <input
             id="libelle"
             value={label}
             onChange={(e) => setLabel(e.target.value)}
+            placeholder={texts.example}
             maxLength={100}
             required
           />
         </div>
         <div>
-          <label htmlFor="quota">Nombre de phrases (laisser vide = 150 par défaut)</label>
+          <label htmlFor="quota">{texts.count}</label>
           <input
             id="quota"
             type="number"
             inputMode="numeric"
             min={1}
             max={5000}
-            placeholder="150"
+            placeholder={String(texts.byDefault)}
             value={quota}
             onChange={(e) => setQuota(e.target.value)}
           />
@@ -110,26 +152,20 @@ export function InviteForm({ onCreated }: { onCreated?: () => void }) {
       {created && (
         <div className="lien-cree">
           <p>
-            Lien pour <strong>{created.label}</strong> (valable jusqu'au {created.expires}) ·{' '}
-            {created.quota ? `${created.quota} phrases` : '150 phrases (par défaut)'} :
+            Lien pour <strong>{created.label}</strong> ·{' '}
+            {created.mode === 'groupe'
+              ? `${created.count} phrases par série`
+              : `${created.count} phrases, valable jusqu’au ${created.expires}`}{' '}
+            :
           </p>
           <code className="lien-invitation">{created.link}</code>
           <div className="boutons">
-            <a
-              className="bouton"
-              href={`https://wa.me/?text=${encodeURIComponent(whatsappText)}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Envoyer sur WhatsApp
-            </a>
-            <button className="secondaire" onClick={() => void copy()}>
-              {copied ? 'Copié ✓' : 'Copier le lien'}
-            </button>
+            <Partage key={created.link} link={created.link} message={created.message} />
           </div>
           <p className="aide">
-            Ce lien ne sera plus affiché : envoyez-le maintenant. S'il est perdu, créez-en un
-            nouveau.
+            {created.mode === 'groupe'
+              ? 'Vous retrouvez ce lien dans l’onglet « Liens », avec le nombre de personnes et de phrases.'
+              : 'Ce lien ne sera plus affiché : envoyez-le maintenant. S’il est perdu, créez-en un nouveau.'}
           </p>
         </div>
       )}

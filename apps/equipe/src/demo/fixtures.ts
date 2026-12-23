@@ -60,43 +60,70 @@ const SENTENCES = Array.from({ length: 40 }, (_, i) => ({
 
 const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
 
-const INVITES = [
-  ['Fati (cousine de Mariama)', 'V012', 'test_en_attente', false],
-  ['Monsieur Issa, enseignant', 'V011', 'active', false],
-  ['Hadiza', 'V010', 'terminee', false],
-  ['Grand-mère de Bachir', 'V009', 'active', true],
-  ['Ali du quartier Lazaret', null, null, false],
-  ['Zeinabou', 'V008', 'test_a_refaire', false],
-].map(([label, number, status, assisted], i) => ({
+const voice = (
+  number: string,
+  status: string,
+  assisted_reading = false,
+  test_feedback: string | null = null,
+) => ({ id: `spk-${number}`, number, status, test_feedback, assisted_reading });
+
+/** Liens personnels : `phrases` = enregistrées, sur un lot de 150. */
+const PERSONAL = [
+  { label: 'Fati (cousine de Mariama)', speaker: voice('V012', 'test_en_attente'), phrases: 0 },
+  { label: 'Monsieur Issa, enseignant', speaker: voice('V011', 'active'), phrases: 96 },
+  { label: 'Hadiza', speaker: voice('V010', 'terminee'), phrases: 150 },
+  { label: 'Grand-mère de Bachir', speaker: voice('V009', 'active', true), phrases: 40 },
+  { label: 'Ali du quartier Lazaret', speaker: null, phrases: 0 },
+  {
+    label: 'Zeinabou',
+    speaker: voice('V008', 'test_a_refaire', false, 'Parlez un peu plus fort.'),
+    phrases: 0,
+  },
+].map(({ label, speaker, phrases }, i) => ({
   id: `inv-${i}`,
   label,
   created_at: day(-i * 2),
-  expires_at: day(14 - i * 2),
+  expires_at: day(90 - i * 2),
   revoked_at: null,
-  recruiter_id: MEMBERS[i % 2 === 0 ? 0 : 2]!.user_id,
-  speakers: number
-    ? {
-        id: `spk-${i}`,
-        number,
-        status,
-        test_feedback: status === 'test_a_refaire' ? 'Parlez un peu plus fort.' : null,
-        assisted_reading: assisted,
-      }
-    : null,
+  recruiter_id: MEMBERS[i % 2 === 0 ? 0 : 2]!.user_id as string | null,
+  group_link_id: null as string | null,
+  speaker,
+  progress:
+    phrases > 0 ? { total: 150, enregistrees: phrases, sautees: phrases < 150 ? i : 0 } : null,
 }));
 
-const PROGRESS = INVITES.flatMap((invite, i) =>
-  invite.speakers
-    ? [
-        {
-          speaker_id: invite.speakers.id,
-          total: 150,
-          enregistrees: [12, 96, 150, 40, 0, 0][i]!,
-          sautees: i === 2 ? 0 : i,
-        },
-      ]
-    : [],
-);
+const GROUP_LINKS = [
+  { code: 'k7mpq2x', libelle: 'Classe de Niamey', inscrits: 41, actifs: 33, phrases: 702 },
+  { code: 't4hw9cb', libelle: 'Jeunes de Dosso', inscrits: 18, actifs: 15, phrases: 344 },
+  { code: 'ra8nx3e', libelle: 'Essai entre nous', inscrits: 3, actifs: 3, phrases: 60 },
+].map((link, i) => ({
+  ...link,
+  id: `grp-${i}`,
+  phrases_par_serie: i === 1 ? 50 : null,
+  recruteur: i === 1 ? 'Mariama' : 'Awa',
+  cree_le: day(-i * 5 - 1),
+  ferme_le: i === 2 ? day(-8) : null,
+  dernier_audio: day(-i * 4 - 0.1),
+}));
+
+/** Voix venues par un lien de groupe ou par le lien public : assez pour trois pages. */
+const OPEN = Array.from({ length: 62 }, (_, i) => {
+  const group = i % 3 === 2 ? null : GROUP_LINKS[i % 3]!;
+  const done = i % 4 === 0;
+  return {
+    id: `libre-${i}`,
+    label: group?.libelle ?? 'Auto-inscription',
+    created_at: day(-i / 6),
+    expires_at: day(90 - i / 6),
+    revoked_at: null,
+    recruiter_id: group ? MEMBERS[i % 3 === 0 ? 0 : 2]!.user_id : null,
+    group_link_id: group?.id ?? null,
+    speaker: voice(`V${String(75 - i).padStart(3, '0')}`, done ? 'terminee' : 'active'),
+    progress: { total: 20, enregistrees: done ? 20 : (i * 7) % 20, sautees: 0 },
+  };
+});
+
+const VOICES = [...PERSONAL, ...OPEN];
 
 const part = (audios: number, heures: number, voix: number) => ({ audios, heures, voix });
 
@@ -241,17 +268,16 @@ const TABLES: Record<string, unknown[]> = {
   consent_audios: [{ ui_language: 'dje', kind: 'complet', uploaded_at: day(-2) }],
   withdrawal_requests: [
     {
-      speaker_id: 'spk-3',
+      speaker_id: 'spk-V009',
       requested_by: MEMBERS[2]!.user_id,
       requested_at: day(-1),
       note: 'Elle préfère arrêter.',
+      speakers: { number: 'V009', invites: { label: 'Grand-mère de Bachir' } },
     },
   ],
-  speakers: INVITES.filter((i) => i.speakers?.status === 'test_en_attente').map((i) => i.speakers),
+  speakers: VOICES.filter((v) => v.speaker?.status === 'test_en_attente').map((v) => v.speaker),
   sentence_flags: [{ sentence_id: 8 }, { sentence_id: 8 }, { sentence_id: 21 }],
   sentences: SENTENCES,
-  invites: INVITES,
-  speaker_progress: PROGRESS,
   orthography_decisions: [
     {
       id: 1,
@@ -414,6 +440,25 @@ const JOURNAL = [
   details,
 }));
 
+/** Suivi des voix : filtré et page par page, comme la fonction de la base. */
+function voicesPage(args: Record<string, unknown>) {
+  const filters: Record<string, (v: (typeof VOICES)[number]) => boolean> = {
+    toutes: () => true,
+    a_ecouter: (v) => v.speaker?.status === 'test_en_attente',
+    actives: (v) => v.speaker?.status === 'active',
+    personnels: (v) => v.recruiter_id !== null && v.group_link_id === null,
+  };
+  const chosen = VOICES.filter(filters[String(args.p_filter)] ?? filters.toutes!);
+  const offset = Number(args.p_offset ?? 0);
+  return {
+    total: chosen.length,
+    compteurs: Object.fromEntries(
+      Object.entries(filters).map(([name, keep]) => [name, VOICES.filter(keep).length]),
+    ),
+    lignes: chosen.slice(offset, offset + Number(args.p_limit ?? 50)),
+  };
+}
+
 export function rpcResult(name: string, args: Record<string, unknown>): unknown {
   switch (name) {
     case 'review_counts':
@@ -425,7 +470,17 @@ export function rpcResult(name: string, args: Record<string, unknown>): unknown 
     case 'double_review_submit':
       return claims % 2 === 0;
     case 'create_invite':
-      return { token: 'exemple-de-lien', expires_at: day(14) };
+      return { token: 'exemple-de-lien', expires_at: day(90) };
+    case 'create_group_link':
+      return { id: 'grp-0', code: 'k7mpq2x' };
+    case 'group_links_overview':
+      return {
+        serie_par_defaut: 20,
+        liens: GROUP_LINKS,
+        public: { inscrits: 57, actifs: 44, phrases: 981, dernier_audio: day(-0.05) },
+      };
+    case 'voices_page':
+      return voicesPage(args);
     case 'import_sentences':
       return { importees: 0, mises_a_jour: 0, ignorees: 0 };
     case 'find_speakers':

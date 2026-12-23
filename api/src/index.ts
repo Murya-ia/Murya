@@ -45,15 +45,22 @@ app.get('/sante', async (c) => {
   return c.json({ ok: r2 === 'ok', ...health, r2 }, r2 === 'ok' ? 200 : 503);
 });
 
-// Inscription libre : crée une invitation « auto » et renvoie son jeton. Aucun jeton requis
-// pour l'appeler (c'est son but), mais la limite par adresse IP (ci-dessus) freine les abus.
+// Inscription libre, ou par un lien de groupe (`groupe` : la langue vient alors du lien). Crée la
+// participation et renvoie son jeton. Aucun jeton requis pour l'appeler (c'est son but), mais la
+// limite par adresse IP (ci-dessus) freine les abus.
 const LANGUAGE_RE = /^[a-z]{2,3}$/;
+const GROUP_RE = /^[a-z0-9]{1,20}$/;
 app.post('/inscription', async (c) => {
-  const body = (await c.req.json().catch(() => ({}))) as { langue?: unknown };
+  const body = (await c.req.json().catch(() => ({}))) as { langue?: unknown; groupe?: unknown };
   const langue = typeof body.langue === 'string' ? body.langue : 'dje';
   if (!LANGUAGE_RE.test(langue)) return c.json({ erreur: 'requete_invalide' }, 400);
+  const groupe = typeof body.groupe === 'string' ? body.groupe.trim().toLowerCase() : null;
+  if (groupe !== null && !GROUP_RE.test(groupe)) return c.json({ erreur: 'groupe_inconnu' }, 404);
   try {
-    const result = await rpc(c.env, 'voice_self_register', { p_language: langue });
+    const result = await rpc(c.env, 'voice_self_register', {
+      p_language: langue,
+      p_group_code: groupe,
+    });
     return c.json(result);
   } catch (error) {
     if (error instanceof VoiceError) {

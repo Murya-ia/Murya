@@ -47,7 +47,7 @@ export interface QueueState {
   /** Audios pas encore confirmés par le serveur (bloqués compris). */
   pending: number;
   blocked: number;
-  /** Envoi arrêté : lien expiré, révoqué, ou consentement à refaire. */
+  /** Envoi arrêté pour une voix : lien expiré, révoqué, ou consentement à refaire. */
   paused: string | null;
 }
 
@@ -56,7 +56,7 @@ export function retryDelay(attempts: number): number {
   return Math.min(2000 * 2 ** (attempts - 1), 5 * 60_000);
 }
 
-/** Erreurs qui arrêtent toute la file : rien ne passera tant que la voix n'a pas agi. */
+/** Erreurs qui arrêtent les envois d'une voix : rien ne passera tant qu'elle n'a pas agi. */
 const PAUSE_CODES = new Set(['lien_inconnu', 'lien_revoque', 'lien_expire', 'consentement_requis']);
 /** Erreurs propres à un audio, définitives : le renvoyer ne changerait rien. */
 const BLOCK_CODES = new Set([
@@ -71,10 +71,14 @@ const BLOCK_CODES = new Set([
 
 export class UploadQueue {
   private items = new Map<string, UploadItem>();
-  /** Phrases dont l'audio a été confirmé par le serveur depuis l'ouverture de l'app. */
-  private sent = new Set<number>();
+  /** Audios confirmés par le serveur depuis l'ouverture de l'app. */
+  private sent: Pick<UploadItem, 'token' | 'sentenceId'>[] = [];
   private running = false;
-  private paused: string | null = null;
+  /**
+   * Voix (jetons) dont les envois sont arrêtés, et pourquoi. Par voix : un ancien lien expiré
+   * sur ce téléphone ne bloque pas les audios de la personne qui participe maintenant.
+   */
+  private paused = new Map<string, string>();
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
@@ -103,7 +107,7 @@ export class UploadQueue {
 
   /** Relance tout de suite (retour du réseau, consentement refait…). */
   retryNow(): void {
-    this.paused = null;
+    this.paused.clear();
     for (const item of this.items.values()) if (!item.blocked) item.nextAttemptAt = 0;
     this.notify();
     void this.kick();
@@ -114,41 +118,59 @@ export class UploadQueue {
     return {
       pending: all.length,
       blocked: all.filter((i) => i.blocked).length,
-      paused: this.paused,
+      paused: [...this.paused.values()][0] ?? null,
     };
   }
 
+  /** Pourquoi les envois de cette voix sont arrêtés (null : ils ne le sont pas). */
+  pausedFor(token: string): string | null {
+    return this.paused.get(token) ?? null;
+  }
+
+  /** Audios de cette voix qui doivent encore partir (sans ceux refusés définitivement). */
+  sendingFor(token: string): number {
+    return [...this.items.values()].filter((i) => i.token === token && !i.blocked).length;
+  }
+
   /**
-   * Phrases déjà enregistrées sur ce téléphone : un audio attend son envoi, ou a été envoyé
-   * depuis l'ouverture de l'app. Elles ne doivent pas être redemandées, même si la dernière
-   * réponse du serveur ne les compte pas encore.
+   * Phrases déjà enregistrées par cette voix sur ce téléphone : un audio attend son envoi, ou a
+   * été envoyé depuis l'ouverture de l'app. Elles ne doivent pas être redemandées, même si la
+   * dernière réponse du serveur ne les compte pas encore. Un audio refusé définitivement ne
+   * compte pas : sa phrase est à refaire.
    */
-  get recordedSentenceIds(): Set<number> {
-    return new Set([...this.sent, ...[...this.items.values()].map((i) => i.sentenceId)]);
+  recordedSentenceIds(token: string): Set<number> {
+    const waiting = [...this.items.values()].filter((i) => !i.blocked);
+    return new Set(
+      [...this.sent, ...waiting].filter((i) => i.token === token).map((i) => i.sentenceId),
+    );
   }
 
   private async kick(): Promise<void> {
-    if (this.running || this.paused) return;
+    if (this.running) return;
     this.running = true;
     clearTimeout(this.timer);
     try {
       let next: UploadItem | undefined;
-      while (!this.paused && (next = this.nextDue())) await this.send(next);
+      while ((next = this.nextDue())) await this.send(next);
     } finally {
       this.running = false;
     }
     this.scheduleNext();
   }
 
+  /** Audios qu'on peut envoyer : pas refusés, et dont la voix n'est pas arrêtée. */
+  private sendable(): UploadItem[] {
+    return [...this.items.values()].filter((i) => !i.blocked && !this.paused.has(i.token));
+  }
+
   private nextDue(): UploadItem | undefined {
-    return [...this.items.values()]
-      .filter((i) => !i.blocked && i.nextAttemptAt <= this.now())
+    return this.sendable()
+      .filter((i) => i.nextAttemptAt <= this.now())
       .sort((a, b) => a.createdAt - b.createdAt)[0];
   }
 
   private scheduleNext(): void {
-    if (this.paused) return;
-    const waiting = [...this.items.values()].filter((i) => !i.blocked);
+    const waiting = this.sendable();
     if (waiting.length === 0) return;
     const soonest = Math.min(...waiting.map((i) => i.nextAttemptAt));
     this.timer = setTimeout(() => void this.kick(), Math.max(0, soonest - this.now()));
@@ -165,11 +187,11 @@ export class UploadQueue {
       // Confirmé par le serveur : seulement maintenant on efface l'audio du téléphone.
       await this.store.remove(item.id);
       this.items.delete(item.id);
-      this.sent.add(item.sentenceId);
+      this.sent.push({ token: item.token, sentenceId: item.sentenceId });
     } catch (error) {
       const code = error instanceof ApiError ? error.code : null;
       if (code && PAUSE_CODES.has(code)) {
-        this.paused = code;
+        this.paused.set(item.token, code);
       } else if (code && BLOCK_CODES.has(code)) {
         item.blocked = code;
         await this.store.put(item);

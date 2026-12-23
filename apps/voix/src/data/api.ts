@@ -13,6 +13,19 @@ export class ApiError extends Error {
   }
 }
 
+/** Refus du lien lui-même : rien ne passera plus avec lui sur ce téléphone. */
+export function isLinkRefused(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    ['lien_inconnu', 'lien_expire', 'lien_revoque'].includes(error.code)
+  );
+}
+
+/** Une nouvelle version de l'accord est publiée : la voix doit l'accepter avant de continuer. */
+export function isConsentRequired(error: unknown): boolean {
+  return error instanceof ApiError && error.code === 'consentement_requis';
+}
+
 export interface Api {
   get<T>(path: string): Promise<T>;
   post<T>(path: string, body?: unknown): Promise<T>;
@@ -43,14 +56,19 @@ export function createApi(token: string, baseUrl = API_URL): Api {
 }
 
 /**
- * Inscription libre : crée une participation sans lien d'invitation et renvoie un jeton
- * (à garder dans le téléphone comme un lien). Pas d'en-tête Authorization : c'est son but.
+ * Inscription sans lien personnel : crée une participation et renvoie son jeton (à garder dans
+ * le téléphone comme un lien). Pas d'en-tête Authorization : c'est son but. Avec un code de lien
+ * de groupe (`/g/<code>`), la langue et l'équipe viennent du lien.
  */
-export async function selfRegister(language = 'dje', baseUrl = API_URL): Promise<string> {
+export async function selfRegister(
+  groupCode: string | null,
+  language = 'dje',
+  baseUrl = API_URL,
+): Promise<string> {
   const response = await fetch(`${baseUrl}/inscription`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ langue: language }),
+    body: JSON.stringify(groupCode ? { groupe: groupCode } : { langue: language }),
   });
   const data = (await response.json().catch(() => ({}))) as { jeton?: string; erreur?: string };
   if (!response.ok || !data.jeton) {

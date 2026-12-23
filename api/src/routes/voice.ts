@@ -124,22 +124,31 @@ voice.post('/tutoriel', async (c) => {
   return c.json({ ok: true });
 });
 
-voice.get('/phrases', async (c) => {
+voice.get('/phrases', async (c) =>
+  c.json(await sentences(c.env, 'voice_sentences', c.get('tokenHash'))),
+);
+
+/** « Encore 20 phrases » : ouvre la série suivante. Même réponse que `/phrases`. */
+voice.post('/encore', async (c) =>
+  c.json(await sentences(c.env, 'voice_more', c.get('tokenHash'))),
+);
+
+async function sentences(env: Env, fn: 'voice_sentences' | 'voice_more', tokenHash: string) {
   const batch = await rpc<{ seance?: Record<string, unknown> & { reference_cle?: string | null } }>(
-    c.env,
-    'voice_sentences',
-    { p_token_hash: c.get('tokenHash') },
+    env,
+    fn,
+    { p_token_hash: tokenHash },
   );
   // Voix principale : l'audio de référence s'écoute par une adresse signée, jamais par sa clé.
   if (batch.seance) {
     const { reference_cle: key, ...seance } = batch.seance;
     batch.seance = {
       ...seance,
-      ...(key ? { reference_url: await presignUrl(c.env, 'GET', key, LISTEN_URL_SECONDS) } : {}),
+      ...(key ? { reference_url: await presignUrl(env, 'GET', key, LISTEN_URL_SECONDS) } : {}),
     };
   }
-  return c.json(batch);
-});
+  return batch;
+}
 
 interface Prepared {
   cle: string;

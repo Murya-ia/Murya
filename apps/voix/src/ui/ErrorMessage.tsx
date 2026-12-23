@@ -13,6 +13,8 @@ export function errorKey(error: unknown): TextKey {
       key === 'erreur.lien_inconnu' ||
       key === 'erreur.lien_expire' ||
       key === 'erreur.lien_revoque' ||
+      key === 'erreur.groupe_inconnu' ||
+      key === 'erreur.groupe_ferme' ||
       key === 'erreur.trop_de_requetes'
     ) {
       return key;

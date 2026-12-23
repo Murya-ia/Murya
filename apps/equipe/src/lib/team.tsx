@@ -68,6 +68,8 @@ export function errorText(error: { message?: string } | null | undefined): strin
     test_pas_en_attente: 'Ce test a déjà été traité.',
     lien_expire: 'Ce lien a expiré ou a été révoqué.',
     nom_obligatoire: 'Le nom est obligatoire.',
+    libelle_obligatoire: 'Donnez un nom à ce lien.',
+    quota_invalide: 'Le nombre de phrases doit être entre 1 et 5000.',
     session_expiree: 'Votre session a expiré : reconnectez-vous.',
     pas_un_audio: 'Ce fichier n’est pas un enregistrement audio.',
     fichier_trop_gros: 'Fichier trop gros (15 Mo au plus).',

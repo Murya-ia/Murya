@@ -26,9 +26,11 @@ jobs:
     environment: ${{ inputs.environnement }}
     steps:
       - uses: actions/checkout@v5
+      # Version fixe : avec « latest », GitHub refuse parfois de donner la dernière version (trop de
+      # demandes) et l'action échoue pour rien. À changer de temps en temps, dans les trois fichiers.
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.8.0
       - name: Appliquer les migrations
         run: supabase db push --yes --db-url "$SUPABASE_DB_URL"
         env:

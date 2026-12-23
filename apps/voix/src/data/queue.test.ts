@@ -163,16 +163,66 @@ describe('UploadQueue', () => {
     expect(queue.state).toEqual({ pending: 0, blocked: 0, paused: null });
   });
 
+  it("nouvelle version de l'accord : garde les audios, et les envoie une fois l'accord donné", async () => {
+    const store = memoryStore();
+    const net = fakeTransport();
+    net.failures.push({ step: 'prepare', error: new ApiError(409, 'consentement_requis') });
+    const queue = new UploadQueue(store, net.transport);
+    await queue.add(audio('a', 1));
+    await flush();
+    expect(queue.pausedFor('jeton')).toBe('consentement_requis');
+    expect(queue.pausedFor('autre-jeton')).toBeNull();
+
+    // Enregistré avant de relire l'accord : gardé lui aussi, sans déranger le serveur.
+    await queue.add(audio('b', 2));
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(store.data.size).toBe(2);
+    expect(net.log).toEqual(['prepare a']);
+
+    queue.retryNow();
+    await flush();
+    expect(queue.pausedFor('jeton')).toBeNull();
+    expect(net.received).toEqual(new Set(['a', 'b']));
+    expect(store.data.size).toBe(0);
+  });
+
   it('se souvient des phrases enregistrées, en attente comme déjà envoyées', async () => {
     const net = fakeTransport();
     net.failures.push({ step: 'prepare', error: offline() });
     const queue = new UploadQueue(memoryStore(), net.transport);
     await queue.add({ ...audio('a'), sentenceId: 7 });
     await flush();
-    expect(queue.recordedSentenceIds).toEqual(new Set([7])); // en attente
+    expect(queue.recordedSentenceIds('jeton')).toEqual(new Set([7])); // en attente
+    expect(queue.sendingFor('jeton')).toBe(1);
     await vi.advanceTimersByTimeAsync(retryDelay(1));
-    expect(queue.state.pending).toBe(0);
-    expect(queue.recordedSentenceIds).toEqual(new Set([7])); // envoyée : toujours comptée
+    expect(queue.sendingFor('jeton')).toBe(0);
+    expect(queue.recordedSentenceIds('jeton')).toEqual(new Set([7])); // envoyée : toujours comptée
+  });
+
+  it('redemande une phrase dont l’audio est refusé définitivement', async () => {
+    const net = fakeTransport();
+    net.failures.push({ step: 'confirm', error: new ApiError(422, 'format_invalide') });
+    const queue = new UploadQueue(memoryStore(), net.transport);
+    await queue.add({ ...audio('a'), sentenceId: 7 });
+    await flush();
+    expect(queue.state.blocked).toBe(1);
+    expect(queue.sendingFor('jeton')).toBe(0);
+    expect(queue.recordedSentenceIds('jeton')).toEqual(new Set());
+  });
+
+  it('téléphone partagé : un ancien lien expiré ne bloque pas la voix qui participe', async () => {
+    const store = memoryStore();
+    const net = fakeTransport();
+    net.failures.push({ step: 'prepare', error: new ApiError(410, 'lien_expire') });
+    const queue = new UploadQueue(store, net.transport);
+    await queue.add({ ...audio('ancien', 1), token: 'ancien-jeton', sentenceId: 7 });
+    await flush();
+    await queue.add({ ...audio('nouveau', 2), sentenceId: 8 });
+    await flush();
+    expect(net.received).toEqual(new Set(['nouveau']));
+    expect(store.data.has('ancien')).toBe(true); // gardé, jamais effacé
+    expect(queue.sendingFor('jeton')).toBe(0);
+    expect(queue.recordedSentenceIds('jeton')).toEqual(new Set([8]));
   });
 
   it('envoie dans l’ordre d’enregistrement, un à la fois', async () => {
