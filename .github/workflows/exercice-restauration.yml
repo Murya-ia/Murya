@@ -20,9 +20,11 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
+      # Version fixe : avec « latest », GitHub refuse parfois de donner la dernière version (trop de
+      # demandes) et l'action échoue pour rien. À changer de temps en temps, dans les trois fichiers.
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.8.0
       - name: Client PostgreSQL 17
         run: |
           sudo apt-get install -y postgresql-common

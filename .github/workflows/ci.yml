@@ -52,9 +52,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      # Version fixe : avec « latest », GitHub refuse parfois de donner la dernière version (trop de
+      # demandes) et l'action échoue pour rien. À changer de temps en temps, dans les trois fichiers.
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.8.0
       - name: Démarrer Postgres et appliquer les migrations
         run: |
           supabase db start
@@ -89,7 +91,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.8.0
       - name: Client PostgreSQL 17 (même version que la base)
         run: |
           sudo apt-get install -y postgresql-common
