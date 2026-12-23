@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="fr">
+  <meta charset="utf-8" />
+  <title>Murya : présentation</title>
+  <style>
+    @font-face {
+      font-family: Manrope;
+      src: url(projet/node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2)
+        format('woff2');
+      font-weight: 200 800;
+      unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC,
+        U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+    @font-face {
+      font-family: Manrope;
+      src: url(projet/node_modules/@fontsource-variable/manrope/files/manrope-latin-ext-wght-normal.woff2)
+        format('woff2');
+      font-weight: 200 800;
+      unicode-range: U+0100-02BA, U+1E00-1EFF;
+    }
+    :root {
+      --vert: #0f3d2e;
+      --vert2: #1f5c47;
+      --ivoire: #f7f4ea;
+      --sable: #efeadb;
+      --orange: #f58238;
+      --noir: #111;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+    }
+    html,
+    body {
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #04110d;
+      font-family: Manrope, 'Microsoft YaHei', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    #film {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+    }
+    canvas,
+    #textes,
+    #grain,
+    #logo {
+      position: absolute;
+      left: 0;
+      top: 0;
+    }
+    #c3d {
+      filter: drop-shadow(0 46px 50px rgba(0, 0, 0, 0.34));
+    }
+    #textes {
+      width: 1080px;
+      height: 1920px;
+    }
+    #grain {
+      width: 1200px;
+      height: 2040px;
+      opacity: 0.05;
+      mix-blend-mode: overlay;
+      pointer-events: none;
+    }
+
+    .t {
+      position: absolute;
+      left: 0;
+      width: 1080px;
+      text-align: center;
+      font-weight: 740;
+      letter-spacing: -0.038em;
+      line-height: 1.06;
+      white-space: nowrap;
+    }
+    .t .m {
+      display: inline-block;
+      overflow: hidden;
+      vertical-align: top;
+      padding: 0.14em 0.07em 0.24em;
+      margin: -0.14em -0.07em -0.24em;
+    }
+    .t .m > i {
+      display: inline-block;
+      font-style: normal;
+      will-change: transform;
+    }
+    .t em {
+      font-style: normal;
+      color: var(--orange);
+    }
+
+    .t .ic {
+      width: 1.02em;
+      height: 1.02em;
+      vertical-align: -0.17em;
+      margin-right: 0.02em;
+    }
+
+    .bulle {
+      position: absolute;
+      border-radius: 46px;
+      padding: 34px 40px 38px;
+      background: #fff;
+      color: #17356b;
+      box-shadow: 0 30px 60px -24px rgba(3, 13, 10, 0.6);
+    }
+    .bulle::before {
+      content: '';
+      position: absolute;
+      left: -26px;
+      top: 118px;
+      border: 16px solid transparent;
+      border-right: 30px solid #fff;
+      border-left: 0;
+    }
+    .bulle p {
+      font-size: 49px;
+      line-height: 1.24;
+      font-weight: 720;
+      letter-spacing: -0.028em;
+    }
+    .bulle span {
+      position: relative;
+      display: inline-block;
+    }
+    .bulle span i {
+      font-style: normal;
+    }
+    .bulle span b {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0.42em;
+      height: 0.44em;
+      border-radius: 1em;
+      background: #17356b;
+      opacity: 0;
+    }
+    .agent {
+      position: absolute;
+      width: 252px;
+      height: 252px;
+      border-radius: 50%;
+      box-shadow: 0 26px 50px -18px rgba(3, 13, 10, 0.6);
+    }
+    .agent svg {
+      display: block;
+    }
+
+    .etape {
+      position: absolute;
+      left: 0;
+      width: 1080px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 26px;
+      color: var(--ivoire);
+      font-weight: 740;
+      letter-spacing: -0.035em;
+      font-size: 74px;
+      white-space: nowrap;
+    }
+    .etape .n {
+      flex: none;
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      background: var(--ivoire);
+      color: var(--vert);
+      display: grid;
+      place-items: center;
+      font-size: 48px;
+      font-weight: 800;
+      letter-spacing: 0;
+    }
+    .atout {
+      position: absolute;
+      left: 74px;
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      color: var(--vert);
+      font-size: 66px;
+      font-weight: 750;
+      letter-spacing: -0.038em;
+      white-space: nowrap;
+    }
+    .atout .v {
+      flex: none;
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      background: var(--vert);
+      display: grid;
+      place-items: center;
+    }
+    .puce {
+      position: absolute;
+      border-radius: 999px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .appel-final {
+      position: absolute;
+      left: 50%;
+      border-radius: 999px;
+      background: var(--ivoire);
+      color: var(--vert);
+      font-weight: 780;
+      font-size: 50px;
+      letter-spacing: -0.03em;
+      padding: 34px 60px 38px;
+      white-space: nowrap;
+      box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.6);
+    }
+  </style>
+  <body>
+    <div id="film">
+      <canvas id="c2a" width="1080" height="1920"></canvas>
+      <canvas id="c3d" width="1080" height="1920"></canvas>
+      <canvas id="c2b" width="1080" height="1920"></canvas>
+      <svg id="logo" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+      <div id="textes"></div>
+      <canvas id="grain" width="600" height="1020"></canvas>
+    </div>
+    <script type="importmap">
+      { "imports": { "three": "./node_modules/three/build/three.module.js" } }
+    </script>
+    <script type="module" src="film.js"></script>
+  </body>
+</html>
