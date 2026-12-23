@@ -2,6 +2,7 @@
 # à la main : GitHub > Actions > « Seed du consentement » > Run workflow > staging ou production.
 # Utilise le secret SUPABASE_DB_URL de l'environnement choisi (personne ne tape de mot de passe).
 # Le seed est idempotent : le relancer ne crée une nouvelle version que si le texte a changé.
+# Une nouvelle version est définitive, et chaque voix doit l'accepter avant de continuer.
 name: Seed du consentement
 
 on:
@@ -28,5 +29,28 @@ jobs:
       - uses: actions/checkout@v5
       - name: Appliquer le seed du consentement
         run: psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/seed/consentement_dje.sql
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      - name: Montrer l'accord en vigueur
+        # Le texte public et des comptes : aucune donnée personnelle dans ce journal.
+        run: |
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -P pager=off -P format=unaligned <<'SQL'
+          \echo '== Versions publiées (une langue peut avoir gardé un ancien texte)'
+          select language_code as langue, version, published_at as publiee_le,
+                 (texts::text ~* 'pay[ée]|récompens') as promet_un_paiement,
+                 (select count(*) from public.speakers s where s.consent_version_id = c.id) as voix
+          from public.consent_versions c
+          where published_at is not null
+          order by language_code, version;
+          \echo '== Accord zarma en vigueur'
+          select 'introduction' as point, texts -> 'fr' ->> 'intro' as texte
+          from public.current_consent('dje')
+          union all
+          select * from (
+            select p.point, c.texts -> 'fr' -> 'points' ->> p.point
+            from public.current_consent('dje') c, unnest(c.points) with ordinality p(point, rang)
+            order by p.rang
+          ) points;
+          SQL
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
