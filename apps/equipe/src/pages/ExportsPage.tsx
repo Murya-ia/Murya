@@ -1,5 +1,5 @@
 // Exports du jeu de données (spec §5.9), pour les admins :
-//   1. les voix « examen » (10 % proposés par Murya, l'admin ajuste) ;
+//   1. les voix « examen » (à partir de 10 voix : 10 % proposés par Murya, l'admin ajuste) ;
 //   2. lancer un export (le worker le construit en 15 à 30 minutes) ;
 //   3. les versions : chiffres, téléchargements, dépôt Hugging Face.
 // Les identités ne sont jamais dans un export : une voix n'y est connue que par son numéro.
@@ -38,7 +38,16 @@ interface ExportRow {
   status: 'en_attente' | 'en_cours' | 'pret' | 'echec';
   requested_at: string;
   finished_at: string | null;
-  stats: (Part & { train: Part; test: Part; archive_octets?: number }) | null;
+  stats:
+    | (Part & {
+        train: Part;
+        test: Part;
+        archive_octets?: number;
+        /** Depuis la version qui arrange les textes (absents des tout premiers exports). */
+        textes?: { arranges: number; a_verifier: number };
+        fichiers?: string[];
+      })
+    | null;
   hf_repo: string | null;
   error: string | null;
 }
@@ -77,6 +86,8 @@ export function ExportsPage() {
   const [exports, setExports] = useState<ExportRow[] | null>(null);
   const { client, langue } = useTeam();
   const [error, setError] = useState<string | null>(null);
+  // Cases cochées par l'admin ; null = pas encore touchées (voix actuelles + proposition).
+  const [choice, setChoice] = useState<Set<string> | null>(null);
 
   const load = useCallback(async () => {
     const [exam, list] = await Promise.all([
@@ -93,8 +104,28 @@ export function ExportsPage() {
   }, [client, langue.code]);
 
   useEffect(() => {
+    setChoice(null);
     void load();
   }, [load]);
+
+  const checked =
+    choice ?? new Set(overview && [...overview.examen, ...overview.proposition].map((v) => v.id));
+  const add = overview?.proposition.filter((v) => checked.has(v.id)).map((v) => v.id) ?? [];
+  const remove = overview?.examen.filter((v) => !checked.has(v.id)).map((v) => v.id) ?? [];
+
+  /** Enregistre les cases cochées. Renvoie un message d'erreur, ou null si c'est fait. */
+  async function saveExam(): Promise<string | null> {
+    if (add.length + remove.length === 0) return null;
+    const { error: saveError } = await client.rpc('set_exam_speakers', {
+      p_language: langue.code,
+      p_add: add,
+      p_remove: remove,
+    });
+    if (saveError) return errorText(saveError);
+    setChoice(null);
+    await load();
+    return null;
+  }
 
   // Tant qu'un export se prépare, on regarde où il en est toutes les 30 secondes.
   const busy = exports?.some((e) => e.status === 'en_attente' || e.status === 'en_cours');
@@ -111,60 +142,69 @@ export function ExportsPage() {
         Exports. <span className="doux">Des versions prêtes à entraîner.</span>
       </h1>
       <p className="intro gris">
-        Chaque export contient les audios validés (texte corrigé s’il y a lieu), leurs métadonnées
-        et une fiche de version. Aucune identité n’y figure : une voix n’est connue que par son
+        C’est avec ces fichiers qu’on entraîne l’IA. Murya prend les audios validés, monte le volume
+        des enregistrements trop faibles, écrit les textes dans la bonne orthographe et met la
+        phrase française à côté. Aucune identité n’y figure : une voix n’est connue que par son
         numéro.
       </p>
       {error && <p className="message erreur">{error}</p>}
       {overview && (
         <ExamPartition
-          key={[...overview.examen, ...overview.proposition].map((v) => v.id).join()}
           overview={overview}
-          onSaved={load}
+          checked={checked}
+          onCheck={setChoice}
+          add={add.length}
+          remove={remove.length}
+          save={saveExam}
         />
       )}
-      <NewExport examCount={overview?.examen.length ?? 0} busy={!!busy} onStarted={load} />
+      <NewExport
+        // Murya propose des voix « examen », mais aucune n'est cochée.
+        noExam={!!overview?.proposition.length && checked.size === 0}
+        busy={!!busy}
+        beforeStart={saveExam}
+        onStarted={load}
+      />
       <ExportList exports={exports} />
     </>
   );
 }
 
-function ExamPartition({ overview, onSaved }: { overview: ExamOverview; onSaved: () => void }) {
-  const { client, langue } = useTeam();
-  // Cases cochées : voix examen actuelles + proposition (le composant est recréé à chaque
-  // nouvelle vue d'ensemble, voir `key` plus haut).
-  const [checked, setChecked] = useState(
-    () => new Set([...overview.examen, ...overview.proposition].map((v) => v.id)),
-  );
+function ExamPartition({
+  overview,
+  checked,
+  onCheck,
+  add,
+  remove,
+  save,
+}: {
+  overview: ExamOverview;
+  checked: Set<string>;
+  onCheck: (checked: Set<string>) => void;
+  /** Nombre de voix à ajouter et à retirer quand on enregistre. */
+  add: number;
+  remove: number;
+  save: () => Promise<string | null>;
+}) {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const pending = add + remove > 0;
+  const choices = overview.examen.length + overview.proposition.length;
 
-  const toggle = (id: string) =>
-    setChecked((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  function toggle(id: string) {
+    const next = new Set(checked);
+    if (!next.delete(id)) next.add(id);
+    onCheck(next);
+  }
 
-  const add = overview.proposition.filter((v) => checked.has(v.id)).map((v) => v.id);
-  const remove = overview.examen.filter((v) => !checked.has(v.id)).map((v) => v.id);
-  const pending = add.length + remove.length > 0;
-
-  async function save() {
+  async function saveNow() {
     setSaving(true);
     setMessage(null);
-    const { error } = await client.rpc('set_exam_speakers', {
-      p_language: langue.code,
-      p_add: add,
-      p_remove: remove,
-    });
+    const failure = await save();
     setSaving(false);
-    if (error) setMessage({ ok: false, text: errorText(error) });
-    else {
-      setMessage({ ok: true, text: 'Voix examen enregistrées.' });
-      onSaved();
-    }
+    setMessage(
+      failure ? { ok: false, text: failure } : { ok: true, text: 'Voix examen enregistrées.' },
+    );
   }
 
   const row = (voice: ExamVoice, proposed: boolean) => (
@@ -199,12 +239,18 @@ function ExamPartition({ overview, onSaved }: { overview: ExamOverview; onSaved:
       </div>
       <p className="aide">
         Tous les audios des voix examen vont dans la partie « test », jamais dans l’entraînement :
-        c’est sur elles qu’on note le modèle. Murya propose 10&nbsp;% des voix, réparties par sexe,
-        âge et région ; cochez ou décochez avant d’enregistrer. Une voix déjà exportée garde sa
-        partie.
+        c’est sur elles qu’on note l’IA. À partir de 10 voix, Murya en propose 10&nbsp;%, réparties
+        par sexe, âge et région ; cochez ou décochez avant d’enregistrer. Une voix déjà exportée
+        garde sa partie.
       </p>
-      {overview.examen.length + overview.proposition.length === 0 ? (
-        <p className="gris">Aucune voix exportable pour le moment (test réussi requis).</p>
+      {choices === 0 ? (
+        <p className="gris">
+          {overview.voix_eligibles === 0
+            ? 'Aucune voix exportable pour le moment (test réussi requis).'
+            : overview.cible === 0
+              ? 'Rien à choisir pour le moment : avec moins de 10 voix, tous les audios servent à entraîner l’IA.'
+              : 'Rien à choisir pour le moment : toutes ces voix ont déjà servi à l’entraînement. Murya proposera les prochaines.'}
+        </p>
       ) : (
         <ul className="liste-voix-examen">
           {overview.examen.map((v) => row(v, false))}
@@ -212,27 +258,32 @@ function ExamPartition({ overview, onSaved }: { overview: ExamOverview; onSaved:
         </ul>
       )}
       {message && <p className={`message ${message.ok ? 'succes' : 'erreur'}`}>{message.text}</p>}
-      <div className="boutons">
-        <button onClick={() => void save()} disabled={!pending || saving}>
-          {saving ? 'Enregistrement…' : 'Enregistrer la sélection'}
-        </button>
-        {pending && (
-          <span className="gris">
-            {add.length} à ajouter, {remove.length} à retirer
-          </span>
-        )}
-      </div>
+      {choices > 0 && (
+        <div className="boutons">
+          <button onClick={() => void saveNow()} disabled={!pending || saving}>
+            {saving ? 'Enregistrement…' : 'Enregistrer la sélection'}
+          </button>
+          {pending && (
+            <span className="gris">
+              {add} à ajouter, {remove} à retirer
+            </span>
+          )}
+        </div>
+      )}
     </section>
   );
 }
 
 function NewExport({
-  examCount,
+  noExam,
   busy,
+  beforeStart,
   onStarted,
 }: {
-  examCount: number;
+  noExam: boolean;
   busy: boolean;
+  /** Enregistre d'abord les voix examen cochées : l'export fixe leur partie pour toujours. */
+  beforeStart: () => Promise<string | null>;
   onStarted: () => void;
 }) {
   const { client, langue } = useTeam();
@@ -243,6 +294,11 @@ function NewExport({
   async function start() {
     setSending(true);
     setMessage(null);
+    const failure = await beforeStart();
+    if (failure) {
+      setSending(false);
+      return setMessage({ ok: false, text: failure });
+    }
     const { data, error } = await client.rpc('request_export', {
       p_language: langue.code,
       p_kind: kind,
@@ -284,9 +340,9 @@ function NewExport({
           </span>
         </button>
       </div>
-      {examCount === 0 && (
+      {noExam && (
         <p className="message alerte">
-          Aucune voix examen : la partie « test » de l’export sera vide. Choisissez-les d’abord.
+          Aucune voix examen cochée : la partie « test » de l’export sera vide. Cochez-les d’abord.
         </p>
       )}
       {busy && !message && <p className="aide">Un export est en préparation.</p>}
@@ -297,6 +353,7 @@ function NewExport({
 
 const DOWNLOADS: { file: ExportFile; label: string }[] = [
   { file: 'archive.zip', label: 'Archive' },
+  { file: 'phrases.xlsx', label: 'Excel' },
   { file: 'README.md', label: 'Fiche' },
   { file: 'metadata.csv', label: 'CSV' },
   { file: 'metadata.jsonl', label: 'JSONL' },
@@ -360,6 +417,12 @@ function ExportList({ exports }: { exports: ExportRow[] | null }) {
                           entraînement {formatHours(e.stats.train.heures)} · examen{' '}
                           {formatHours(e.stats.test.heures)}
                         </span>
+                        {e.stats.textes && (
+                          <span className="gris">
+                            {e.stats.textes.arranges.toLocaleString('fr-FR')} textes arrangés ·{' '}
+                            {e.stats.textes.a_verifier.toLocaleString('fr-FR')} à vérifier
+                          </span>
+                        )}
                       </span>
                     ) : (
                       '—'
@@ -367,7 +430,10 @@ function ExportList({ exports }: { exports: ExportRow[] | null }) {
                   </td>
                   <td className="actions">
                     {e.status === 'pret' &&
-                      DOWNLOADS.map((d) => (
+                      // Les tout premiers exports n'ont pas de fichier Excel.
+                      DOWNLOADS.filter(
+                        (d) => d.file !== 'phrases.xlsx' || e.stats?.fichiers?.includes(d.file),
+                      ).map((d) => (
                         <button
                           key={d.file}
                           className={`petit ${d.file === 'archive.zip' ? '' : 'secondaire'}`}

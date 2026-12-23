@@ -29,6 +29,7 @@ const ACTIONS: Record<string, string> = {
   audio_corrige: 'Audio corrigé (texte modifié)',
   audio_rejete: 'Audio rejeté',
   audio_doute: 'Audio mis en doute',
+  texte_repris: 'Texte validé corrigé après coup',
   double_ecoute: 'Double écoute',
   import_phrases: 'Import de phrases',
   phrase_desactivee: 'Phrase désactivée',

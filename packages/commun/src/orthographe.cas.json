@@ -1,0 +1,340 @@
+[
+  {
+    "cas": "Les espaces, les retours à la ligne et les apostrophes",
+    "langue": "dje",
+    "texte": "  Ay   ga\nkoy .\n",
+    "attendu": "Ay ga koy."
+  },
+  {
+    "cas": "Un texte déjà bien écrit ne change pas",
+    "langue": "dje",
+    "texte": "Ay kond'a lokkol, a no a se.",
+    "attendu": "Ay kond'a lokkol, a no a se."
+  },
+  {
+    "cas": "Un texte déjà bien écrit ne change pas",
+    "langue": "dje",
+    "texte": "Boro kaŋ go ga ŋwa zangu nda iway cindi fo, hari kulu si no.",
+    "attendu": "Boro kaŋ go ga ŋwa zangu nda iway cindi fo, hari kulu si no."
+  },
+  {
+    "cas": "Un texte déjà bien écrit ne change pas",
+    "langue": "dje",
+    "texte": "Ɲilli nda Ali na nga ɲa kaa baaru dondonandiyaŋ.",
+    "attendu": "Ɲilli nda Ali na nga ɲa kaa baaru dondonandiyaŋ."
+  },
+  {
+    "cas": "Une apostrophe courbe devient droite",
+    "langue": "dje",
+    "texte": "Ay kond’a lokkol.",
+    "attendu": "Ay kond'a lokkol."
+  },
+  {
+    "cas": "tch → c, dj → j, ou → u",
+    "langue": "dje",
+    "texte": "Djiri wo ra tchino ga dou, sousouba ga boori.",
+    "attendu": "Jiri wo ra cino ga du, susuba ga boori."
+  },
+  {
+    "cas": "La majuscule est gardée",
+    "langue": "dje",
+    "texte": "Tchad ra, Djibo nda Ouma.",
+    "attendu": "Cad ra, Jibo nda Uma."
+  },
+  {
+    "cas": "ou à côté d'une voyelle → w",
+    "langue": "dje",
+    "texte": "haou haoussa ouala koua koue",
+    "attendu": "Haw hawsa wala kwa kuwe"
+  },
+  {
+    "cas": "c → k quand la personne écrit « tch »",
+    "langue": "dje",
+    "texte": "tcha locol ra",
+    "attendu": "Ca lokol ra"
+  },
+  {
+    "cas": "c reste c quand elle n'écrit pas « tch »",
+    "langue": "dje",
+    "texte": "ca cabe ra",
+    "attendu": "Ca cabe ra"
+  },
+  {
+    "cas": "ng en fin de syllabe → ŋ, mais zangu, nga et ngey restent",
+    "langue": "dje",
+    "texte": "kang gungu, zangu, nga nda ngey, dangay, ngwa",
+    "attendu": "Kaŋ gungu, zangu, nga nda ngey, dangay, ŋwa"
+  },
+  {
+    "cas": "-yang devant o et ey",
+    "langue": "dje",
+    "texte": "karyango nda karyangey, bongo, yangala, bongu",
+    "attendu": "Karyaŋo nda karyaŋey, boŋo, yangala, bongu"
+  },
+  {
+    "cas": "nw au début d'un mot → ŋw",
+    "langue": "dje",
+    "texte": "nwa, nwaari",
+    "attendu": "Ŋwa, ŋwaari"
+  },
+  {
+    "cas": "ñ et lettre grecque",
+    "langue": "dje",
+    "texte": "ñaa, kañ, kaη",
+    "attendu": "Ɲaa, kaŋ, kaŋ"
+  },
+  {
+    "cas": "ny et gn → ɲ, mais tunyaŋ = tun + yaŋ",
+    "langue": "dje",
+    "texte": "nya, gna, bannya, nyaŋo, tunyaŋ, tunyang, hinyan",
+    "attendu": "Ɲa, ɲa, baɲɲa, ɲaŋo, tunyaŋ, tunyaŋ, hinyaŋ"
+  },
+  {
+    "cas": "Consonnes doubles",
+    "langue": "dje",
+    "texte": "addjo, hattche, almagn",
+    "attendu": "Ajjo, hacce, almaŋ"
+  },
+  {
+    "cas": "Devant une apostrophe",
+    "langue": "dje",
+    "texte": "diny'a, nan'a, dan'a, hang'a",
+    "attendu": "Diɲ'a, naŋ'a, daŋ'a, haŋ'a"
+  },
+  {
+    "cas": "Une règle peut en préparer une autre",
+    "langue": "dje",
+    "texte": "biango, saabuiango",
+    "attendu": "Biyaŋo, saabuwiyaŋo"
+  },
+  {
+    "cas": "Tilde sous la voyelle",
+    "langue": "dje",
+    "texte": "hã, nẽ, sohõ, ɛ̃",
+    "attendu": "Ha̰, nḛ, soho̰, ḛ"
+  },
+  {
+    "cas": "Pas d'accents en zarma",
+    "langue": "dje",
+    "texte": "A gâ koy hàbu, ay dɔ́, garçon",
+    "attendu": "A ga koy habu, ay do, garson"
+  },
+  {
+    "cas": "Deux voyelles différentes ne se suivent pas",
+    "langue": "dje",
+    "texte": "koira, haini, ai ga koy, laafia, fuo, auta, fua, aia",
+    "attendu": "Koyra, hayni, ay ga koy, laafiya, fuwo, awta, fwa, aya"
+  },
+  {
+    "cas": "Pas de h à la fin d'un mot",
+    "langue": "dje",
+    "texte": "mateh, noh, hahara",
+    "attendu": "Mate, no, hahara"
+  },
+  {
+    "cas": "ss, gu, qu, ph",
+    "langue": "dje",
+    "texte": "bissa, guinde, quintal, telephone",
+    "attendu": "Bisa, ginde, kintal, telefone"
+  },
+  {
+    "cas": "kan, yan, aran… → kaŋ, yaŋ, araŋ…",
+    "langue": "dje",
+    "texte": "Boro kan kaa, aran nda boro yan, karyan, nan ay ma koy",
+    "attendu": "Boro kaŋ kaa, araŋ nda boro yaŋ, karyaŋ, naŋ ay ma koy"
+  },
+  {
+    "cas": "bon → boŋ, sauf « Bon, » au début",
+    "langue": "dje",
+    "texte": "Bon, ay bon ga dooru",
+    "attendu": "Bon, ay boŋ ga dooru"
+  },
+  {
+    "cas": "dan → daŋ, mais Dan est un nom",
+    "langue": "dje",
+    "texte": "A na a dan a ra. Dan ga koy.",
+    "attendu": "A na a daŋ a ra. Dan ga koy."
+  },
+  {
+    "cas": "han = jour : jamais changé",
+    "langue": "dje",
+    "texte": "Han din han, a ga haŋ hari.",
+    "attendu": "Han din han, a ga haŋ hari."
+  },
+  {
+    "cas": "Petits mots collés",
+    "langue": "dje",
+    "texte": "irma koy, ayga ba, iga koy, araŋga koy, aranma koy, a goga koy, a siga koy",
+    "attendu": "Ir ma koy, ay ga ba, i ga koy, araŋ ga koy, araŋ ma koy, a go ga koy, a si ga koy"
+  },
+  {
+    "cas": "Petits mots collés",
+    "langue": "dje",
+    "texte": "hanfo, hayfo, borofo, ana hari haŋ, aywo no",
+    "attendu": "Han fo, hay fo, boro fo, a na hari haŋ, ay wo no"
+  },
+  {
+    "cas": "ga ba, sauf quand c'est la poitrine",
+    "langue": "dje",
+    "texte": "ay gaba hari, i na a gaba haw",
+    "attendu": "Ay ga ba hari, i na a gaba haw"
+  },
+  {
+    "cas": "nga et ngo sont de vrais mots",
+    "langue": "dje",
+    "texte": "nga, ngo, amana",
+    "attendu": "Nga, ngo, amana"
+  },
+  {
+    "cas": "TOUT EN MAJUSCULES",
+    "langue": "dje",
+    "texte": "IR MA KOY A SE",
+    "attendu": "Ir ma koy a se"
+  },
+  {
+    "cas": "Un mot en majuscules",
+    "langue": "dje",
+    "texte": "FOFO, mate ni go",
+    "attendu": "Fofo, mate ni go"
+  },
+  {
+    "cas": "Un sigle de la phrase française est gardé",
+    "langue": "dje",
+    "texte": "ONG wo ga KAA",
+    "francais": "Cette ONG arrive.",
+    "attendu": "ONG wo ga kaa."
+  },
+  {
+    "cas": "Majuscule après . ? !",
+    "langue": "dje",
+    "texte": "ay ga koy. ifo no ? a kaa! to...  ay di",
+    "attendu": "Ay ga koy. Ifo no? A kaa! To... ay di"
+  },
+  {
+    "cas": "La ponctuation de fin vient du français",
+    "langue": "dje",
+    "texte": "ifo no",
+    "francais": "Qu'est-ce que c'est ?",
+    "attendu": "Ifo no?"
+  },
+  {
+    "cas": "La ponctuation de l'équipe est gardée",
+    "langue": "dje",
+    "texte": "a kaa!",
+    "francais": "Il est venu.",
+    "attendu": "A kaa!"
+  },
+  {
+    "cas": "Une virgule de fin est remplacée",
+    "langue": "dje",
+    "texte": "a kaa ,",
+    "francais": "Il est venu.",
+    "attendu": "A kaa."
+  },
+  {
+    "cas": "Un mot français de la phrase est gardé, à vérifier",
+    "langue": "dje",
+    "texte": "réseau wo si kan, voisino ne",
+    "francais": "Le réseau est coupé, dit le voisin.",
+    "attendu": "Réseau wo si kaŋ, voisino ne.",
+    "a_verifier": ["mots à vérifier : réseau, voisino"]
+  },
+  {
+    "cas": "Un mot du français qui suit déjà les règles ne gêne pas",
+    "langue": "dje",
+    "texte": "Ramadan hane",
+    "francais": "Le jour du Ramadan.",
+    "attendu": "Ramadan hane."
+  },
+  {
+    "cas": "Ce qu'une personne doit regarder",
+    "langue": "dje",
+    "texte": "ama a ga ba 20 vélo @",
+    "attendu": "Ama a ga ba 20 velo @",
+    "a_verifier": [
+      "mots à vérifier : ama, velo",
+      "chiffres à écrire en lettres : 20",
+      "signes inattendus : @"
+    ]
+  },
+  {
+    "cas": "Les marques gardent leur écriture",
+    "langue": "dje",
+    "texte": "youtube ra, iphone wo. iphone wo",
+    "attendu": "YouTube ra, iPhone wo. iPhone wo"
+  },
+  {
+    "cas": "Les villes et les régions gardent leur nom",
+    "langue": "dje",
+    "texte": "ay go niamey, Dosso nda Tahoua ra",
+    "attendu": "Ay go Niamey, Dosso nda Tahoua ra"
+  },
+  {
+    "cas": "Mots décidés par l'équipe",
+    "langue": "dje",
+    "texte": "moussa ga koy lekkol ra, Locol no",
+    "decisions": [
+      {
+        "word": "Moussa",
+        "chosen_spelling": "Moussa",
+        "rejected_variants": []
+      },
+      {
+        "word": "lokkol",
+        "chosen_spelling": "lokkol",
+        "rejected_variants": ["lekkol", "locol", "école"]
+      }
+    ],
+    "attendu": "Moussa ga koy lokkol ra, Lokkol no"
+  },
+  {
+    "cas": "Un mot décidé apparaît grâce aux règles",
+    "langue": "dje",
+    "texte": "ir ma koubey",
+    "decisions": [
+      {
+        "word": "kubay",
+        "chosen_spelling": "kubay",
+        "rejected_variants": ["kubey"]
+      }
+    ],
+    "attendu": "Ir ma kubay"
+  },
+  {
+    "cas": "Un groupe de mots décidé, même en majuscules",
+    "langue": "dje",
+    "texte": "IRMA koy, irma kaa",
+    "decisions": [
+      {
+        "word": "irma",
+        "chosen_spelling": "iri ma",
+        "rejected_variants": []
+      }
+    ],
+    "attendu": "Iri ma koy, iri ma kaa"
+  },
+  {
+    "cas": "Kanouri : les vraies lettres de l'arrêté",
+    "langue": "kby",
+    "texte": "kə kar̵a ɲa bang",
+    "attendu": "Kǝ kaɍa nya bang"
+  },
+  {
+    "cas": "Tamasheq : les vraies lettres de l'arrêté",
+    "langue": "ttq",
+    "texte": "aγa əla",
+    "attendu": "Aɣa ǝla"
+  },
+  {
+    "cas": "Autre langue : seulement les espaces et les majuscules",
+    "langue": "hau",
+    "texte": "  nya   bang ou ",
+    "attendu": "Nya bang ou"
+  },
+  {
+    "cas": "Texte vide",
+    "langue": "dje",
+    "texte": "  \n ",
+    "attendu": ""
+  }
+]

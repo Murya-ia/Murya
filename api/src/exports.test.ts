@@ -65,6 +65,20 @@ describe('téléchargement des exports (spec §5.9)', () => {
     expect(new Uint8Array(await file.arrayBuffer())).toEqual(README);
   });
 
+  it('sert le tableau Excel comme un fichier Excel', async () => {
+    reply = 'dje/varie/v002';
+    const e = testEnv({
+      EXPORTS: fakeBucket({ 'dje/varie/v002/phrases.xlsx': README }) as unknown as R2Bucket,
+    });
+    const { url } = (await (await askLink(e, { fichier: 'phrases.xlsx' })).json()) as {
+      url: string;
+    };
+    const file = await app.request(new URL(url).pathname + new URL(url).search, {}, e);
+    expect(file.status).toBe(200);
+    expect(file.headers.get('Content-Type')).toContain('spreadsheetml.sheet');
+    expect(file.headers.get('Content-Disposition')).toContain('murya-dje-varie-v002-phrases.xlsx');
+  });
+
   it('refuse quand la base ne donne rien (pas admin, export pas prêt)', async () => {
     reply = null;
     expect((await askLink()).status).toBe(404);

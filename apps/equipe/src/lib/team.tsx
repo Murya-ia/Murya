@@ -74,6 +74,7 @@ export function errorText(error: { message?: string } | null | undefined): strin
     pas_un_audio: 'Ce fichier n’est pas un enregistrement audio.',
     fichier_trop_gros: 'Fichier trop gros (15 Mo au plus).',
     voix_inconnue: 'Cette voix n’existe plus (déjà retirée ?).',
+    enregistrement_inconnu: 'Cet audio n’est plus disponible (voix retirée ou audio rejeté ?).',
     confirmation_incorrecte: 'Le numéro tapé ne correspond pas à la voix.',
     journal_inalterable: 'Le journal ne peut pas être modifié.',
     export_en_cours: 'Un export de ce type est déjà en préparation : attendez qu’il soit prêt.',

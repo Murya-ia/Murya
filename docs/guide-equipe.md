@@ -165,26 +165,73 @@ Les indicateurs au-dessus des boutons (durée, volume, saturation, bruit) aident
 audio marqué **« Suspect »** mérite une écoute attentive. Vous n'écoutez jamais les audios de
 vos propres recrues : un autre membre s'en charge.
 
-Onglets en haut : **À vérifier**, **Doutes** (responsable qualité) et **Double écoute** (chaque
-semaine, 10 % des audios validés sont réécoutés par une deuxième personne).
+**Prompt oral** : la phrase affichée est en français, et la personne l'a dite dans sa langue. Le
+bouton **« Transcrire »** remplace « Validé » : écrivez exactement ce que vous entendez.
+
+### La bonne écriture, proposée toute seule
+
+Pendant que vous écrivez, Murya remet votre texte dans l'orthographe officielle et montre sa
+proposition juste en dessous, avec les mots changés en couleur : « irma tchi » devient
+« Ir ma ci ». Écrivez donc comme cela vous vient, puis :
+
+- **« Valider la correction »** (ou la touche Entrée) enregistre le texte proposé ;
+- **« Garder mon texte »** enregistre le vôtre, tel quel ;
+- **« Modifier la correction »** remplace votre texte par la proposition, pour la retoucher.
+
+**« Mots à vérifier »** signale un mot que Murya ne sait pas écrire tout seul : souvent un mot
+emprunté au français. Décidez de sa bonne écriture dans **Phrases → Mots décidés**.
+
+### Les onglets
+
+**À vérifier**, **Doutes** (responsable qualité), **Double écoute** (chaque semaine, 10 % des
+audios validés sont réécoutés par une deuxième personne) et **Textes validés** (responsable
+qualité et admins) : retrouvez un audio déjà validé par le numéro de sa phrase, sa voix ou un mot,
+réécoutez-le et corrigez son texte. L'enregistrement ne change pas ; la correction est dans
+l'export suivant.
 
 ## Phrases
 
 La liste des phrases, avec le nombre de lectures validées. Les admins et le responsable qualité
-**importent** de nouvelles phrases (fichier CSV, voir [guide-phrases.md](guide-phrases.md)),
-**désactivent** une phrase mal écrite, et tiennent la liste des **mots décidés** (orthographe
-retenue). Quand une voix signale « je n'arrive pas à lire cette phrase », la phrase apparaît
-ici.
+**importent** de nouvelles phrases (fichier CSV, voir [guide-phrases.md](guide-phrases.md)) et
+**désactivent** une phrase mal écrite. Quand une voix signale « je n'arrive pas à lire cette
+phrase », la phrase apparaît ici.
+
+En bas de la page, **l'écriture de la langue** :
+
+- **Règles d'écriture** : celles de l'orthographe officielle, que Murya applique tout seul (« tch »
+  devient « c », « ou » devient « u », « ng » en fin de syllabe devient « ŋ »…). Essayez-les avec
+  une phrase.
+- **Mots décidés** (responsable qualité et admins) : pour un mot que l'équipe écrit de plusieurs
+  façons. Tapez la **bonne écriture**, puis les **écritures à remplacer**, séparées par des
+  virgules. Murya les remplace ensuite partout : à l'écoute et dans les prochains exports.
 
 ## Exports (admins)
 
-1. **Voix examen** : Murya propose environ 10 % des voix, réparties par sexe, âge et région.
-   Tous leurs audios iront dans la partie « examen », jamais dans l'entraînement. Cochez ou
-   décochez, puis **« Enregistrer la sélection »**.
+**Ce sont ces fichiers qui servent à entraîner l'IA.** Chaque export est une version numérotée
+(v001, v002…) qui ne change plus : on sait toujours avec quoi une IA a été entraînée.
+
+1. **Voix examen** : à partir de 10 voix, Murya en propose environ 10 %, réparties par sexe, âge
+   et région. Tous leurs audios vont dans la partie « test », jamais dans l'entraînement : ils
+   servent à noter l'IA avec des voix qu'elle n'a jamais entendues. Avant 10 voix, tout sert à
+   l'entraînement.
 2. **Nouvel export** : choisissez le type (voix variées ou voix principale), puis **« Lancer
    l'export »**. Il est prêt en 15 à 30 minutes ; la page se met à jour seule.
-3. **Versions** : téléchargez l'archive, la fiche de version ou les métadonnées ; le lien
-   Hugging Face ouvre le dépôt privé. Aucun nom ni contact n'est jamais dans un export.
+3. **Versions** : téléchargez l'**archive** (audios et textes), le tableau **Excel** pour relire,
+   ou la **fiche** de la version. Le lien Hugging Face ouvre le dépôt privé, que le programme
+   d'entraînement lit directement. Aucun nom ni contact n'est jamais dans un export.
+
+L'export **arrange les données** pour l'entraînement, sans rien changer dans Murya :
+
+- le **volume** des enregistrements trop faibles est monté ;
+- les **textes** sont écrits dans la bonne orthographe (règles d'écriture et mots décidés) ; ce
+  que l'équipe avait écrit reste dans la colonne `texte_equipe` ;
+- la **phrase française** est mise à côté du texte ;
+- un texte douteux est marqué « **à vérifier** » : mot français, chiffre, texte beaucoup trop
+  court ou trop long pour son audio…
+
+Le fichier Excel a trois feuilles : **Phrases** (tout), **À vérifier** et **Mots corrigés** (ce que
+Murya a remplacé, et combien de fois). Une faute ? Corrigez-la dans **Écoute → Textes validés** ou
+décidez du mot dans **Phrases → Mots décidés**, puis relancez un export.
 
 ## Membres (admins) : gérer l'équipe soi-même
 

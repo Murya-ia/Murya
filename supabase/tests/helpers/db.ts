@@ -8,11 +8,21 @@ import { join } from 'node:path';
 const SUPABASE_DIR = join(import.meta.dirname, '..', '..');
 const MIGRATIONS_DIR = join(SUPABASE_DIR, 'migrations');
 
-export async function createTestDb(): Promise<PGlite> {
+/**
+ * Base avec toutes les migrations, ou seulement celles d'avant `before` : pour préparer des
+ * données comme elles étaient, puis vérifier ce qu'une migration en fait (`applyMigrations`).
+ */
+export async function createTestDb(before = '9'): Promise<PGlite> {
   const db = new PGlite();
   await db.exec(readFileSync(join(import.meta.dirname, 'supabase-shim.sql'), 'utf8'));
+  await applyMigrations(db, '0', before);
+  return db;
+}
+
+/** Applique les migrations à partir de `from` (compris) et jusqu'à `before` (non compris). */
+export async function applyMigrations(db: PGlite, from: string, before = '9'): Promise<void> {
   const migrations = readdirSync(MIGRATIONS_DIR)
-    .filter((f) => f.endsWith('.sql'))
+    .filter((f) => f.endsWith('.sql') && f >= from && f < before)
     .sort();
   for (const file of migrations) {
     try {
@@ -21,7 +31,6 @@ export async function createTestDb(): Promise<PGlite> {
       throw new Error(`Échec de la migration ${file} : ${(error as Error).message}`);
     }
   }
-  return db;
 }
 
 /**
@@ -82,30 +91,45 @@ export async function createSpeaker(db: PGlite, recruiterId: string, language = 
   return rows[0]!;
 }
 
-/** Crée une phrase. Renvoie son identifiant. */
+/**
+ * Crée une phrase. Renvoie son identifiant. `oral` : phrase française à traduire à l'oral
+ * (`text` est alors le français, sans traduction à part).
+ */
 export async function createSentence(
   db: PGlite,
   code: string,
   text: string,
-  options: { isTest?: boolean; language?: string } = {},
+  options: { isTest?: boolean; language?: string; oral?: boolean } = {},
 ): Promise<number> {
   const { rows } = await db.query<{ id: number }>(
-    `insert into public.sentences (language_code, code, text, translation_fr, is_test)
-     values ($1, $2, $3, 'traduction', $4) returning id`,
-    [options.language ?? 'dje', code, text, options.isTest ?? false],
+    `insert into public.sentences (language_code, code, text, translation_fr, is_test, collection_mode)
+     values ($1, $2, $3, $4, $5, $6) returning id`,
+    [
+      options.language ?? 'dje',
+      code,
+      text,
+      options.oral ? null : 'traduction',
+      options.isTest ?? false,
+      options.oral ? 'traduction_orale' : 'lecture',
+    ],
   );
   return rows[0]!.id;
 }
 
-/** Crée un enregistrement reçu pour une voix et une phrase. */
-export async function createRecording(db: PGlite, speakerId: string, sentenceId: number) {
+/** Crée un enregistrement reçu pour une voix et une phrase (1re version de la phrase par défaut). */
+export async function createRecording(
+  db: PGlite,
+  speakerId: string,
+  sentenceId: number,
+  version = 1,
+) {
   const { rows } = await db.query<{ id: string }>(
     `insert into public.recordings (id, speaker_id, sentence_id, sentence_version, take, kind,
                                     storage_key, upload_status, received_at)
-     values (gen_random_uuid(), $1, $2, 1, 1, 'varie', 'test/' || gen_random_uuid() || '.wav',
+     values (gen_random_uuid(), $1, $2, $3, 1, 'varie', 'test/' || gen_random_uuid() || '.wav',
              'recu', now())
      returning id`,
-    [speakerId, sentenceId],
+    [speakerId, sentenceId, version],
   );
   return rows[0]!.id;
 }

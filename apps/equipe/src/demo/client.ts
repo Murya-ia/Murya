@@ -55,6 +55,9 @@ class DemoQuery implements PromiseLike<Result> {
   update() {
     return this;
   }
+  delete() {
+    return this;
+  }
   returns() {
     return this;
   }

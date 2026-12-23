@@ -1,13 +1,18 @@
-"""Tests des exports : fichiers produits, parties, fiche de version, compte rendu à la base."""
+"""Tests des exports : fichiers produits, parties, textes et volume arrangés, tableau Excel, fiche
+de version, compte rendu à la base. (Les phrases d'exemple sont inventées.)"""
 
 import csv
+import io
 import json
 import zipfile
 from pathlib import Path
 from typing import Any
 
 import numpy as np
+from openpyxl import load_workbook
 
+from murya_worker.arranger import arrange_text, louder, word_changes
+from murya_worker.checks import read_wav
 from murya_worker.export import build_export, run
 from murya_worker.stores import DirStore
 from tests.test_checks import make_wav
@@ -38,14 +43,14 @@ def stores(tmp_path: Path, audios: list[dict[str, Any]]) -> tuple[DirStore, DirS
 def test_construit_les_fichiers_les_parties_et_l_archive(tmp_path: Path) -> None:
     audios = [
         audio("V001", "S0001", "train"),
-        audio("V001", "S0002", "train", text="Texte corrigé."),
+        audio("V001", "S0002", "train", text="Dayo ga mooru."),
         audio("V002", "S0001", "test"),
     ]
     source, exports = stores(tmp_path, audios)
     published: list[tuple[str, int]] = []
 
     def publish(folder: Path, repo: str, version: int) -> str:
-        assert (folder / "train" / "metadata.csv").exists()
+        assert (folder / "train" / "metadata.jsonl").exists()
         published.append((repo, version))
         return f"murya/{repo}@v{version:03d}"
 
@@ -57,6 +62,10 @@ def test_construit_les_fichiers_les_parties_et_l_archive(tmp_path: Path) -> None
     assert sorted(exports.list()) == [
         "dje/varie/v001/README.md", "dje/varie/v001/archive.zip",
         "dje/varie/v001/metadata.csv", "dje/varie/v001/metadata.jsonl",
+        "dje/varie/v001/phrases.xlsx",
+    ]
+    assert stats["fichiers"] == [
+        "README.md", "metadata.csv", "metadata.jsonl", "phrases.xlsx", "archive.zip",
     ]
     assert stats["audios"] == 3 and stats["voix"] == 2
     assert stats["train"] == {"audios": 2, "heures": 0.0011, "voix": 1}
@@ -68,18 +77,123 @@ def test_construit_les_fichiers_les_parties_et_l_archive(tmp_path: Path) -> None
     assert [r["file_name"] for r in rows] == [
         "train/V001_S0001_1.wav", "train/V001_S0002_1.wav", "test/V002_S0001_1.wav",
     ]
-    assert rows[1]["texte"] == "Texte corrigé." and rows[0]["duree_s"] == "2.0"
+    assert rows[1]["texte"] == "Dayo ga mooru." and rows[0]["duree_s"] == "2.0"
     lines = exports.get("dje/varie/v001/metadata.jsonl").decode().splitlines()
     assert json.loads(lines[2])["partition"] == "test"
     assert json.loads(lines[2])["mode"] == "lecture"
 
     with zipfile.ZipFile(tmp_path / "exports" / "dje/varie/v001/archive.zip") as archive:
         names = set(archive.namelist())
-        assert {"README.md", "train/V001_S0001_1.wav", "test/V002_S0001_1.wav"} <= names
-        test_rows = archive.read("test/metadata.csv").decode().splitlines()
-        assert test_rows[1].startswith("V002_S0001_1.wav,")  # chemin relatif à la partie
+        assert {"README.md", "phrases.xlsx", "train/V001_S0001_1.wav", "test/V002_S0001_1.wav"} <= names
+        [test_row] = archive.read("test/metadata.jsonl").decode().splitlines()
+        assert json.loads(test_row)["file_name"] == "V002_S0001_1.wav"  # chemin relatif à la partie
     readme = exports.get("dje/varie/v001/README.md").decode()
     assert "split: test" in readme and "Première version." in readme
+
+
+def test_sans_voix_examen_tout_sert_a_apprendre(tmp_path: Path) -> None:
+    audios = [audio("V001", "0001", "train")]
+    source, exports = stores(tmp_path, audios)
+    data = {**job(audios), "nom_langue": "Zarma"}
+    build_export(data, source, exports, tmp_path / "travail")
+    with zipfile.ZipFile(tmp_path / "exports" / "dje/varie/v001/archive.zip") as archive:
+        assert not [name for name in archive.namelist() if name.startswith("test")]
+        # Un numéro de phrase reste un texte : « 0001 », jamais 1.
+        assert json.loads(archive.read("train/metadata.jsonl"))["id_phrase"] == "0001"
+    readme = exports.get("dje/varie/v001/README.md").decode()
+    assert "# Murya — Zarma, voix variées, version 001" in readme
+    assert "split: train" in readme and "split: test" not in readme
+    assert "Pas de partie `test`" in readme
+
+
+def test_arrange_les_textes_et_garde_ceux_de_l_equipe(tmp_path: Path) -> None:
+    audios = [
+        {**audio("V001", "0001", "train", "ay ga koy  habou\r\nra"), "francais": "Je vais au marché.",
+         "mode": "traduction_orale", "essai": True},
+        {**audio("V001", "0002", "train", "machine wo ga boori"), "francais": "Cette machine est belle."},
+    ]
+    source, exports = stores(tmp_path, audios)
+    data = job(audios)
+    data["mots_decides"] = [{"word": "boori", "chosen_spelling": "bori", "rejected_variants": []}]
+    stats, _, _ = build_export(data, source, exports, tmp_path / "travail")
+
+    lines = exports.get("dje/varie/v001/metadata.jsonl").decode().splitlines()
+    first, second = map(json.loads, lines)
+    assert first["texte"] == "Ay ga koy habu ra."
+    assert first["texte_equipe"] == "ay ga koy  habou\r\nra"
+    assert (first["francais"], first["mode"], first["essai"]) == ("Je vais au marché.", "traduction_orale", "oui")
+    assert first["a_verifier"] == ""
+    assert second["texte"] == "Machine wo ga bori."  # mot décidé par l'équipe
+    assert second["a_verifier"] == "mots à vérifier : machine"
+    assert second["essai"] == "non"
+    assert stats["textes"] == {"arranges": 2, "a_verifier": 1} and stats["essais"] == 1
+    assert "2 texte(s) sur 2" in exports.get("dje/varie/v001/README.md").decode()
+
+
+def test_signale_un_texte_qui_ne_va_pas_avec_son_audio() -> None:
+    def checks(text: str, seconds: float, french: str = "") -> list[str]:
+        return arrange_text(text, "dje", [], french, seconds)[1]
+
+    assert checks("Ay ga koy habu.", 3) == []
+    assert checks("Ay.", 5) == ["texte court pour la durée de l'audio"]
+    assert checks("Ay ga koy habu ra sohõ. " * 4, 2)[-1] == "texte long pour la durée de l'audio"
+    assert "c'est la phrase française" in checks("le puits est loin", 2, "Le puits est loin.")
+
+
+def test_monte_le_volume_sans_toucher_a_l_original(tmp_path: Path) -> None:
+    audios = [audio("V001", "0001", "train")]
+    source, exports = stores(tmp_path, audios)
+    wave = 0.02 * np.sin(np.linspace(0, 440 * 2 * np.pi, 16000))
+    quiet = make_wav(wave)
+    source.put(audios[0]["cle"], quiet)
+    build_export(job(audios), source, exports, tmp_path / "travail")
+    assert source.get(audios[0]["cle"]) == quiet
+    with zipfile.ZipFile(tmp_path / "exports" / "dje/varie/v001/archive.zip") as archive:
+        samples, info = read_wav(archive.read("train/V001_0001_1.wav"))
+    assert info == {"frequence": 16000, "canaux": 1, "bits": 16} and len(samples) == 16000
+    assert abs(np.abs(samples).max() - 0.02 * 31.6) < 0.01  # +30 dB au plus
+
+    # Déjà assez fort, ou silence complet : rendu tel quel.
+    for data in (make_wav(wave * 44), make_wav(np.zeros(1600))):
+        assert louder(data) == data
+    peak = np.abs(read_wav(louder(make_wav(wave * 10)))[0]).max()
+    assert abs(peak - 0.9) < 0.001
+
+
+def test_retrouve_les_mots_changes() -> None:
+    assert word_changes("Irma tchar, kang!", "ir ma car kaŋ") == [
+        ("irma", "ir ma"), ("tchar", "car"), ("kang", "kaŋ"),
+    ]
+    assert word_changes("ay ga koy", "Ay ga koy.") == []
+    assert word_changes("han fo no", "hanfo no") == []  # deux mots réunis : pas un mot changé
+
+
+def test_ecrit_un_tableau_excel_lisible(tmp_path: Path) -> None:
+    audios = [
+        {**audio("V001", "0001", "train", "ay ga koy habou"), "francais": "Je vais au marché."},
+        {**audio("V001", "0002", "train", "habou wo ga beeri."), "francais": "Ce marché est grand."},
+        audio("V002", "0003", "train", "=1+1 machine"),
+    ]
+    audios[2]["francais"] = "Une machine."
+    source, exports = stores(tmp_path, audios)
+    build_export({**job(audios), "nom_langue": "Zarma"}, source, exports, tmp_path / "travail")
+    book = load_workbook(io.BytesIO(exports.get("dje/varie/v001/phrases.xlsx")))
+    assert book.sheetnames == ["Phrases", "À vérifier", "Mots corrigés"]
+
+    phrases = list(book["Phrases"].iter_rows(values_only=True))
+    assert phrases[0][:6] == (
+        "Phrase", "Voix", "Français", "Zarma", "À vérifier", "Écrit par l'équipe",
+    )
+    assert phrases[1][:6] == (
+        "0001", "V001", "Je vais au marché.", "Ay ga koy habu.", None, "ay ga koy habou",
+    )
+    assert phrases[3][5] == "=1+1 machine"  # un texte, jamais une formule
+    assert book["Phrases"]["F4"].data_type == "s"
+
+    flagged = list(book["À vérifier"].iter_rows(min_row=3, values_only=True))
+    assert [row[0] for row in flagged] == ["0003"]
+    words = list(book["Mots corrigés"].iter_rows(min_row=3, values_only=True))
+    assert words[0] == ("habou", "habu", 2)
 
 
 def test_la_fiche_dit_ce_qui_a_change_depuis_la_version_precedente(tmp_path: Path) -> None:

@@ -151,6 +151,8 @@ const EXPORTS = [
       train: part(4688, 5.79, 28),
       test: part(522, 0.63, 3),
       archive_octets: 742_000_000,
+      textes: { arranges: 3120, a_verifier: 84 },
+      fichiers: ['README.md', 'metadata.csv', 'metadata.jsonl', 'phrases.xlsx', 'archive.zip'],
     },
     hf_repo: 'murya-ai/murya-dje-varie@v002',
     error: null,
@@ -373,12 +375,29 @@ export function tableRows(table: string): unknown[] {
   return TABLES[table] ?? [];
 }
 
+/** Textes validés d'exemple : l'un est déjà bien écrit, les autres sont arrangés à l'export. */
+const VALIDATED = [
+  ['S0009', 'V011', 'Ay ga koy habu.', 'Je vais au marché.'],
+  ['S0014', 'V008', 'irma tchi ngwari hanno', 'Mangeons bien.'],
+  ['S0021', 'V012', 'ay ga ba ay ma dey machine', 'Je veux acheter une machine.'],
+].map(([phrase, voix, texte, francais], i) => ({
+  id: `valide-${i}`,
+  phrase,
+  voix,
+  duree_ms: 2400 + i * 300,
+  verifie_le: day(-i - 0.2),
+  texte,
+  francais,
+}));
+
 let claims = 0;
 
 /** Audio à écouter : chaque nouvelle demande en donne un autre. */
 function reviewItem(mode: string): Record<string, unknown> {
   claims++;
   const sentence = SENTENCES[5 + (claims % 30)]!;
+  // Un audio sur deux est un prompt oral : la phrase est en français, l'équipe transcrit.
+  const oral = claims % 2 === 0;
   return {
     id: `rec-${claims}`,
     statut: mode === 'doute' ? 'doute' : 'a_verifier',
@@ -405,9 +424,10 @@ function reviewItem(mode: string): Record<string, unknown> {
     reserve_jusqua: day(5 / 1440),
     phrase: {
       code: sentence.code,
-      texte: sentence.text,
-      traduction: sentence.translation_fr,
+      texte: oral ? 'Le marché de Niamey ouvre tôt le matin.' : sentence.text,
+      traduction: oral ? null : sentence.translation_fr,
       mots: sentence.text.split(/\s+/).length,
+      mode: oral ? 'traduction_orale' : 'lecture',
     },
     voix: `V0${10 + (claims % 20)}`,
     avis:
@@ -425,6 +445,7 @@ const JOURNAL = [
   ['recherche_identite', 'Awa', 'dje', { resultats: 1 }],
   ['audio_corrige', 'Bachir', 'V011 · S0004', {}],
   ['audio_rejete', 'Bachir', 'V010 · S0012', {}],
+  ['texte_repris', 'Awa', 'V008 · S0009', {}],
   ['double_ecoute', 'Awa', 'V008 · S0003', { accord: false }],
   ['test_valide', 'Mariama', 'V011', {}],
   ['import_phrases', 'Awa', 'dje', { ajoutees: 120, modifiees: 3, erreurs: 0 }],
@@ -469,6 +490,16 @@ export function rpcResult(name: string, args: Record<string, unknown>): unknown 
       return reviewItem('double');
     case 'double_review_submit':
       return claims % 2 === 0;
+    case 'validated_texts': {
+      const words = String(args.p_search ?? '')
+        .toLowerCase()
+        .split(/\s+/);
+      return VALIDATED.filter((t) =>
+        words.every((w) =>
+          `${t.phrase} ${t.voix} ${t.texte} ${t.francais}`.toLowerCase().includes(w),
+        ),
+      );
+    }
     case 'create_invite':
       return { token: 'exemple-de-lien', expires_at: day(90) };
     case 'create_group_link':

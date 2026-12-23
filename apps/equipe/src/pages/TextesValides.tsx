@@ -1,0 +1,165 @@
+// Textes déjà validés (responsable qualité et admins) : retrouver un audio, le réécouter et
+// corriger son texte. L'audio ne change pas ; la correction part dans l'export suivant.
+
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { correctOrthography, type DecidedWord } from '@murya/commun';
+import { AudioPlayer } from '../components/AudioPlayer';
+import { TexteForm } from '../components/TexteForm';
+import { errorText, useTeam } from '../lib/team';
+
+interface ValidatedText {
+  id: string;
+  phrase: string;
+  voix: string;
+  verifie_le: string | null;
+  texte: string;
+  francais: string | null;
+}
+
+const LIMIT = 50;
+
+export function TextesValides({ decisions }: { decisions: DecidedWord[] }) {
+  const { client, langue } = useTeam();
+  const [search, setSearch] = useState('');
+  const [rows, setRows] = useState<ValidatedText[] | null>(null);
+  const [open, setOpen] = useState<{ id: string; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+
+  const load = useCallback(
+    async (words: string) => {
+      setError(null);
+      const { data, error: rpcError } = await client.rpc('validated_texts', {
+        p_language: langue.code,
+        p_search: words,
+        p_limit: LIMIT,
+      });
+      if (rpcError) setError(errorText(rpcError));
+      setRows((data as ValidatedText[] | null) ?? []);
+    },
+    [client, langue.code],
+  );
+
+  useEffect(() => {
+    setOpen(null);
+    void load('');
+  }, [load]);
+
+  function find(event: FormEvent) {
+    event.preventDefault();
+    setSaved(null);
+    setOpen(null);
+    void load(search);
+  }
+
+  async function save(row: ValidatedText, text: string) {
+    setBusy(true);
+    setError(null);
+    const { error: rpcError } = await client.rpc('correct_validated_text', {
+      p_recording_id: row.id,
+      p_text: text,
+    });
+    setBusy(false);
+    if (rpcError) return setError(errorText(rpcError));
+    setRows((list) => list?.map((r) => (r.id === row.id ? { ...r, texte: text } : r)) ?? null);
+    setOpen(null);
+    setSaved(row.id);
+  }
+
+  return (
+    <section className="carte">
+      <h2>Textes validés</h2>
+      <p className="aide">
+        Une faute vue après coup ? Retrouvez l’audio, réécoutez-le et corrigez son texte.
+        L’enregistrement ne change pas ; la correction sera dans l’export suivant.
+      </p>
+      <form className="ligne-formulaire recherche-textes" onSubmit={find}>
+        <div>
+          <label htmlFor="recherche-texte">Numéro de phrase, voix ou mot</label>
+          <input
+            id="recherche-texte"
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="1529, V001, marché…"
+          />
+        </div>
+        <button type="submit" className="secondaire">
+          Chercher
+        </button>
+      </form>
+      {error && <p className="message erreur">{error}</p>}
+      {rows === null ? (
+        <p>Chargement…</p>
+      ) : rows.length === 0 ? (
+        <p className="vide">Aucun texte validé trouvé.</p>
+      ) : (
+        <ul className="liste-textes">
+          {rows.map((row) => {
+            const arranged = correctOrthography(row.texte, langue.code, {
+              decisions,
+              french: row.francais,
+            });
+            const editing = open?.id === row.id;
+            return (
+              <li key={row.id}>
+                <div className="entete-audio">
+                  <strong>{row.phrase}</strong>
+                  <span className="aide">
+                    {row.voix}
+                    {row.verifie_le &&
+                      ` · validé le ${new Date(row.verifie_le).toLocaleDateString('fr-FR')}`}
+                  </span>
+                  {saved === row.id && <span className="etape succes">✓ Corrigé</span>}
+                  <button
+                    className="petit secondaire"
+                    aria-expanded={editing}
+                    onClick={() => setOpen(editing ? null : { id: row.id, text: row.texte })}
+                  >
+                    {editing ? 'Fermer' : 'Corriger'}
+                  </button>
+                </div>
+                {row.francais && <p className="aide">{row.francais}</p>}
+                <p lang={langue.code} className="texte-valide">
+                  {row.texte}
+                </p>
+                {!editing && arranged.texte !== row.texte && (
+                  <p className="aide">
+                    Dans l’export : <strong lang={langue.code}>{arranged.texte}</strong>
+                  </p>
+                )}
+                {!editing &&
+                  arranged.a_verifier.map((check) => (
+                    <p key={check} className="a-regarder">
+                      {check.slice(0, 1).toUpperCase() + check.slice(1)}
+                    </p>
+                  ))}
+                {editing && (
+                  <>
+                    <AudioPlayer recordingId={row.id} />
+                    <TexteForm
+                      label="Texte exactement comme il est dit dans l’audio"
+                      value={open.text}
+                      onChange={(text) => setOpen({ id: row.id, text })}
+                      french={row.francais}
+                      decisions={decisions}
+                      saveLabel="Enregistrer"
+                      busy={busy}
+                      onSave={(text) => void save(row, text)}
+                    />
+                  </>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {rows && rows.length >= LIMIT && (
+        <p className="aide">
+          Les {LIMIT} plus récents sont affichés : cherchez un numéro pour voir les autres.
+        </p>
+      )}
+    </section>
+  );
+}

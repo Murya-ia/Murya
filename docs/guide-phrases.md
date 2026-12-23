@@ -93,8 +93,8 @@ Lettres à copier-coller :
 
 | Lettre    | Majuscule | À ne pas écrire                 |
 | --------- | --------- | ------------------------------- |
-| ŋ         | Ŋ         | « ng »                          |
-| ɲ         | Ɲ         | « ny »                          |
+| ŋ         | Ŋ         | « ng » en fin de syllabe        |
+| ɲ         | Ɲ         | « ny », « gn »                  |
 | a̰ ḛ ḭ o̰ ṵ | A̰ Ḛ Ḭ O̰ Ṵ | ã ẽ ĩ õ ũ (tilde **au-dessus**) |
 
 - Les **nasales** prennent le tilde **sous** la voyelle.
@@ -109,11 +109,16 @@ Lettres à copier-coller :
   **séparé** (`boro yaŋ`, des personnes).
 - On écrit les mots **séparément**, sans les contractions de l'oral (`a no a se`), sauf
   l'apostrophe devant un pronom complément : `Ay kond'a lokkol`.
+- **`ng` devant une voyelle est correct** (`zangu`, cent) ; à la fin d'une syllabe, c'est `ŋ`.
 - Quand l'équipe hésite sur un mot, le responsable qualité tranche et l'ajoute à la liste
-  **Mots décidés** (espace équipe → Phrases). Consultez-la avant d'écrire.
+  **Mots décidés** (espace équipe → Phrases). Murya l'applique ensuite partout.
 
-L'import affiche une **alerte** (sans bloquer) pour : tilde au-dessus, « ny », « ng » en fin de
-syllabe, apostrophes mélangées (’ et '), espaces en trop, caractères inhabituels.
+Vous n'avez pas à tout retenir : la page **Phrases** montre toutes les **règles d'écriture** que
+Murya connaît, et permet de les essayer avec une phrase.
+
+L'import affiche une **alerte** (sans bloquer) pour tout ce que ces règles changeraient (« tch »,
+« ou », accents, « ng » en fin de syllabe, mots collés…), et pour ce qu'une personne doit regarder :
+chiffres, mots qui ressemblent à du français, signes inattendus.
 
 ## 5. Importer dans l'espace équipe (admins)
 

@@ -1,16 +1,11 @@
 // Gestion des phrases (spec §5.2) : import CSV depuis Google Sheets (admin), liste avec les
-// lectures validées et les signalements « je n'arrive pas à lire », désactivation, et liste
-// des mots décidés (orthographe).
+// lectures validées et les signalements « je n'arrive pas à lire », désactivation, et règles
+// d'écriture (ReglesEcriture.tsx).
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  csvToObjects,
-  ORTHOGRAPHY_ALERT_TEXT,
-  orthographyAlerts,
-  parseCsv,
-  type OrthographyAlert,
-} from '@murya/commun';
+import { csvToObjects, orthographyAlerts, parseCsv } from '@murya/commun';
 import { errorText, useTeam } from '../lib/team';
+import { ReglesEcriture } from './ReglesEcriture';
 
 interface SentenceRow {
   id: number;
@@ -220,7 +215,7 @@ export function PhrasesPage() {
         )}
       </section>
 
-      <OrthographyDecisions />
+      <ReglesEcriture />
     </>
   );
 }
@@ -322,7 +317,7 @@ function CsvImport({ onImported }: { onImported: () => void }) {
                 {alerts.slice(0, 30).map(({ row, alerts: list }) => (
                   <li key={row.id}>
                     <strong>{row.id}</strong> <span lang={langue.code}>« {row[column]} »</span> —{' '}
-                    {list.map((a: OrthographyAlert) => ORTHOGRAPHY_ALERT_TEXT[a]).join(' ')}
+                    {list.join(' ; ')}
                   </li>
                 ))}
               </ul>
@@ -351,136 +346,6 @@ function CsvImport({ onImported }: { onImported: () => void }) {
               {e.erreur === 'id_invalide' ? 'identifiant invalide' : 'texte vide'}
             </p>
           ))}
-        </div>
-      )}
-    </section>
-  );
-}
-
-interface Decision {
-  id: number;
-  word: string;
-  chosen_spelling: string;
-  rejected_variants: string[];
-  note: string | null;
-  decided_at: string;
-}
-
-/** Liste des mots décidés (spec §5.2) : tenue par le responsable qualité. */
-function OrthographyDecisions() {
-  const { client, member, has, langue } = useTeam();
-  const canEdit = has('qualite') || has('admin');
-  const [decisions, setDecisions] = useState<Decision[] | null>(null);
-  const [word, setWord] = useState('');
-  const [spelling, setSpelling] = useState('');
-  const [variants, setVariants] = useState('');
-  const [note, setNote] = useState('');
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    const { data } = await client
-      .from('orthography_decisions')
-      .select('id, word, chosen_spelling, rejected_variants, note, decided_at')
-      .eq('language_code', langue.code)
-      .order('word');
-    setDecisions((data as Decision[]) ?? []);
-  }, [client, langue.code]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  async function add(event: React.FormEvent) {
-    event.preventDefault();
-    setError(null);
-    const nfc = (s: string) => s.trim().normalize('NFC');
-    const { error: insertError } = await client.from('orthography_decisions').insert({
-      language_code: langue.code,
-      word: nfc(word),
-      chosen_spelling: nfc(spelling),
-      rejected_variants: variants.split(',').map(nfc).filter(Boolean),
-      note: note.trim() || null,
-      decided_by: member.user_id,
-    });
-    if (insertError) return setError(errorText(insertError));
-    setWord('');
-    setSpelling('');
-    setVariants('');
-    setNote('');
-    void load();
-  }
-
-  return (
-    <section className="carte">
-      <h2>Mots décidés (orthographe)</h2>
-      {canEdit && (
-        <form className="ligne-formulaire" onSubmit={(e) => void add(e)}>
-          <div>
-            <label htmlFor="mot">Mot</label>
-            <input
-              id="mot"
-              value={word}
-              onChange={(e) => setWord(e.target.value)}
-              required
-              lang={langue.code}
-            />
-          </div>
-          <div>
-            <label htmlFor="retenue">Orthographe retenue</label>
-            <input
-              id="retenue"
-              value={spelling}
-              onChange={(e) => setSpelling(e.target.value)}
-              required
-              lang={langue.code}
-            />
-          </div>
-          <div>
-            <label htmlFor="variantes">Variantes refusées (séparées par des virgules)</label>
-            <input
-              id="variantes"
-              value={variants}
-              onChange={(e) => setVariants(e.target.value)}
-              lang={langue.code}
-            />
-          </div>
-          <div>
-            <label htmlFor="note">Note</label>
-            <input id="note" value={note} onChange={(e) => setNote(e.target.value)} />
-          </div>
-          <button type="submit">Ajouter</button>
-        </form>
-      )}
-      {error && <p className="message erreur">{error}</p>}
-      {decisions && decisions.length === 0 && (
-        <p className="aide">Aucun mot décidé pour le moment.</p>
-      )}
-      {decisions && decisions.length > 0 && (
-        <div className="tableau-defilant">
-          <table className="tableau">
-            <thead>
-              <tr>
-                <th>Mot</th>
-                <th>Orthographe retenue</th>
-                <th>Variantes refusées</th>
-                <th>Note</th>
-                <th>Date</th>
-              </tr>
-            </thead>
-            <tbody>
-              {decisions.map((d) => (
-                <tr key={d.id}>
-                  <td lang={langue.code}>{d.word}</td>
-                  <td lang={langue.code}>
-                    <strong>{d.chosen_spelling}</strong>
-                  </td>
-                  <td lang={langue.code}>{d.rejected_variants.join(', ')}</td>
-                  <td>{d.note}</td>
-                  <td className="aide">{new Date(d.decided_at).toLocaleDateString('fr-FR')}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
         </div>
       )}
     </section>
