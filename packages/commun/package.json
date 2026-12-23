@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
   "description": "Code partagé entre l'app de la voix, l'espace équipe et l'API : encodage WAV, analyse audio, types.",
   "exports": {
     ".": "./src/index.ts",

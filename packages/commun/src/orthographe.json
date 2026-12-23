@@ -1,0 +1,231 @@
+{
+  "LISEZMOI": [
+    "Règles d'écriture de Murya, lues par l'espace équipe (orthography.ts) ET par l'export (worker/murya_worker/orthographe.py).",
+    "Chaque règle : « remplacements » = [ce qu'on cherche, ce qu'on écrit], appliqués dans l'ordre. Les majuscules ne comptent pas, sauf avec « casse » en troisième.",
+    "{L} = une lettre, {V} = une voyelle, $1 = la première partie entre parenthèses. N'utiliser que ce qui se lit pareil en JavaScript et en Python.",
+    "« si » : la règle ne sert que si le texte de départ contient ce motif.",
+    "« exemple » : un mot mal écrit, montré dans l'espace équipe avec sa correction.",
+    "« a_relire » : ce qui reste après les règles et qu'une personne doit regarder (souvent un mot français).",
+    "Après un changement : compléter orthographe.cas.json, puis lancer les tests des deux côtés.",
+    "Zarma : règles tirées de l'arrêté 0215 (1999), vérifiées sur 1,6 million de mots zarma (docs/architecture.md, « Orthographe »)."
+  ],
+  "classes": {
+    "L": "[a-z\\u00c0-\\u024f\\u0250-\\u02af\\u0300-\\u036f\\u1e00-\\u1eff\\ue000-\\uf8ff]",
+    "V": "[aeiou\\u1e1b\\u1e2d\\u1e75]"
+  },
+  "langues": {
+    "dje": {
+      "alphabet": "a-z\\u014b\\u0272\\u1e1b\\u1e2d\\u1e75\\u0330",
+      "gardes": ["YouTube", "iPhone"],
+      "a_relire": "[vxœæ]|[cst]h|ck|a[eiou]|e[aiou]|i[aeou]|o[aeiu]|u[aeio]|(?<!{L})ama(?!{L})",
+      "regles": [
+        {
+          "on_ecrit": "a̰ ḛ ḭ o̰ ṵ",
+          "au_lieu_de": "ã ẽ ĩ õ ũ",
+          "exemple": "hã",
+          "remplacements": [
+            ["ɛ\\u0303", "ḛ"],
+            ["ɔ\\u0303", "o̰"],
+            ["ã", "a̰"],
+            ["ẽ", "ḛ"],
+            ["ĩ", "ḭ"],
+            ["õ", "o̰"],
+            ["ũ", "ṵ"]
+          ]
+        },
+        {
+          "on_ecrit": "a e i o u",
+          "au_lieu_de": "é è ê à î ô û (pas d'accents en zarma)",
+          "exemple": "gaté",
+          "remplacements": [
+            ["ç", "s"],
+            ["[àâáäåāăǎ]", "a"],
+            ["[éèêëēĕě]", "e"],
+            ["[îïíìīĭǐ]", "i"],
+            ["[ôöóòōŏǒ]", "o"],
+            ["[ûùúüūŭǔ]", "u"],
+            ["ɛ", "e"],
+            ["ɔ", "o"],
+            ["[\\u0300-\\u0302\\u0304-\\u030c]", ""]
+          ]
+        },
+        {
+          "on_ecrit": "k",
+          "au_lieu_de": "c, quand la personne écrit « tch » pour le son « tch »",
+          "exemple": "tcha locol",
+          "si": "tch",
+          "remplacements": [["(?<!t)c(?=[aoulr])", "k"]]
+        },
+        {
+          "on_ecrit": "c",
+          "au_lieu_de": "tch",
+          "exemple": "tchino",
+          "remplacements": [
+            ["ttch", "cc"],
+            ["tch", "c"]
+          ]
+        },
+        {
+          "on_ecrit": "j",
+          "au_lieu_de": "dj",
+          "exemple": "djiri",
+          "remplacements": [
+            ["ddj", "jj"],
+            ["dj", "j"]
+          ]
+        },
+        {
+          "on_ecrit": "u (ou w à côté d'une voyelle)",
+          "au_lieu_de": "ou",
+          "exemple": "sousouba",
+          "remplacements": [
+            ["ouou", "uu"],
+            ["(?<=[aeiou\\u1e1b\\u1e2d\\u1e75\\u0330])ou", "w"],
+            ["(?<!{L})ou(?={V})", "w"],
+            ["ou(?=a)", "w"],
+            ["ou(?={V})", "uw"],
+            ["ou", "u"]
+          ]
+        },
+        {
+          "on_ecrit": "g, k, f",
+          "au_lieu_de": "gu devant e ou i, qu, ph",
+          "exemple": "guinde",
+          "remplacements": [
+            ["gu(?=[ei\\u1e1b\\u1e2d])", "g"],
+            ["qu(?={V})", "k"],
+            ["q", "k"],
+            ["ph", "f"]
+          ]
+        },
+        {
+          "on_ecrit": "ay, oy, ey, aw, iya, uwo",
+          "au_lieu_de": "ai, oi, ei, au, ia, uo (deux voyelles différentes ne se suivent jamais)",
+          "exemple": "koira",
+          "remplacements": [
+            ["(?<=[aeo\\u1e1b\\u0330])i", "y"],
+            ["(?<=a)(?<!ea)u", "w"],
+            ["i(?=[aeou])", "iy"],
+            ["u(?=a)", "w"],
+            ["u(?=[eio])", "uw"]
+          ]
+        },
+        {
+          "on_ecrit": "ŋ",
+          "au_lieu_de": "ng à la fin d'une syllabe (« zangu » garde « ng »)",
+          "exemple": "kang",
+          "remplacements": [
+            ["[η\\u019e]", "ŋ"],
+            ["[ñɲ](?!{V}|[ñɲ]| ?')", "ŋ"],
+            ["ng(?!{V})", "ŋ"],
+            ["yang(?=(?:o|ey)(?!{L}))", "yaŋ"],
+            ["(?<!{L})bong(?=(?:o|ey)(?!{L}))", "boŋ"],
+            ["(?<!{L})nw", "ŋw"]
+          ]
+        },
+        {
+          "on_ecrit": "ɲ",
+          "au_lieu_de": "ny ou gn",
+          "exemple": "gna",
+          "remplacements": [
+            ["ñ", "ɲ"],
+            ["nny", "ɲɲ"],
+            ["gn", "ɲ"],
+            ["(?<!{L})ny", "ɲ"],
+            ["ny(?!a(?:ŋ|n(?!{V})))", "ɲ"],
+            ["ɲ(?!{V}|ɲ| ?')", "ŋ"]
+          ]
+        },
+        {
+          "on_ecrit": "s",
+          "au_lieu_de": "ss",
+          "exemple": "bissa",
+          "remplacements": [["ss+", "s"]]
+        },
+        {
+          "on_ecrit": "rien",
+          "au_lieu_de": "h à la fin d'un mot",
+          "exemple": "mateh",
+          "remplacements": [["(?<={L}[aeiou\\u1e1b\\u1e2d\\u1e75\\u0330])h(?!{L})", ""]]
+        },
+        {
+          "on_ecrit": "kaŋ, yaŋ, araŋ, naŋ, boŋ, daŋ…",
+          "au_lieu_de": "kan, yan, aran, nan, bon, dan…",
+          "exemple": "aran",
+          "remplacements": [
+            ["yan(?!{L})", "yaŋ"],
+            ["(?<!{L})kan(?!{L})", "kaŋ"],
+            ["(?<!{L})aran(?!{L})", "araŋ"],
+            ["(?<!{L})nan(?!{L})", "naŋ"],
+            ["(?<!{L})salan(?!{L})", "salaŋ"],
+            ["(?<!{L})follon(?!{L})", "folloŋ"],
+            ["(?<!{L})afollon(?!{L})", "afolloŋ"],
+            ["(?<!{L})tan(?!{L})", "taŋ"],
+            ["(?<!{L})jan(?!{L})", "jaŋ"],
+            ["(?<!{L})don(?!{L})", "doŋ"],
+            ["(?<!{L})koron(?!{L})", "koroŋ"],
+            ["(?<!{L})harandan(?!{L})", "harandaŋ"],
+            ["(?<={L} )bon(?!{L})", "boŋ"],
+            ["(?<!{L})dan(?!{L})", "daŋ", "casse"]
+          ]
+        },
+        {
+          "on_ecrit": "les petits mots séparés : ir ma, ay ga, go ga, han fo",
+          "au_lieu_de": "irma, ayga, goga, hanfo",
+          "exemple": "irma",
+          "remplacements": [
+            ["(?<!{L})(ay|ir|iri|ni|a|i)(ga|goo|go|si|sinda|gonda)(?!{L})", "$1 $2"],
+            ["(?<!{L})(ay|ir|iri|ni|i)(ma|na)(?!{L})", "$1 $2"],
+            ["(?<!{L})(ay|ir|iri|ni)mana(?!{L})", "$1 mana"],
+            ["(?<!{L})ana(?!{L})", "a na"],
+            ["(?<!{L})(ay|ir|iri|ni)wo(?!{L})", "$1 wo"],
+            ["(?<!{L})ara[nŋ](g[ao]|goo|gonda|ma|mana|na|si|sinda|wo)(?!{L})", "araŋ $1"],
+            ["(?<!{L})(goo|go|si)ga(?!{L})", "$1 ga"],
+            ["(?<!{L})(han|hay|boro)fo(?!{L})", "$1 fo"],
+            ["(?<!na )(?<!{L})(ay|ir|iri|araŋ|ni|n|a|i) gaba(?!{L})", "$1 ga ba"]
+          ]
+        }
+      ]
+    },
+    "kby": {
+      "alphabet": "a-z\\u01dd\\u018e\\u024c\\u024d",
+      "regles": [
+        {
+          "on_ecrit": "ǝ",
+          "au_lieu_de": "ə (elle se ressemble, mais l'ordinateur la voit autrement)",
+          "exemple": "kə",
+          "remplacements": [["ə", "ǝ"]]
+        },
+        {
+          "on_ecrit": "ɍ",
+          "au_lieu_de": "r̵ (écrit en deux signes)",
+          "exemple": "kar̵a",
+          "remplacements": [["r\\u0335", "ɍ"]]
+        },
+        {
+          "on_ecrit": "ny",
+          "au_lieu_de": "ɲ",
+          "exemple": "ɲa",
+          "remplacements": [["ɲ", "ny"]]
+        }
+      ]
+    },
+    "ttq": {
+      "alphabet": "a-z\\u00e2\\u0103\\u01dd\\u018e\\u1e0d\\u00ea\\u01e7\\u00ee\\u01f0\\u030c\\u0263\\u1e37\\u014b\\u00f4\\u1e63\\u0161\\u1e6d\\u00fb\\u1e93",
+      "regles": [
+        {
+          "on_ecrit": "ǝ",
+          "au_lieu_de": "ə (elle se ressemble, mais l'ordinateur la voit autrement)",
+          "exemple": "əla",
+          "remplacements": [["ə", "ǝ"]]
+        },
+        {
+          "on_ecrit": "ɣ",
+          "au_lieu_de": "γ (lettre grecque)",
+          "exemple": "aγa",
+          "remplacements": [["γ", "ɣ"]]
+        }
+      ]
+    }
+  }
+}

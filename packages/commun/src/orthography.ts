@@ -1,109 +1,299 @@
-// Alertes d'orthographe, par langue, d'après les arrêtés du 19/10/1999 du ministère de
-// l'Éducation nationale du Niger :
-//   - zarma (dje) : arrêté n° 0215/MEN/SP-CNRE (voir docs/architecture.md, « Orthographe zarma ») ;
-//   - kanouri (kby) : arrêté n° 0213/MEN/SP-CNRE (27 lettres, dont ǝ, ɍ, ny, sh) ;
-//   - tamasheq (ttq) : arrêté n° 0214/MEN/SP-CNRE (41 lettres latines, dont ḍ ḷ ṣ ṭ ẓ ɣ ǝ).
-// Pour les autres langues, seulement les alertes communes (apostrophes, espaces).
-// Ce ne sont que des ALERTES : l'équipe tranche, et note sa décision dans la liste des mots
-// décidés.
+// Règles d'écriture : remet un texte selon l'orthographe officielle de la langue, d'après les
+// arrêtés du 19/10/1999 du ministère de l'Éducation nationale du Niger (zarma : n° 0215,
+// kanouri : n° 0213, tamasheq : n° 0214 ; voir docs/architecture.md, « Orthographe »).
+//
+// Les règles sont dans UN SEUL fichier, orthographe.json, lu aussi par l'export
+// (worker/murya_worker/orthographe.py, qui fait exactement les mêmes étapes). Les deux
+// programmes sont vérifiés sur la même liste d'exemples (orthographe.cas.json) : un changement
+// ici se fait aussi là-bas.
+//
+// Dans l'espace équipe, la correction est PROPOSÉE à la personne qui écoute. À l'export, elle est
+// appliquée, et le texte écrit par l'équipe reste à côté.
 
-export type OrthographyAlert =
-  | 'tilde_au_dessus' // ã ẽ ĩ õ ũ : les nasales s'écrivent avec le tilde SOUS la voyelle (a̰ ḛ…)
-  | 'ny_au_lieu_de_ɲ'
-  | 'ng_au_lieu_de_ŋ'
-  | 'ɲ_au_lieu_de_ny' // kanouri : « gn » s'écrit ny
-  | 'schwa_mal_code' // ə (U+0259) au lieu de ǝ (U+01DD), la lettre de l'arrêté
-  | 'r_barre_en_deux' // r + barre (U+0335) au lieu de ɍ, une seule lettre
-  | 'gamma_grec' // γ grec au lieu de ɣ latin
-  | 'apostrophes_melangees' // ’ et ' dans le même texte
-  | 'espaces_en_trop'
-  | 'caractere_inattendu';
+import rulesFile from './orthographe.json';
 
-const PUNCTUATION = String.raw`\s.,;:!?'\u2019\u00ab\u00bb"()\-\u2013\u20140-9`;
+interface Rule {
+  on_ecrit: string;
+  au_lieu_de: string;
+  exemple: string;
+  si?: string;
+  remplacements: string[][];
+}
 
-/** Lettres et signes attendus dans une phrase, par langue (après normalisation NFC). */
-const ALLOWED: Record<string, RegExp> = {
-  dje: new RegExp(
-    String.raw`^[a-zA-Z\u00e0-\u00ff\u014a\u014b\u0272\u019d\u1e1a-\u1e1b\u1e2c-\u1e2d\u1e74-\u1e75\u0300-\u0302\u0330${PUNCTUATION}]*$`,
-    'u',
-  ),
-  // Kanouri : a-z, ǝ Ǝ, ɍ Ɍ (ny et sh sont des lettres de l'alphabet latin de base).
-  kby: new RegExp(String.raw`^[a-zA-Z\u01dd\u018e\u024c\u024d${PUNCTUATION}]*$`, 'u'),
-  // Tamasheq : a-z, â ă ǝ ḍ ê ǧ î ǰ ɣ ḷ ŋ ô ṣ š ṭ û ẓ et leurs majuscules (J̌ = J + caron).
-  ttq: new RegExp(
-    String.raw`^[a-zA-Z\u00e2\u00c2\u0103\u0102\u01dd\u018e\u1e0d\u1e0c\u00ea\u00ca\u01e7\u01e6\u00ee\u00ce\u01f0\u030c\u0263\u0194\u1e37\u1e36\u014b\u014a\u00f4\u00d4\u1e63\u1e62\u0161\u0160\u1e6d\u1e6c\u00fb\u00db\u1e93\u1e92${PUNCTUATION}]*$`,
-    'u',
-  ),
-};
+interface LanguageRules {
+  alphabet?: string;
+  gardes?: string[];
+  a_relire?: string;
+  regles: Rule[];
+}
 
-export function orthographyAlerts(text: string, language = 'dje'): OrthographyAlert[] {
-  const alerts: OrthographyAlert[] = [];
-  const nfc = text.normalize('NFC');
-  if (language === 'dje') {
-    if (/[ãẽĩõũÃẼĨÕŨ]|[aeiouAEIOU]\u0303/u.test(nfc)) alerts.push('tilde_au_dessus');
-    if (/ny/i.test(nfc)) alerts.push('ny_au_lieu_de_ɲ');
-    if (/ng(?![aeiouɛɔ])/i.test(nfc) || /ng$/i.test(nfc)) alerts.push('ng_au_lieu_de_ŋ');
+const LANGUAGES: Record<string, LanguageRules | undefined> = rulesFile.langues;
+const CLASSES: Record<string, string> = rulesFile.classes;
+
+/** Une ligne des « mots décidés » par l'équipe (page Phrases). */
+export interface DecidedWord {
+  word?: string | null;
+  chosen_spelling: string;
+  rejected_variants?: string[] | null;
+}
+
+export interface CorrectedText {
+  texte: string;
+  /** Ce qui a été corrigé (« on_ecrit » des règles qui ont servi), dans l'ordre. */
+  regles: string[];
+  /** Ce qu'une personne doit regarder : mot français ?, chiffre, signe inattendu. */
+  a_verifier: string[];
+}
+
+const DECIDED = "mots décidés par l'équipe";
+
+/** Les règles ont besoin de « (?<! », inconnu des vieux iPhone (avant iOS 16.4). Là, on ne
+ *  propose rien, au lieu de planter ; l'export, lui, arrange tous les textes de toute façon. */
+const CAN_CORRECT = (() => {
+  try {
+    return new RegExp('(?<!a)b').test('b');
+  } catch {
+    return false;
   }
-  if (language === 'kby') {
-    if (/[ɲƝ]/u.test(nfc)) alerts.push('ɲ_au_lieu_de_ny');
-    if (/[rR]\u0335/u.test(nfc)) alerts.push('r_barre_en_deux');
+})();
+
+// Mêmes motifs, écrits pareil, dans orthographe.py.
+const SPACE = String.raw`[\t\n\r\f\v \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+`;
+const APOSTROPHE = String.raw`[\u2018\u2019\u02bc\u0060\u00b4\u2032]`;
+const INVISIBLE = String.raw`[\u00ad\u200b-\u200f\u2060\ufeff\ue000-\uf8ff]`;
+const PUNCTUATION = String.raw` .,;:!?'\u2026\u00ab\u00bb\u201c\u201d\u0022()\-\u2013\u20140-9\ue000-\uf8ff`;
+
+/** Mots mis de côté pendant que les règles de lettres s'appliquent : chacun est remplacé par un
+ *  caractère de la zone « privée » d'Unicode (jamais utilisée dans un vrai texte). */
+class Aside {
+  private readonly words: string[] = [];
+
+  put(word: string): string {
+    this.words.push(word);
+    return String.fromCharCode(0xe000 + this.words.length - 1);
   }
-  if (language === 'ttq' && /[γΓ]/u.test(nfc)) alerts.push('gamma_grec');
-  if ((language === 'kby' || language === 'ttq') && /ə/u.test(nfc)) {
-    alerts.push('schwa_mal_code');
+
+  restore(text: string): string {
+    return this.words.reduce(
+      (s, word, i) => s.replaceAll(String.fromCharCode(0xe000 + i), () => word),
+      text,
+    );
   }
-  if (nfc.includes("'") && nfc.includes('’')) alerts.push('apostrophes_melangees');
-  if (/\s{2,}/.test(nfc) || nfc !== nfc.trim()) alerts.push('espaces_en_trop');
-  const allowed = ALLOWED[language];
-  if (allowed && !allowed.test(nfc)) alerts.push('caractere_inattendu');
-  return alerts;
+}
+
+const expand = (pattern: string) =>
+  Object.entries(CLASSES).reduce((p, [name, value]) => p.replaceAll(`{${name}}`, value), pattern);
+
+const cache = new Map<string, RegExp>();
+function regex(pattern: string, caseMatters = false): RegExp {
+  const key = `${caseMatters ? 'casse' : ''}|${pattern}`;
+  let found = cache.get(key);
+  if (!found) {
+    found = new RegExp(expand(pattern), caseMatters ? 'gu' : 'giu');
+    cache.set(key, found);
+  }
+  found.lastIndex = 0;
+  return found;
+}
+
+const has = (pattern: string, text: string) => regex(pattern).test(text);
+const findAll = (pattern: string, text: string) => text.match(regex(pattern)) ?? [];
+const unique = (items: string[]) => [...new Set(items)];
+const capital = (text: string) => text.slice(0, 1).toUpperCase() + text.slice(1);
+const startsWithCapital = (text: string) => text.slice(0, 1) !== text.slice(0, 1).toLowerCase();
+
+/** Remplace en gardant la majuscule : « Tch » → « C », « tch » → « c ». */
+function replaceKeepingCase(pattern: RegExp, replacement: string, text: string): string {
+  return text.replace(pattern, (match: string, ...groups: unknown[]) => {
+    const out = replacement.replace(/\$([1-9])/g, (_, n: string) => String(groups[Number(n) - 1]));
+    return startsWithCapital(match) ? capital(out) : out;
+  });
+}
+
+/** Ce qui est vrai dans toutes les langues : espaces, apostrophes, signes invisibles. */
+export function cleanText(text: string): string {
+  return (
+    text
+      .normalize('NFC')
+      // Des « i » et « s » étrangers que chaque programme lirait à sa façon.
+      .replace(/ı/g, 'i')
+      .replace(/İ/g, 'I')
+      .replace(/ſ/g, 's')
+      .replace(regex(INVISIBLE), '')
+      .replace(regex(APOSTROPHE), "'")
+      .replace(regex(SPACE), ' ')
+      .replace(/^ +| +$/g, '')
+      .replace(regex(String.raw` +([.,;:!?\u2026])`), '$1')
+      .replace(regex(String.raw`([!?])\1+`), '$1')
+  );
+}
+
+/** Mots décidés : chaque écriture refusée → l'orthographe retenue (elle-même protégée). */
+function decidedWords(
+  decisions: DecidedWord[],
+): { pattern: RegExp; table: Map<string, string> } | null {
+  const refused = new Map<string, string>();
+  const chosen = new Map<string, string>();
+  for (const decision of decisions) {
+    const spelling = cleanText(decision.chosen_spelling);
+    if (!spelling) continue;
+    chosen.set(spelling.toLowerCase(), spelling);
+    for (const variant of [decision.word ?? '', ...(decision.rejected_variants ?? [])]) {
+      const clean = cleanText(variant);
+      if (clean) refused.set(clean.toLowerCase(), spelling);
+    }
+  }
+  const table = new Map([...refused, ...chosen]);
+  if (table.size === 0) return null;
+  // Les plus longs d'abord : « han fo » avant « han ».
+  const words = [...table.keys()]
+    .sort((a, b) => b.length - a.length || (a < b ? -1 : 1))
+    .map((word) => word.replace(/[\\^$.*+?()[\]{}|/]/g, String.raw`\$&`))
+    .join('|');
+  return {
+    pattern: new RegExp(`${expand('(?<!{L})(?:')}${words}${expand(')(?!{L})')}`, 'giu'),
+    table,
+  };
+}
+
+/** Le mot en minuscules et sans accents, pour comparer (« Réseau » = « reseau »). */
+const simple = (word: string) =>
+  word
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+/** Règles de lettres, dans l'ordre du fichier : texte corrigé, et règles qui ont servi. */
+function letterRules(text: string, rules: Rule[]): { s: string; used: string[] } {
+  let s = text;
+  const used: string[] = [];
+  for (const rule of rules) {
+    if (rule.si && !has(rule.si, text)) continue;
+    const before = s;
+    for (const [pattern = '', replacement = '', option] of rule.remplacements) {
+      s = replaceKeepingCase(regex(pattern, option === 'casse'), replacement, s);
+    }
+    if (s !== before) used.push(rule.on_ecrit);
+  }
+  return { s: s.normalize('NFC'), used };
 }
 
 /**
- * Propose une version normalisée du texte selon l'alphabet officiel, SANS jamais l'imposer :
- * l'équipe la relit et l'applique si elle veut. On ne corrige que les cas sûrs (les mêmes que
- * les alertes) ; les cas ambigus (nasales, apostrophes) restent signalés, pas remplacés.
- *   - zarma (dje) : « ng » en fin de syllabe → « ŋ » ; « ny » → « ɲ ».
- *   - kanouri (kby) : « ə » → « ǝ » ; « r̵ » (r + barre) → « ɍ ».
- *   - tamasheq (ttq) : « γ » grec → « ɣ » latin ; « ə » → « ǝ ».
- * Dans toutes les langues : espaces multiples réduits, texte rogné.
+ * Remet un texte selon les règles de sa langue et les mots décidés par l'équipe.
+ * `french` : la phrase française, si on l'a. Elle sert à reconnaître les mots français restés
+ * dans le texte (gardés, à vérifier), les sigles, et à mettre la ponctuation de fin.
  */
-export function normalizeOrthography(text: string, language = 'dje'): string {
-  let s = text.normalize('NFC');
-  if (language === 'dje') {
-    // « ng » qui n'est PAS suivi d'une voyelle (fin de syllabe) → « ŋ » (comme l'alerte).
-    s = s
-      .replace(/NG(?![aeiouAEIOUɛɔ])/g, 'Ŋ')
-      .replace(/Ng(?![aeiouAEIOUɛɔ])/g, 'Ŋ')
-      .replace(/ng(?![aeiouAEIOUɛɔ])/g, 'ŋ');
-    // « ny » → « ɲ » (digramme de l'alphabet officiel).
-    s = s.replace(/NY/g, 'Ɲ').replace(/Ny/g, 'Ɲ').replace(/ny/g, 'ɲ');
+export function correctOrthography(
+  text: string,
+  language = 'dje',
+  { decisions = [], french }: { decisions?: DecidedWord[]; french?: string | null } = {},
+): CorrectedText {
+  if (!CAN_CORRECT) return { texte: text, regles: [], a_verifier: [] };
+  const rules = LANGUAGES[language];
+  const letters = rules?.regles ?? [];
+  const odd = rules?.a_relire;
+  const sentence = cleanText(french ?? '');
+  const frenchWords = findAll('{L}+', sentence);
+  const aside = new Aside();
+  let decided = false;
+  const toCheck: string[] = [];
+  let s = cleanText(text);
+
+  // 1. Mots décidés par l'équipe : la bonne écriture, à l'abri des règles de lettres.
+  const team = decidedWords(decisions);
+  const decide = (found: string) => {
+    const word = team!.table.get(found.toLowerCase())!;
+    decided ||= found.toLowerCase() !== word.toLowerCase();
+    const shouted = found.length > 1 && found === found.toUpperCase();
+    return aside.put(startsWithCapital(found) && !shouted ? capital(word) : word);
+  };
+  if (team) s = s.replace(team.pattern, decide);
+
+  // 2. Noms gardés tels quels ; mots TOUT EN MAJUSCULES (un sigle de la phrase française reste,
+  //    le reste passe en minuscules) ; mots français de la phrase : gardés, à vérifier.
+  for (const name of rules?.gardes ?? []) {
+    s = s.replace(regex(`(?<!{L})${name}(?!{L})`), () => aside.put(name));
   }
-  if (language === 'kby') {
-    s = s.replace(/ə/g, 'ǝ');
-    s = s.replace(/([rR])\u0335/g, (_m, r: string) => (r === 'R' ? 'Ɍ' : 'ɍ'));
+  const shouting = s === s.toUpperCase();
+  const acronyms = new Set(
+    frenchWords.filter((w) => w.length > 1 && w === w.toUpperCase() && w !== w.toLowerCase()),
+  );
+  const borrowed = unique(frenchWords.filter((w) => w.length >= 4).map(simple));
+  s = s.replace(regex('{L}+'), (found) => {
+    let word = found;
+    if (word === word.toUpperCase() && word !== word.toLowerCase()) {
+      if (acronyms.has(word)) return aside.put(word);
+      if (word.length > 1 || shouting) word = word.toLowerCase();
+    }
+    if (odd && borrowed.some((w) => simple(word).startsWith(w))) {
+      if (has(odd, word) || letterRules(word, letters).used.length > 0) {
+        toCheck.push(word);
+        return aside.put(word);
+      }
+    }
+    return word;
+  });
+
+  // 3. Règles de lettres. Un mot décidé peut apparaître grâce à elles (« koubey » → « kubey »).
+  const corrected = letterRules(s, letters);
+  s = corrected.s;
+  if (team) s = s.replace(team.pattern, decide);
+  const used = decided ? [...corrected.used, DECIDED] : corrected.used;
+
+  // 4. Ce qu'une personne doit regarder (les mots mis de côté sont déjà réglés).
+  const checks: string[] = [];
+  const strange = odd ? findAll('{L}+', s).filter((w) => has(odd, w)) : [];
+  if (toCheck.length > 0 || strange.length > 0) {
+    checks.push(`mots à vérifier : ${unique([...toCheck, ...strange]).join(', ')}`);
   }
-  if (language === 'ttq') {
-    s = s.replace(/[γΓ]/g, (c) => (c === 'Γ' ? 'Ɣ' : 'ɣ'));
-    s = s.replace(/ə/g, 'ǝ');
+  const numbers = findAll('[0-9]+', s);
+  if (numbers.length > 0) {
+    checks.push(`chiffres à écrire en lettres : ${unique(numbers).join(', ')}`);
   }
-  // Espaces : un seul entre les mots, rien aux extrémités.
-  s = s.replace(/\s+/g, ' ').trim();
-  return s;
+  if (rules?.alphabet) {
+    const rest = s.replace(regex('{L}+'), (w) => (strange.includes(w) ? '' : w));
+    const signs = findAll(`[^${rules.alphabet}${PUNCTUATION}]`, rest);
+    if (signs.length > 0) checks.push(`signes inattendus : ${unique(signs).join(' ')}`);
+  }
+
+  // 5. Majuscule au début et après . ? ! (sauf « iPhone ») ; ponctuation de la phrase française.
+  s = aside
+    .restore(s)
+    .replace(
+      regex(String.raw`(^|[?!] |[^.]\. )([\u0022'(\u00ab]?)({L})({L}*)`),
+      (match: string, before: string, quote: string, first: string, end: string) =>
+        end === end.toLowerCase() ? before + quote + first.toUpperCase() + end : match,
+    );
+  const last = sentence.slice(-1);
+  if (s && ['.', '?', '!'].includes(last)) {
+    s = s.replace(regex(String.raw`[ ,;:\-]+$`), '');
+    if (!has(String.raw`[.?!\u2026][\u0022')\u00bb]*$`, s)) s += last;
+  }
+  return { texte: s, regles: used, a_verifier: checks };
 }
 
-export const ORTHOGRAPHY_ALERT_TEXT: Record<OrthographyAlert, string> = {
-  tilde_au_dessus:
-    'Tilde au-dessus (ã, ẽ…) : les nasales s’écrivent avec le tilde sous la voyelle (a̰, ḛ…).',
-  ny_au_lieu_de_ɲ: '« ny » trouvé : l’alphabet officiel écrit « ɲ ».',
-  ng_au_lieu_de_ŋ: '« ng » en fin de syllabe : l’alphabet officiel écrit « ŋ ».',
-  ɲ_au_lieu_de_ny: '« ɲ » trouvé : en kanouri, l’alphabet officiel écrit « ny ».',
-  schwa_mal_code:
-    '« ə » trouvé : copiez la lettre « ǝ » de la fiche d’orthographe (elle se ressemble, mais l’ordinateur la voit autrement).',
-  r_barre_en_deux:
-    'r barré écrit en deux signes : copiez la lettre « ɍ » de la fiche d’orthographe.',
-  gamma_grec: '« γ » grec trouvé : copiez la lettre « ɣ » de la fiche d’orthographe.',
-  apostrophes_melangees: "Deux sortes d’apostrophes (’ et ').",
-  espaces_en_trop: 'Espaces en trop.',
-  caractere_inattendu: 'Caractère inhabituel pour cette langue.',
-};
+/** Règles d'une langue, pour les montrer à l'équipe, avec un exemple corrigé. */
+export function orthographyRules(
+  language: string,
+): { on_ecrit: string; au_lieu_de: string; exemple: string; corrige: string }[] {
+  const rules = CAN_CORRECT ? (LANGUAGES[language]?.regles ?? []) : [];
+  return rules.map(({ on_ecrit, au_lieu_de, exemple }) => ({
+    on_ecrit,
+    au_lieu_de,
+    exemple,
+    corrige: letterRules(exemple, rules).s,
+  }));
+}
+
+/** Remarques sur une phrase qu'on importe : ce que les règles changeraient, et ce qu'il faut
+ *  regarder. Liste vide = rien à signaler. */
+export function orthographyAlerts(text: string, language = 'dje'): string[] {
+  const { regles, a_verifier } = correctOrthography(text, language);
+  const rules = LANGUAGES[language]?.regles ?? [];
+  const alerts = rules
+    .filter((rule) => regles.includes(rule.on_ecrit))
+    .map((rule) => `on écrit ${rule.on_ecrit}, pas ${rule.au_lieu_de}`);
+  const nfc = text.normalize('NFC');
+  if (cleanText(nfc) !== nfc) alerts.push('espaces, apostrophes ou signes à remettre en ordre');
+  return [...alerts, ...a_verifier];
+}
