@@ -2,7 +2,7 @@
 // refaire et fin, selon la réponse du serveur (ou la dernière connue, sans réseau).
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Api } from '../data/api';
+import { isConsentRequired, type Api } from '../data/api';
 import type { QueueState, UploadQueue } from '../data/queue';
 import { cache, isOffline, recordedCount, type Sentences, type Session } from '../data/session';
 import { useT } from '../i18n/i18n';
@@ -30,7 +30,7 @@ export function RecordingFlow({
   queue: UploadQueue;
   queueState: QueueState;
   session: Session;
-  /** Le statut de la voix a changé sur le serveur (série suivante ouverte). */
+  /** L'état de la voix a changé sur le serveur (série suivante ouverte, accord à relire). */
   onVoiceChanged: () => Promise<void>;
 }) {
   const t = useT();
@@ -45,15 +45,24 @@ export function RecordingFlow({
 
   // Une seule réponse compte : la dernière demandée (« Encore » pendant un rechargement).
   const lastRequest = useRef(0);
-  const show = useCallback(async (request: Promise<Sentences>) => {
-    const id = ++lastRequest.current;
-    const fresh = await request;
-    if (id !== lastRequest.current) return;
-    cache.saveSentences(fresh);
-    setData(fresh);
-    setError(null);
-    setFinishedLocally(false);
-  }, []);
+  const show = useCallback(
+    async (request: Promise<Sentences>) => {
+      const id = ++lastRequest.current;
+      try {
+        const fresh = await request;
+        if (id !== lastRequest.current) return;
+        cache.saveSentences(fresh);
+        setData(fresh);
+        setError(null);
+        setFinishedLocally(false);
+      } catch (e) {
+        // Nouvelle version de l'accord : la session rechargée affiche l'écran pour l'accepter.
+        if (isConsentRequired(e)) await onVoiceChanged();
+        throw e;
+      }
+    },
+    [onVoiceChanged],
+  );
 
   const load = useCallback(async () => {
     try {

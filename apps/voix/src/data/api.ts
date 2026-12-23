@@ -21,6 +21,11 @@ export function isLinkRefused(error: unknown): boolean {
   );
 }
 
+/** Une nouvelle version de l'accord est publiée : la voix doit l'accepter avant de continuer. */
+export function isConsentRequired(error: unknown): boolean {
+  return error instanceof ApiError && error.code === 'consentement_requis';
+}
+
 export interface Api {
   get<T>(path: string): Promise<T>;
   post<T>(path: string, body?: unknown): Promise<T>;

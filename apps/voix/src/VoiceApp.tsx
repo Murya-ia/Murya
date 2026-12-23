@@ -59,6 +59,14 @@ export function VoiceApp({ token }: { token: string }) {
     void load();
   }, [load]);
 
+  // Nouvelle version de l'accord publiée pendant que la personne enregistre : le serveur refuse
+  // ses audios (ils restent dans le téléphone). On lui montre l'accord tout de suite, sans
+  // attendre qu'elle rouvre l'app.
+  const consentOutdated = queue.pausedFor(token) === 'consentement_requis';
+  useEffect(() => {
+    if (consentOutdated) void load();
+  }, [consentOutdated, load]);
+
   // Langues d'interface proposées à cette voix (sa langue si elle est traduite, et le
   // français). Un choix fait pour une autre voix sur ce téléphone ne compte pas ; une seule
   // langue possible : pas de question.
@@ -126,7 +134,17 @@ export function VoiceApp({ token }: { token: string }) {
     const voice = session.voix;
     const reload = () => void load();
     if (!voice || !voice.consentement_a_jour) {
-      return <ConsentScreen api={api} session={session} onDone={reload} />;
+      return (
+        <ConsentScreen
+          api={api}
+          session={session}
+          onDone={() => {
+            // Les audios que le serveur refusait en attendant ce nouvel accord repartent.
+            queue.retryNow();
+            reload();
+          }}
+        />
+      );
     }
     if (voice.rappel_requis && !reminderSeen) {
       return <ReminderScreen api={api} session={session} onDone={() => setReminderSeen(true)} />;

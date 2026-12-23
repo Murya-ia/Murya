@@ -32,6 +32,8 @@ interface Server {
   /** Séries (accès ouvert) au lieu du test et du lot ; `current` : série en cours. */
   series: { current: number } | null;
   registrations: Record<string, unknown>[];
+  /** Version de l'accord en vigueur : en changer oblige la voix à l'accepter de nouveau. */
+  consentVersion: number;
   consent: Record<string, unknown> | null;
   profile: Record<string, unknown> | null;
   tutorial: boolean;
@@ -44,6 +46,7 @@ async function fakeServer(page: Page, options: { open?: boolean } = {}): Promise
   const server: Server = {
     series: options.open ? { current: 1 } : null,
     registrations: [],
+    consentVersion: 1,
     consent: null,
     profile: null,
     tutorial: false,
@@ -97,6 +100,12 @@ async function fakeServer(page: Page, options: { open?: boolean } = {}): Promise
       };
     };
 
+    // Accord changé depuis la dernière fois : le serveur refuse tout, sauf de l'accepter.
+    const consentGiven = server.consent?.consentement_id === server.consentVersion;
+    if (!consentGiven && ['/voix/phrases', '/voix/encore', '/voix/envoi/preparer'].includes(path)) {
+      return json(route, { erreur: 'consentement_requis' }, 409);
+    }
+
     switch (path) {
       case '/inscription':
         server.registrations.push(body ?? {});
@@ -110,8 +119,8 @@ async function fakeServer(page: Page, options: { open?: boolean } = {}): Promise
         return json(route, {
           langue: 'dje',
           consentement: {
-            id: 1,
-            version: 1,
+            id: server.consentVersion,
+            version: server.consentVersion,
             points: ['enregistrement', 'majeur'],
             textes: {
               fr: {
@@ -125,7 +134,7 @@ async function fakeServer(page: Page, options: { open?: boolean } = {}): Promise
           voix: server.consent && {
             numero: 'V042',
             statut: recorded.size >= 5 ? 'active' : 'inscrite',
-            consentement_a_jour: true,
+            consentement_a_jour: consentGiven,
             rappel_requis: false,
             fiche_remplie: server.profile !== null,
             tutoriel_vu: server.tutorial,
@@ -318,6 +327,47 @@ test('lien de groupe : participer sans compte, finir une série, en refaire une'
   });
   await expect(page.getByRole('button', { name: /^Encore/ })).toHaveCount(0);
   expect(server.confirmed.map((c) => c.phrase_id)).toEqual([201, 202, 203, 204]);
+});
+
+test("nouvelle version de l'accord : on la relit tout de suite, et rien n'est perdu", async ({
+  page,
+}) => {
+  const server = await fakeServer(page, { open: true });
+  // Une voix qui a déjà tout rempli, et qui est en train d'enregistrer.
+  Object.assign(server, { consent: { consentement_id: 1 }, profile: {}, tutorial: true });
+  await page.goto(`/i/${TOKEN}`);
+  await page.getByRole('button', { name: 'Français' }).click();
+  await expect(page.getByText('Phrase de série 201.')).toBeVisible();
+
+  // L'accord change pendant la série : le serveur refuse l'audio, l'écran de l'accord s'ouvre.
+  server.consentVersion = 2;
+  await recordSentence(page);
+  const changed = page.getByText('Le texte a changé depuis votre dernière visite.');
+  await expect(changed).toBeVisible();
+  await expect(page.getByLabel('Votre nom')).toHaveCount(0);
+  expect(server.confirmed).toHaveLength(0);
+
+  // Accord donné : l'audio gardé dans le téléphone part, et la série reprend où elle en était.
+  const accept = async () => {
+    for (const box of await page.getByRole('checkbox').all()) await box.check();
+    await page.getByRole('button', { name: /^J.accepte$/ }).click();
+  };
+  await accept();
+  await expect.poll(() => server.confirmed.map((c) => c.phrase_id)).toEqual([201]);
+  await expect(page.getByText('Phrase de série 202.')).toBeVisible();
+  await recordSentence(page);
+
+  // Même chose si l'accord change alors que la série est finie : « Encore » le redemande.
+  const more = page.getByRole('button', { name: 'Encore 2 phrases' });
+  await expect(more).toBeEnabled({ timeout: 15_000 });
+  server.consentVersion = 3;
+  await more.click();
+  await expect(changed).toBeVisible();
+  await accept();
+  await expect(more).toBeEnabled({ timeout: 15_000 });
+  await more.click();
+  await expect(page.getByText('Phrase de série 203.')).toBeVisible();
+  expect(server.confirmed.map((c) => c.phrase_id)).toEqual([201, 202]);
 });
 
 test('lien de groupe fermé : on le dit, et on peut participer quand même', async ({ page }) => {

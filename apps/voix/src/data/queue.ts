@@ -122,6 +122,11 @@ export class UploadQueue {
     };
   }
 
+  /** Pourquoi les envois de cette voix sont arrêtés (null : ils ne le sont pas). */
+  pausedFor(token: string): string | null {
+    return this.paused.get(token) ?? null;
+  }
+
   /** Audios de cette voix qui doivent encore partir (sans ceux refusés définitivement). */
   sendingFor(token: string): number {
     return [...this.items.values()].filter((i) => i.token === token && !i.blocked).length;
