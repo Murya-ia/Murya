@@ -159,8 +159,8 @@ export function ExportsPage() {
         />
       )}
       <NewExport
-        // Des voix « examen » sont possibles, mais aucune n'est cochée.
-        noExam={!!overview && overview.cible > 0 && checked.size === 0}
+        // Murya propose des voix « examen », mais aucune n'est cochée.
+        noExam={!!overview?.proposition.length && checked.size === 0}
         busy={!!busy}
         beforeStart={saveExam}
         onStarted={load}
@@ -189,6 +189,7 @@ function ExamPartition({
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const pending = add + remove > 0;
+  const choices = overview.examen.length + overview.proposition.length;
 
   function toggle(id: string) {
     const next = new Set(checked);
@@ -242,11 +243,13 @@ function ExamPartition({
         par sexe, âge et région ; cochez ou décochez avant d’enregistrer. Une voix déjà exportée
         garde sa partie.
       </p>
-      {overview.examen.length + overview.proposition.length === 0 ? (
+      {choices === 0 ? (
         <p className="gris">
           {overview.voix_eligibles === 0
             ? 'Aucune voix exportable pour le moment (test réussi requis).'
-            : 'Rien à choisir pour le moment : avec moins de 10 voix, tous les audios servent à entraîner l’IA.'}
+            : overview.cible === 0
+              ? 'Rien à choisir pour le moment : avec moins de 10 voix, tous les audios servent à entraîner l’IA.'
+              : 'Rien à choisir pour le moment : toutes ces voix ont déjà servi à l’entraînement. Murya proposera les prochaines.'}
         </p>
       ) : (
         <ul className="liste-voix-examen">
@@ -255,7 +258,7 @@ function ExamPartition({
         </ul>
       )}
       {message && <p className={`message ${message.ok ? 'succes' : 'erreur'}`}>{message.text}</p>}
-      {overview.examen.length + overview.proposition.length > 0 && (
+      {choices > 0 && (
         <div className="boutons">
           <button onClick={() => void saveNow()} disabled={!pending || saving}>
             {saving ? 'Enregistrement…' : 'Enregistrer la sélection'}
