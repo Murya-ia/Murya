@@ -74,6 +74,21 @@ describe("partition d'examen", () => {
     expect(again.proposition).toEqual(first.proposition);
   });
 
+  it('ne propose aucune voix avant 10 voix : toutes servent à apprendre', async () => {
+    const kanouri = await createMember(db, 'kanouri', ['recruteur'], ['kby']);
+    const add = async () => {
+      const { id } = await createSpeaker(db, kanouri, 'kby');
+      await db.query(`update public.speakers set status = 'active' where id = $1`, [id]);
+    };
+    for (let i = 0; i < 9; i++) await add();
+    const nine = await as<Overview>(admin, `select public.exam_overview('kby') as r`);
+    expect([nine.voix_eligibles, nine.cible, nine.proposition]).toEqual([9, 0, []]);
+    await add();
+    const ten = await as<Overview>(admin, `select public.exam_overview('kby') as r`);
+    expect(ten.cible).toBe(1);
+    expect(ten.proposition).toHaveLength(1);
+  });
+
   it('est réservée aux admins', async () => {
     await expect(as(recruiter, `select public.exam_overview('dje') as r`)).rejects.toThrow(
       'acces_refuse',
@@ -163,11 +178,15 @@ describe('export', () => {
     await expect(
       as(admin, `select public.set_exam_speakers('dje', '{}', $1) as r`, [[examen[0]!.id]]),
     ).rejects.toThrow('partition_figee');
-    // Une nouvelle voix n'est pas figée : elle peut être proposée.
-    const newcomer = await activeVoice('femme', 'Zinder');
+    // Les nouvelles voix ne sont pas figées. À 30 voix, il en faut une troisième pour noter :
+    // elle est prise parmi elles.
+    const newcomers: string[] = [];
+    for (let i = 0; i < 8; i++) newcomers.push((await activeVoice('femme', 'Zinder')).number);
     const overview = await as<Overview>(admin, `select public.exam_overview('dje') as r`);
+    expect([overview.voix_eligibles, overview.cible]).toEqual([30, 3]);
     expect(overview.examen.every((e) => e.figee)).toBe(true);
-    expect(overview.proposition.map((p) => p.numero)).toEqual([newcomer.number]);
+    expect(overview.proposition).toHaveLength(1);
+    expect(newcomers).toContain(overview.proposition[0]!.numero);
   });
 
   it('sert le dossier d’un export prêt aux seuls admins, et note chaque téléchargement', async () => {
