@@ -16,7 +16,7 @@
   "langues": {
     "dje": {
       "alphabet": "a-z\\u014b\\u0272\\u1e1b\\u1e2d\\u1e75\\u0330",
-      "gardes": ["YouTube", "iPhone"],
+      "gardes": ["YouTube", "iPhone", "Airtel", "Niamey", "Dosso", "Tahoua"],
       "a_relire": "[vxœæ]|[cst]h|ck|a[eiou]|e[aiou]|i[aeou]|o[aeiu]|u[aeio]|(?<!{L})ama(?!{L})",
       "regles": [
         {

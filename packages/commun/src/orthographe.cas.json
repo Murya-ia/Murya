@@ -264,6 +264,12 @@
     "attendu": "YouTube ra, iPhone wo. iPhone wo"
   },
   {
+    "cas": "Les villes et les régions gardent leur nom",
+    "langue": "dje",
+    "texte": "ay go niamey, Dosso nda Tahoua ra",
+    "attendu": "Ay go Niamey, Dosso nda Tahoua ra"
+  },
+  {
     "cas": "Mots décidés par l'équipe",
     "langue": "dje",
     "texte": "moussa ga koy lekkol ra, Locol no",
