@@ -163,6 +163,29 @@ describe('UploadQueue', () => {
     expect(queue.state).toEqual({ pending: 0, blocked: 0, paused: null });
   });
 
+  it("nouvelle version de l'accord : garde les audios, et les envoie une fois l'accord donné", async () => {
+    const store = memoryStore();
+    const net = fakeTransport();
+    net.failures.push({ step: 'prepare', error: new ApiError(409, 'consentement_requis') });
+    const queue = new UploadQueue(store, net.transport);
+    await queue.add(audio('a', 1));
+    await flush();
+    expect(queue.pausedFor('jeton')).toBe('consentement_requis');
+    expect(queue.pausedFor('autre-jeton')).toBeNull();
+
+    // Enregistré avant de relire l'accord : gardé lui aussi, sans déranger le serveur.
+    await queue.add(audio('b', 2));
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(store.data.size).toBe(2);
+    expect(net.log).toEqual(['prepare a']);
+
+    queue.retryNow();
+    await flush();
+    expect(queue.pausedFor('jeton')).toBeNull();
+    expect(net.received).toEqual(new Set(['a', 'b']));
+    expect(store.data.size).toBe(0);
+  });
+
   it('se souvient des phrases enregistrées, en attente comme déjà envoyées', async () => {
     const net = fakeTransport();
     net.failures.push({ step: 'prepare', error: offline() });

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Logo } from '@murya/commun/logo';
-import type { Api } from '../data/api';
+import { isConsentRequired, type Api } from '../data/api';
 import { consentAudio, consentText } from '../data/consent';
 import { isOffline, type Session } from '../data/session';
 import { useLanguage, useT } from '../i18n/i18n';
@@ -30,8 +30,9 @@ export function ReminderScreen({
       onDone();
     } catch (e) {
       // Sans réseau, la voix peut continuer : son consentement complet est déjà enregistré,
-      // et le rappel sera de nouveau proposé au prochain retour.
-      if (isOffline(e)) onDone();
+      // et le rappel sera de nouveau proposé au prochain retour. Si l'accord vient de changer,
+      // elle continue aussi : l'écran suivant lui demande la nouvelle version.
+      if (isOffline(e) || isConsentRequired(e)) onDone();
       else {
         setError(e);
         setBusy(false);
