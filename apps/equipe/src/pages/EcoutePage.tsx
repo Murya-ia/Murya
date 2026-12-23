@@ -1,13 +1,16 @@
 // Écoute et vérification (spec §5.4) : un audio à la fois, réservé quelques minutes.
 // Raccourcis : Espace = lecture, 1 = Validé, 2 = À corriger, 3 = Rejeté, D = Doute,
-// flèche droite = Passer. Le responsable qualité a aussi la file des « Doutes » et celle de
-// la « Double écoute » (spec §5.5), à l'aveugle.
+// flèche droite = Passer. Le responsable qualité a aussi la file des « Doutes », celle de la
+// « Double écoute » (spec §5.5), à l'aveugle, et les « Textes validés », à corriger après coup.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { normalizeOrthography } from '@murya/commun';
+import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
+import type { DecidedWord } from '@murya/commun';
 import { AudioPlayer, type PlayerControl } from '../components/AudioPlayer';
+import { TexteForm } from '../components/TexteForm';
+import { useDecidedWords } from '../lib/motsDecides';
 import { errorText, useTeam } from '../lib/team';
 import { ownRecruits, type ReviewCounts } from './AccueilPage';
+import { TextesValides } from './TextesValides';
 import { VoixPrincipale } from './VoixPrincipale';
 
 interface Item {
@@ -61,12 +64,14 @@ const SERVER_ALERTS: Record<string, string> = {
   doublon: 'Doublon d’un autre audio',
 };
 
-type Mode = 'premiere' | 'doute' | 'double';
+type Queue = 'premiere' | 'doute' | 'double';
+type Mode = Queue | 'valides';
 
 const MODES: [Mode, string][] = [
   ['premiere', 'À vérifier'],
   ['doute', 'Doutes'],
   ['double', 'Double écoute'],
+  ['valides', 'Textes validés'],
 ];
 type Decision = 'valide' | 'corrige' | 'rejete' | 'doute';
 
@@ -81,7 +86,7 @@ const REASONS: Record<string, string> = {
 };
 
 export function EcoutePage() {
-  const { client, has, langue } = useTeam();
+  const { has } = useTeam();
   const canArbitrate = has('qualite') || has('admin');
   // `/ecoute?file=doutes` ou `?file=double` ouvre directement cette file (liens de l'accueil).
   const [mode, setMode] = useState<Mode>(() => {
@@ -89,6 +94,50 @@ export function EcoutePage() {
     if (!canArbitrate) return 'premiere';
     return file === 'doutes' ? 'doute' : file === 'double' ? 'double' : 'premiere';
   });
+  // Audios passés pendant cette séance : la file ne les repropose pas.
+  const skipped = useRef<Record<Queue, string[]>>({ premiere: [], doute: [], double: [] });
+  const decisions = useDecidedWords();
+
+  return (
+    <>
+      <h1>Écoute</h1>
+      {canArbitrate && (
+        <div className="segments quatre" role="tablist" aria-label="Files d’écoute">
+          {MODES.map(([value, label]) => (
+            <button
+              key={value}
+              role="tab"
+              aria-selected={mode === value}
+              className={mode === value ? 'actif' : ''}
+              onClick={() => setMode(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {mode === 'valides' ? (
+        <TextesValides decisions={decisions} />
+      ) : (
+        <FileEcoute mode={mode} skipped={skipped} decisions={decisions} />
+      )}
+      {/* Le responsable qualité suit la voix principale ici quand il n'a pas la page Voix. */}
+      {has('qualite') && !has('recruteur') && !has('admin') && <VoixPrincipale />}
+    </>
+  );
+}
+
+/** Une file d'écoute : l'audio réservé, les décisions, puis le suivant. */
+function FileEcoute({
+  mode,
+  skipped,
+  decisions,
+}: {
+  mode: Queue;
+  skipped: MutableRefObject<Record<Queue, string[]>>;
+  decisions: DecidedWord[];
+}) {
+  const { client, langue } = useTeam();
   const [counts, setCounts] = useState<ReviewCounts | null>(null);
   const [item, setItem] = useState<Item | null | undefined>(undefined);
   const [pending, setPending] = useState<Decision | null>(null);
@@ -99,8 +148,6 @@ export function EcoutePage() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(0);
   const [outcome, setOutcome] = useState<string | null>(null);
-  // Audios passés pendant cette séance : la file ne les repropose pas.
-  const skipped = useRef<Record<Mode, string[]>>({ premiere: [], doute: [], double: [] });
   const player = useRef<PlayerControl | null>(null);
   const textArea = useRef<HTMLTextAreaElement | null>(null);
 
@@ -133,21 +180,22 @@ export function EcoutePage() {
         claimed?.phrase.mode === 'traduction_orale' ? '' : (claimed?.phrase.texte ?? ''),
       );
     }
-  }, [client, langue.code, mode]);
+  }, [client, langue.code, mode, skipped]);
 
   useEffect(() => {
+    setOutcome(null);
     void claim();
   }, [claim]);
 
   const submit = useCallback(
-    async (decision: Decision) => {
+    async (decision: Decision, text: string | null = null) => {
       if (!item || busy) return;
       setBusy(true);
       setError(null);
       const args = {
         p_recording_id: item.id,
         p_decision: decision,
-        p_corrected_text: decision === 'corrige' ? corrected : null,
+        p_corrected_text: decision === 'corrige' ? text : null,
         p_reject_reason: decision === 'rejete' ? reason || null : null,
         p_comment: comment || null,
       };
@@ -167,7 +215,7 @@ export function EcoutePage() {
       );
       void claim();
     },
-    [item, busy, client, corrected, reason, comment, claim],
+    [item, busy, client, reason, comment, claim],
   );
 
   const skip = useCallback(async () => {
@@ -176,7 +224,7 @@ export function EcoutePage() {
     setOutcome(null);
     await client.rpc('review_release', { p_recording_id: item.id });
     void claim();
-  }, [item, client, claim, mode]);
+  }, [item, client, claim, mode, skipped]);
 
   // « Validé » part tout de suite ; les autres décisions demandent un complément.
   const choose = useCallback(
@@ -209,25 +257,6 @@ export function EcoutePage() {
 
   return (
     <>
-      <h1>Écoute</h1>
-      {canArbitrate && (
-        <div className="segments" role="tablist" aria-label="Files d’écoute">
-          {MODES.map(([value, label]) => (
-            <button
-              key={value}
-              role="tab"
-              aria-selected={mode === value}
-              className={mode === value ? 'actif' : ''}
-              onClick={() => {
-                setOutcome(null);
-                setMode(value);
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
       {mode === 'double' && (
         <p className="aide">
           Double écoute à l’aveugle : la décision de la première écoute n’est pas montrée. En cas de
@@ -353,31 +382,27 @@ export function EcoutePage() {
           </div>
 
           {pending === 'corrige' && (
-            <div className="complement">
-              <label htmlFor="corrige">
-                {item.phrase.mode === 'traduction_orale'
+            <TexteForm
+              label={
+                item.phrase.mode === 'traduction_orale'
                   ? `Transcription : écrivez en ${langue.name_fr.toLowerCase()} exactement ce qui est dit`
-                  : 'Texte exactement comme il est dit dans l’audio'}
-              </label>
-              <textarea
-                id="corrige"
-                ref={textArea}
-                value={corrected}
-                onChange={(e) => setCorrected(e.target.value)}
-                rows={2}
-                lang={langue.code}
-              />
-              <OrthographySuggestion
-                text={corrected}
-                language={langue.code}
-                onApply={setCorrected}
-              />
-              <button onClick={() => void submit('corrige')} disabled={busy || !corrected.trim()}>
-                {item.phrase.mode === 'traduction_orale'
+                  : 'Texte exactement comme il est dit dans l’audio'
+              }
+              value={corrected}
+              onChange={setCorrected}
+              french={
+                item.phrase.mode === 'traduction_orale' ? item.phrase.texte : item.phrase.traduction
+              }
+              decisions={decisions}
+              saveLabel={
+                item.phrase.mode === 'traduction_orale'
                   ? 'Enregistrer la transcription'
-                  : 'Enregistrer la correction'}
-              </button>
-            </div>
+                  : 'Enregistrer la correction'
+              }
+              busy={busy}
+              onSave={(text) => void submit('corrige', text)}
+              inputRef={textArea}
+            />
           )}
           {pending === 'rejete' && (
             <div className="complement">
@@ -406,8 +431,6 @@ export function EcoutePage() {
           )}
         </section>
       )}
-      {/* Le responsable qualité suit la voix principale ici quand il n'a pas la page Voix. */}
-      {has('qualite') && !has('recruteur') && !has('admin') && <VoixPrincipale />}
     </>
   );
 }
@@ -415,36 +438,6 @@ export function EcoutePage() {
 /** « Doute » : seulement en première écoute (pas sur un doute, ni en double écoute). */
 function canDoubt(item: Item): boolean {
   return item.statut !== 'doute' && !item.double_ecoute;
-}
-
-/**
- * Propose l'orthographe officielle du texte transcrit, sans l'imposer : si une correction est
- * possible, on l'affiche et l'équipe l'applique d'un clic. On ne montre rien pour une simple
- * différence d'espaces (bruit pendant la saisie).
- */
-function OrthographySuggestion({
-  text,
-  language,
-  onApply,
-}: {
-  text: string;
-  language: string;
-  onApply: (value: string) => void;
-}) {
-  const suggestion = normalizeOrthography(text, language);
-  const sameContent = suggestion === text.replace(/\s+/g, ' ').trim();
-  if (!text.trim() || sameContent) return null;
-  return (
-    <div className="message alerte suggestion-ortho">
-      <p>Orthographe officielle suggérée :</p>
-      <p lang={language}>
-        <strong>{suggestion}</strong>
-      </p>
-      <button type="button" className="petit" onClick={() => onApply(suggestion)}>
-        Appliquer la correction
-      </button>
-    </div>
-  );
 }
 
 function CommentField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
