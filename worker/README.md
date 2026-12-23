@@ -8,6 +8,14 @@ pour l'instant les **vérifications audio côté serveur** (spec §6.2).
 - `murya_worker/main.py` : la boucle (plusieurs workers peuvent tourner en même temps).
 - `murya_worker/services.py` : accès à Supabase et à R2.
 
+Et les **exports** du jeu de données, prêts pour l'entraînement (spec §5.9) :
+
+- `murya_worker/export.py` : prépare un export (audios, tableaux, fiche, archive, Hugging Face).
+- `murya_worker/arranger.py` : volume des enregistrements, textes remis en ordre, textes douteux.
+- `murya_worker/orthographe.py` : règles d'écriture, lues dans
+  `packages/commun/src/orthographe.json` (les mêmes que dans l'espace équipe).
+- `murya_worker/tableau.py` : le fichier Excel, pour relire.
+
 ## Lancer les tests
 
 ```bash

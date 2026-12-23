@@ -7,7 +7,13 @@ import type { Env } from './env';
 import { hmacHex, safeEqual } from './util';
 
 /** Fichiers d'un export, et nom proposé au téléchargement. */
-export const EXPORT_FILES = ['README.md', 'metadata.csv', 'metadata.jsonl', 'archive.zip'] as const;
+export const EXPORT_FILES = [
+  'README.md',
+  'metadata.csv',
+  'metadata.jsonl',
+  'phrases.xlsx',
+  'archive.zip',
+] as const;
 export type ExportFile = (typeof EXPORT_FILES)[number];
 
 /** Durée de validité d'un lien de téléchargement. */
@@ -17,6 +23,7 @@ const CONTENT_TYPES: Record<ExportFile, string> = {
   'README.md': 'text/markdown; charset=utf-8',
   'metadata.csv': 'text/csv; charset=utf-8',
   'metadata.jsonl': 'application/x-ndjson; charset=utf-8',
+  'phrases.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   'archive.zip': 'application/zip',
 };
 

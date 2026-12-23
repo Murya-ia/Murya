@@ -1,11 +1,14 @@
-"""Exports (spec §5.9) : construit une version du jeu de données demandée par un admin.
+"""Exports (spec §5.9) : construit une version du jeu de données demandée par un admin, prête
+pour entraîner l'IA.
 
 Pour chaque tâche « exporter » :
   1. la base donne la liste des audios validés (texte corrigé s'il y a lieu), avec la partie
      de chaque voix (`train`, ou `test` pour les voix examen) ;
-  2. les audios sont copiés depuis R2, tels quels (WAV 16 kHz), rangés par partie ;
-  3. on écrit `metadata.csv`, `metadata.jsonl` et la fiche de version `README.md` ;
-  4. on range dans le bucket des exports : la fiche, les métadonnées et une archive .zip ;
+  2. les audios sont copiés depuis R2 et rangés par partie, volume monté ; les textes suivent
+     les règles d'écriture (voir arranger.py) ;
+  3. on écrit `metadata.csv`, `metadata.jsonl`, le tableau Excel de l'équipe (`phrases.xlsx`) et
+     la fiche de version `README.md` ;
+  4. on range dans le bucket des exports ces fichiers et une archive .zip du tout ;
   5. si Hugging Face est configuré, on pousse le dossier sur un dépôt PRIVÉ, avec une
      étiquette par version (v001, v002…) ;
   6. la base note la version comme prête et fige la partie de chaque voix exportée.
@@ -30,13 +33,31 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable, Protocol
 
+from .arranger import arrange_text, louder
 from .stores import Store
+from .tableau import write_table
 
-COLUMNS = [
-    "file_name", "texte", "id_phrase", "voix", "sexe", "tranche_age", "region",
-    "langue_maternelle", "duree_s", "partition", "mode",
-]
+#: Colonnes des métadonnées, et ce qu'elles contiennent (expliqué dans la fiche de version).
+COLUMNS = {
+    "file_name": "le fichier audio",
+    "texte": "ce qui est dit, écrit selon les règles : c'est le texte à apprendre",
+    "francais": "la phrase française",
+    "id_phrase": "numéro de la phrase",
+    "voix": "numéro de la voix",
+    "sexe": "sexe de la personne",
+    "tranche_age": "sa tranche d'âge",
+    "region": "sa région",
+    "langue_maternelle": "sa langue maternelle",
+    "duree_s": "durée en secondes",
+    "partition": "`train` (apprendre) ou `test` (noter)",
+    "mode": "`traduction_orale` (le français dit dans la langue), `lecture`, ou `repetition` "
+            "(phrase écoutée puis répétée)",
+    "essai": "`oui` pour les phrases d'essai, les mêmes pour toutes les voix",
+    "a_verifier": "ce qu'une personne doit regarder (vide : rien)",
+    "texte_equipe": "le texte tel que l'équipe l'a écrit",
+}
 PARTITIONS = ("train", "test")
+FILES = ("README.md", "metadata.csv", "metadata.jsonl", "phrases.xlsx")
 DOWNLOAD_THREADS = 16
 
 
@@ -70,54 +91,64 @@ def duration(hours_: float) -> str:
     return f"{h} h {m:02d} min" if h else f"{m} min"
 
 
-def download_audios(audios: list[dict[str, Any]], store: Store, root: Path) -> list[dict[str, Any]]:
-    """Copie chaque audio dans root/<partie>/ et renvoie les lignes de métadonnées."""
+def download_audios(job: dict[str, Any], store: Store, root: Path) -> list[dict[str, Any]]:
+    """Copie chaque audio, arrangé, dans root/<partie>/ et renvoie les lignes de métadonnées."""
+    audios, decisions = job["audios"], job.get("mots_decides") or []
 
     def one(audio: dict[str, Any]) -> dict[str, Any]:
         data = store.get(audio["cle"])
         name = file_name(audio)
-        (root / audio["partition"] / name).write_bytes(data)
+        (root / audio["partition"] / name).write_bytes(louder(data))
+        seconds = wav_seconds(data)
+        french = audio.get("francais") or ""
+        text, checks = arrange_text(audio["texte"], job["langue"], decisions, french, seconds)
         return {
             "file_name": f"{audio['partition']}/{name}",
-            "texte": audio["texte"],
+            "texte": text,
+            "francais": french,
             "id_phrase": audio["phrase"],
             "voix": audio["voix"],
             "sexe": audio.get("sexe") or "",
             "tranche_age": audio.get("age") or "",
             "region": audio.get("region") or "",
             "langue_maternelle": audio.get("langue_maternelle") or "",
-            "duree_s": round(wav_seconds(data), 3),
+            "duree_s": round(seconds, 3),
             "partition": audio["partition"],
-            # « repetition » : la personne a écouté un modèle avant de dire la phrase.
             "mode": audio.get("mode") or "lecture",
+            "essai": "oui" if audio.get("essai") else "non",
+            "a_verifier": " ; ".join(checks),
+            "texte_equipe": audio["texte"],
         }
 
-    for partition in PARTITIONS:
+    # Pas de dossier vide : une partie sans audio ferait échouer la lecture par Hugging Face.
+    for partition in {audio["partition"] for audio in audios}:
         (root / partition).mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(DOWNLOAD_THREADS) as pool:
         return list(pool.map(one, audios))
 
 
 def write_metadata(rows: list[dict[str, Any]], root: Path) -> None:
-    """metadata.csv / .jsonl à la racine (chemins complets), et un metadata.csv par partie
-    (chemins relatifs) : c'est ce que lit Hugging Face (format « audiofolder »)."""
+    """metadata.csv / .jsonl à la racine (chemins complets), et un metadata.jsonl par partie
+    (chemins relatifs) : c'est ce que lit Hugging Face (format « audiofolder »). En JSON, un texte
+    reste un texte : en CSV, la phrase « 0001 » y deviendrait le nombre 1."""
 
-    def write_csv(path: Path, items: list[dict[str, Any]]) -> None:
-        with path.open("w", encoding="utf-8", newline="") as file:
-            writer = csv.DictWriter(file, fieldnames=COLUMNS)
-            writer.writeheader()
-            writer.writerows(items)
+    def write_jsonl(path: Path, items: list[dict[str, Any]]) -> None:
+        with path.open("w", encoding="utf-8", newline="\n") as file:
+            for item in items:
+                file.write(json.dumps(item, ensure_ascii=False) + "\n")
 
-    write_csv(root / "metadata.csv", rows)
-    with (root / "metadata.jsonl").open("w", encoding="utf-8") as file:
-        for row in rows:
-            file.write(json.dumps(row, ensure_ascii=False) + "\n")
+    with (root / "metadata.csv").open("w", encoding="utf-8", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=list(COLUMNS))
+        writer.writeheader()
+        writer.writerows(rows)
+    write_jsonl(root / "metadata.jsonl", rows)
     for partition in PARTITIONS:
         items = [
             {**row, "file_name": row["file_name"].split("/", 1)[1]}
             for row in rows if row["partition"] == partition
         ]
-        write_csv(root / partition / "metadata.csv", items)
+        if items:
+            write_jsonl(root / partition / "metadata.jsonl", items)
 
 
 def compute_stats(rows: list[dict[str, Any]]) -> dict[str, Any]:
@@ -139,6 +170,11 @@ def compute_stats(rows: list[dict[str, Any]]) -> dict[str, Any]:
         },
         "voix_liste": sorted(voices),
         "voix_examen": sorted({r["voix"] for r in rows if r["partition"] == "test"}),
+        "essais": sum(r["essai"] == "oui" for r in rows),
+        "textes": {
+            "arranges": sum(r["texte"] != r["texte_equipe"] for r in rows),
+            "a_verifier": sum(bool(r["a_verifier"]) for r in rows),
+        },
     }
 
 
@@ -157,44 +193,79 @@ def differences(stats: dict[str, Any], previous: dict[str, Any] | None) -> dict[
 
 
 def readme(job: dict[str, Any], stats: dict[str, Any], diff: dict[str, Any] | None) -> str:
-    """Fiche de version (spec §5.9). L'en-tête YAML indique à Hugging Face les deux parties."""
-    language, kind, version = job["langue"], job["type"], job["version"]
+    """Fiche de version (spec §5.9). L'en-tête YAML indique à Hugging Face les parties."""
+    language, kind, version = language_name(job), job["type"], job["version"]
     names = {"varie": "voix variées", "principale": "voix principale"}
+    title = f"{language}, {names.get(kind, kind)}, version {version:03d}"
+    parts = [name for name in PARTITIONS if stats[name]["audios"]]
+    roles = {"train": "`train` (apprendre)", "test": "`test` (noter l'IA)"}
 
-    def table(title: str, counts: dict[str, int]) -> list[str]:
-        lines = [f"| {title} | Voix |", "| --- | ---: |"]
+    def table(heading: str, counts: dict[str, int]) -> list[str]:
+        lines = [f"| {heading} | Voix |", "| --- | ---: |"]
         lines += [f"| {key} | {value} |" for key, value in counts.items()]
         return lines + [""]
 
+    def figures(label: str, part: dict[str, Any]) -> str:
+        return f"| {label} | {part['audios']} | {duration(part['heures'])} | {part['voix']} |"
+
     lines = [
         "---",
-        f"pretty_name: Murya {language} ({names.get(kind, kind)}) v{version:03d}",
+        f"pretty_name: Murya {title}",
         "configs:",
         "  - config_name: default",
         "    data_files:",
-        "      - split: train",
-        "        path: train/**",
-        "      - split: test",
-        "        path: test/**",
+        *(line for name in parts for line in (f"      - split: {name}", f"        path: {name}/**")),
         "---",
         "",
-        f"# Murya — {language}, {names.get(kind, kind)}, version {version:03d}",
+        f"# Murya — {title}",
         "",
-        f"Export du {job['date'][:10]}. Audios WAV 16 kHz mono, validés à l'écoute par l'équipe "
-        "Murya ; le texte est celui réellement lu (corrigé s'il y a lieu).",
+        f"Export du {job['date'][:10]}, prêt pour entraîner l'IA. Audios WAV"
+        f"{' 16 kHz' if kind == 'varie' else ''} mono, écoutés et validés par l'équipe Murya.",
         "",
         "## En chiffres",
         "",
         "| | Audios | Durée | Voix |",
         "| --- | ---: | ---: | ---: |",
-        f"| Total | {stats['audios']} | {duration(stats['heures'])} | {stats['voix']} |",
-        f"| `train` (entraînement) | {stats['train']['audios']} | {duration(stats['train']['heures'])} "
-        f"| {stats['train']['voix']} |",
-        f"| `test` (examen) | {stats['test']['audios']} | {duration(stats['test']['heures'])} "
-        f"| {stats['test']['voix']} |",
+        figures("Total", stats),
+        *(figures(roles[name], stats[name]) for name in parts),
         "",
-        "Partie `test` : tous les audios des voix « examen », qui n'apparaissent jamais dans "
-        "`train`. Une voix garde sa partie d'une version à l'autre.",
+    ]
+    if "test" in parts:
+        lines += [
+            "Partie `test` : tous les audios des voix « examen », qui n'apparaissent jamais dans "
+            "`train`. Une voix garde sa partie d'une version à l'autre. Une même phrase française "
+            "peut être dite par une voix de `train` et par une voix de `test`.",
+        ]
+    else:
+        lines += [
+            "Pas de partie `test` dans cette version : aucune voix « examen » n'est choisie (Murya "
+            "en propose à partir de 10 voix). D'ici là, tous les audios servent à apprendre.",
+        ]
+    texts = stats["textes"]
+    lines += [
+        "",
+        "## Ce que l'export a arrangé",
+        "",
+        "Les enregistrements et les textes gardés par Murya, eux, ne changent pas.",
+        "",
+        f"- **Écriture** : {texts['arranges']} texte(s) sur {stats['audios']} remis selon les "
+        "règles de la langue et les mots décidés par l'équipe. Le texte tel que l'équipe l'a "
+        "écrit reste dans `texte_equipe`.",
+        "- **Volume** : monté quand la voix était enregistrée trop bas.",
+        f"- **À vérifier** : {texts['a_verifier']} texte(s) signalé(s) dans `a_verifier` (mot "
+        "français, chiffre, texte trop court ou trop long pour l'audio…). Ils sont gardés : à "
+        "corriger, ou à écarter avant d'entraîner.",
+        f"- **Phrases d'essai** : {stats['essais']} audio(s), marqués `essai` = `oui`. Toutes les "
+        "voix disent les mêmes : n'en garder que quelques-uns de chaque pour entraîner.",
+        "",
+        "## Pour entraîner",
+        "",
+        "En Python, avec la bibliothèque `datasets` :",
+        "",
+        "```python",
+        f'load_dataset("<dépôt Hugging Face>", revision="v{version:03d}")  # ou bien, avec l\'archive :',
+        'load_dataset("audiofolder", data_dir="<dossier de l\'archive>")',
+        "```",
         "",
         "## Répartition des voix",
         "",
@@ -226,14 +297,24 @@ def readme(job: dict[str, Any], stats: dict[str, Any], diff: dict[str, Any] | No
         "",
         "## Fichiers",
         "",
-        "- `metadata.csv`, `metadata.jsonl` : une ligne par audio (" + ", ".join(COLUMNS) + ").",
-        "- `train/`, `test/` : les audios, avec un `metadata.csv` par partie.",
+        "- `phrases.xlsx` : le tableau à lire (toutes les phrases, celles à vérifier, les mots "
+        "corrigés).",
+        f"- {' et '.join(f'`{name}/`' for name in parts)} : les audios.",
+        "- `metadata.csv`, `metadata.jsonl` : pour les programmes, une ligne par audio :",
+        "",
+        "| Colonne | Contenu |",
+        "| --- | --- |",
+        *(f"| `{name}` | {meaning} |" for name, meaning in COLUMNS.items()),
         "",
         "Aucune identité (nom, contact) ne figure dans cet export : une voix n'est connue que "
         "par son numéro.",
         "",
     ]
     return "\n".join(lines)
+
+
+def language_name(job: dict[str, Any]) -> str:
+    return job.get("nom_langue") or job["langue"]
 
 
 def make_zip(root: Path, target: Path) -> None:
@@ -256,8 +337,9 @@ def build_export(
         raise RuntimeError("aucun audio validé à exporter")
     name = f"murya-{job['langue']}-{job['type']}-v{job['version']:03d}"
     root = workdir / name
-    rows = download_audios(job["audios"], audio, root)
+    rows = download_audios(job, audio, root)
     write_metadata(rows, root)
+    write_table(rows, root / "phrases.xlsx", language_name(job))
     stats = compute_stats(rows)
     stats["differences"] = differences(stats, job.get("precedent"))
     (root / "README.md").write_text(readme(job, stats, stats["differences"]), encoding="utf-8")
@@ -265,8 +347,9 @@ def build_export(
     archive = workdir / f"{name}.zip"
     make_zip(root, archive)
     stats["archive_octets"] = archive.stat().st_size
+    stats["fichiers"] = [*FILES, "archive.zip"]
     location = f"{job['langue']}/{job['type']}/v{job['version']:03d}"
-    for file in ("README.md", "metadata.csv", "metadata.jsonl"):
+    for file in FILES:
         exports.put_file(f"{location}/{file}", root / file)
     exports.put_file(f"{location}/archive.zip", archive)
 

@@ -62,7 +62,8 @@ export async function createMember(
   });
 }
 
-export type ExportFile = 'archive.zip' | 'README.md' | 'metadata.csv' | 'metadata.jsonl';
+export type ExportFile =
+  'archive.zip' | 'phrases.xlsx' | 'README.md' | 'metadata.csv' | 'metadata.jsonl';
 
 /** Lien de téléchargement signé (15 minutes) d'un fichier d'export (admins). */
 export async function exportLink(session: Session, exportId: number, file: ExportFile) {
