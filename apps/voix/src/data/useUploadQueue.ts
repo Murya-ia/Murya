@@ -56,7 +56,12 @@ const transport: UploadTransport = {
 };
 
 export function useUploadQueue(onVoiceStatus: (status: string) => void) {
-  const [state, setState] = useState<QueueState>({ pending: 0, blocked: 0, paused: null });
+  const [state, setState] = useState<QueueState>({
+    pending: 0,
+    blocked: 0,
+    paused: null,
+    unsaved: 0,
+  });
   // La file est créée une seule fois ; on appelle toujours la dernière version du rappel.
   const statusCallback = useRef(onVoiceStatus);
   statusCallback.current = onVoiceStatus;

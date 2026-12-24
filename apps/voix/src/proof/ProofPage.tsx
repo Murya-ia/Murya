@@ -11,10 +11,11 @@ import {
   type AudioMetrics,
   type ClientProblem,
 } from '@murya/commun';
+import { copyText } from '@murya/commun/copy';
 import { Logo } from '@murya/commun/logo';
 import { MicrophoneError, Recorder, type MicrophoneProblem } from '../audio/recorder';
 import { resample } from '../audio/resample';
-import { LevelMeter } from '../ui/LevelMeter';
+import { LevelMeter, type ShowLevel } from '../ui/LevelMeter';
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8787';
 const MAX_SECONDS = 20;
@@ -51,29 +52,30 @@ const MIC_TEXT: Record<MicrophoneProblem, string> = {
   absent: 'Aucun micro trouvé sur cet appareil.',
   non_supporte:
     "Ce navigateur ne permet pas d'enregistrer. Essayez Chrome (Android) ou Safari (iPhone).",
+  muet: 'Le micro ne donne aucun son. Fermez les autres applications (appel, WhatsApp) et réessayez.',
   autre:
     "Impossible d'ouvrir le micro. Fermez les autres applications qui l'utilisent et réessayez.",
 };
 
-export default function ProofPage() {
+export function ProofPage() {
   const [code, setCode] = useState(
     () => new URLSearchParams(location.search).get('code') ?? readStored(CODE_STORAGE_KEY) ?? '',
   );
   const [mode, setMode] = useState<Mode>('varie');
   const [phase, setPhase] = useState<Phase>('pret');
-  const [level, setLevel] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const [take, setTake] = useState<Take | null>(null);
   const [upload, setUpload] = useState<UploadResult | null>(null);
   const [micProblem, setMicProblem] = useState<MicrophoneProblem | null>(null);
   const [copied, setCopied] = useState(false);
 
+  const meter = useRef<ShowLevel>(null);
   const recorder = useRef<Recorder | null>(null);
   const recording = useRef(false);
   const startedAt = useRef(0);
 
   // Libère le micro en quittant la page.
-  useEffect(() => () => void recorder.current?.close(), []);
+  useEffect(() => () => recorder.current?.close(), []);
 
   // Chronomètre affiché pendant l'enregistrement.
   useEffect(() => {
@@ -100,7 +102,7 @@ export default function ProofPage() {
     try {
       if (!recorder.current) {
         setPhase('ouverture');
-        recorder.current = await Recorder.open(setLevel);
+        recorder.current = await Recorder.open((rms) => meter.current?.(rms));
       }
       startedAt.current = performance.now();
       setElapsed(0);
@@ -166,13 +168,10 @@ export default function ProofPage() {
   const report = buildReport(recorder.current, mode, take, upload);
 
   async function copyReport() {
-    try {
-      await navigator.clipboard.writeText(JSON.stringify(report, null, 2));
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Presse-papiers indisponible : le rapport reste lisible plus bas, à copier à la main.
-    }
+    // Copie refusée : le rapport reste lisible plus bas, à copier à la main.
+    if (!(await copyText(JSON.stringify(report, null, 2)))) return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   }
 
   const busy = phase === 'ouverture' || phase === 'traitement' || phase === 'envoi';
@@ -205,7 +204,7 @@ export default function ProofPage() {
         </label>
       </fieldset>
 
-      <LevelMeter rms={level} active={phase === 'enregistrement'} />
+      <LevelMeter ref={meter} active={phase === 'enregistrement'} />
 
       <div className="centre">
         {phase === 'enregistrement' ? (

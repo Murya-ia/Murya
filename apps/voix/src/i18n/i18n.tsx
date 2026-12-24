@@ -31,7 +31,9 @@ export function translate(
   vars: Record<string, string | number> = {},
 ): string {
   const text = DICTIONARIES[language][key] ?? fr[key];
-  return text.replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name] ?? ''));
+  return text
+    .replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name] ?? ''))
+    .replace(/« | (?=[»?!:;])/g, (space) => space.replace(' ', '\u00a0')); // jamais « seul en fin de ligne
 }
 
 const LanguageContext = createContext<UiLanguage>('dje');

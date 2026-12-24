@@ -39,6 +39,10 @@ select {
   max-width: 560px;
   margin: 0 auto;
   padding: 16px 16px 48px;
+  /* Encoche et coins arrondis, téléphone couché. */
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -46,6 +50,7 @@ select {
 
 .accueil {
   min-height: 100vh;
+  min-height: 100svh;
   justify-content: center;
   align-items: center;
   text-align: center;
@@ -237,6 +242,7 @@ pre {
 
 .centre-vertical {
   min-height: 100vh;
+  min-height: 100svh;
   justify-content: center;
   align-items: center;
   text-align: center;
@@ -311,6 +317,7 @@ h1 {
   padding: 0;
   margin: 0;
   display: grid;
+  grid-gap: 8px;
   gap: 8px;
 }
 
@@ -418,6 +425,7 @@ button.lien {
   padding: 0;
   margin: 0;
   display: grid;
+  grid-gap: 10px;
   gap: 10px;
 }
 
@@ -468,6 +476,7 @@ button.lien {
 /* Écran d'enregistrement */
 .ecran-enregistrement {
   min-height: 100vh;
+  min-height: 100svh;
 }
 
 .progression {
@@ -519,6 +528,7 @@ button.lien {
 
 /* La phrase en très gros (spec §3.6), dans une carte blanche. */
 .phrase {
+  font-size: 1.75rem;
   font-size: clamp(1.75rem, 7vw, 2.5rem);
   font-weight: 700;
   line-height: 1.3;
@@ -529,6 +539,7 @@ button.lien {
   background: var(--blanc);
   border: 1px solid var(--trait);
   border-radius: 28px;
+  word-break: break-word;
   overflow-wrap: anywhere;
 }
 
@@ -559,14 +570,22 @@ button.lien {
   gap: 12px;
 }
 
+/* Deux boutons par ligne, ou un seul quand le texte ne tient pas : petit écran, texte agrandi.
+   Marges plutôt que « gap », inconnu des vieux navigateurs. */
 .boutons-resultat {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  margin: -5px;
+}
+
+.boutons-resultat button {
+  flex: 1 1 calc(50% - 10px);
+  margin: 5px;
+  padding: 0 12px;
 }
 
 .boutons-resultat button:last-child:nth-child(3) {
-  grid-column: 1 / -1;
+  flex-basis: 100%;
   min-height: 72px;
   font-size: 1.2rem;
 }
@@ -592,4 +611,70 @@ button.lien {
   min-height: 64px;
   font-size: 1.15rem;
   background: var(--degrade);
+}
+
+/* Ouvrir le lien dans un autre navigateur. */
+.ailleurs {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  text-align: center;
+}
+
+.ailleurs p {
+  margin: 0;
+}
+
+.ailleurs a.bouton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.message > p {
+  margin: 0;
+}
+
+.message > p + p {
+  margin-top: 8px;
+}
+
+/* Très petits écrans, ou texte agrandi dans les réglages du téléphone. */
+@media (max-width: 339px) {
+  button,
+  a.bouton {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+/* Vieux navigateurs, qui collent les éléments au lieu de les espacer (classe posée par
+   vieux-navigateurs.ts) : les mêmes espaces, avec des marges. */
+.sans-gap .page > * + *,
+.sans-gap .formulaire > * + * {
+  margin-top: 16px;
+}
+
+.sans-gap .carte > * + *,
+.sans-gap .resultat > * + *,
+.sans-gap .ailleurs > * + * {
+  margin-top: 12px;
+}
+
+.sans-gap .progression > * + *,
+.sans-gap .modele > * + * {
+  margin-top: 8px;
+}
+
+.sans-gap .progression-texte > * + * {
+  margin-left: 12px;
+}
+
+.sans-gap .avec-icone > svg,
+.sans-gap .bandeau p > svg,
+.sans-gap .choix-boutons input,
+.sans-gap .case > input,
+.sans-gap .conseils li > svg {
+  margin-right: 10px;
 }

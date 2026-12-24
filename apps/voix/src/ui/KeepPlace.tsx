@@ -3,6 +3,7 @@
 // on dit clairement qu'il est à elle seule.
 
 import { useState } from 'react';
+import { copyText } from '@murya/commun/copy';
 import { useT } from '../i18n/i18n';
 import { Icon } from './icons';
 
@@ -13,13 +14,9 @@ export function KeepPlace({ token }: { token: string }) {
   const message = t('place.message', { lien: link });
 
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-    } catch {
-      // Copie refusée par le navigateur : on montre le lien, à copier à la main.
-      window.prompt(t('place.copier'), link);
-    }
+    if (await copyText(link)) setCopied(true);
+    // Copie refusée par le navigateur : on montre le lien, à copier à la main.
+    else window.prompt(t('place.copier'), link);
   }
 
   return (

@@ -1,8 +1,10 @@
 <!doctype html>
-<html lang="fr">
+<!-- translate="no" : sinon Chrome peut traduire tout seul les phrases à lire, et casser la page. -->
+<html lang="fr" translate="no">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="google" content="notranslate" />
     <meta name="referrer" content="no-referrer" />
     <meta name="theme-color" content="#0f3d2e" />
     <meta name="description" content="Prêtez votre voix aux langues locales africaines." />
@@ -10,9 +12,49 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <title>Murya</title>
+    <!-- Avant l'appli : on voit tout de suite que ça charge. Si rien ne vient (navigateur trop
+         ancien, réseau coupé), un conseil apparaît, sans aucun code. -->
+    <style>
+      .demarrage {
+        padding: 30vh 24px 0;
+        text-align: center;
+        font:
+          18px/1.4 system-ui,
+          Roboto,
+          sans-serif;
+        color: #0f3d2e;
+      }
+      .demarrage strong {
+        font-size: 32px;
+      }
+      .demarrage .secours {
+        color: #5f5f5a;
+        opacity: 0;
+        animation: secours 0.3s 12s forwards;
+      }
+      @keyframes secours {
+        to {
+          opacity: 1;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <div class="demarrage">
+        <strong>murya</strong>
+        <p>Chargement…</p>
+        <p class="secours">
+          Rien ne s'affiche ? Vérifiez votre réseau, ou ouvrez ce lien avec Chrome (Android) ou
+          Safari (iPhone).
+        </p>
+      </div>
+    </div>
+    <noscript>
+      <p style="padding: 0 24px; text-align: center">
+        Pour enregistrer votre voix, ouvrez ce lien avec Chrome (Android) ou Safari (iPhone).
+      </p>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

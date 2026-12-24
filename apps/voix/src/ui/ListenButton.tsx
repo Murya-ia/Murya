@@ -22,7 +22,7 @@ export function ListenButton({ src }: { src: string | undefined }) {
       audio.current.pause();
       setPlaying(false);
     } else {
-      void audio.current.play();
+      audio.current.play().catch(() => setPlaying(false));
       setPlaying(true);
     }
   }
