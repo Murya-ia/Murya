@@ -113,14 +113,17 @@ describe('validation du test (spec §3.5)', () => {
 });
 
 describe('écoute', () => {
-  it("donne la clé d'un audio seulement à qui a le droit de l'écouter", async () => {
+  it("donne la clé d'un audio à toute l'équipe, à personne d'autre", async () => {
     const normal = await createRecording(db, speakerOfAwa, sentences[0]!);
     const test = await createRecording(db, speakerOfAwa, testSentence);
+    const outsider = await createMember(db, 'dehors', null);
     const key = (user: string, id: string) =>
       as<string | null>(user, `select public.team_audio_key($1) as r`, [id]);
-    expect(await key(bachir, normal)).toMatch(/^test\//);
-    expect(await key(awa, normal)).toBeNull(); // sa propre recrue
-    expect(await key(awa, test)).toMatch(/^test\//); // sauf le test, qu'il doit valider
+    for (const id of [normal, test]) {
+      expect(await key(bachir, id)).toMatch(/^test\//); // invitée par un autre
+      expect(await key(awa, id)).toMatch(/^test\//); // sa propre recrue
+      expect(await key(outsider, id)).toBeNull();
+    }
     await db.query(`delete from public.recordings where id in ($1, $2)`, [normal, test]);
   });
 });

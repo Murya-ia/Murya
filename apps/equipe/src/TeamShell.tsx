@@ -239,7 +239,8 @@ interface PageLink {
 
 const PAGES: PageLink[] = [
   { path: '/', label: 'Accueil', roles: null, icon: IconeAccueil, phone: 'barre' },
-  { path: '/voix', label: 'Voix', roles: ['recruteur', 'admin'], icon: IconeVoix, phone: 'barre' },
+  // Pour tous : chaque membre écoute les voix de toute l'équipe.
+  { path: '/voix', label: 'Voix', roles: null, icon: IconeVoix, phone: 'barre' },
   {
     path: '/ecoute',
     label: 'Écoute',

@@ -1,5 +1,7 @@
 // Suivi des voix, page par page (des milliers de personnes peuvent participer) :
 //   - chaque voix : contactée → d'accord → test fait → test validé → terminée ;
+//   - toute l'équipe voit toutes les voix de ses langues et les écoute (EcouterVoix.tsx) ; le nom
+//     d'une personne reste visible seulement par celui qui l'a invitée et par les admins ;
 //   - écouter le test et le valider, ou demander de le refaire avec un message ;
 //   - enregistrer un consentement oral, révoquer un lien ;
 //   - demander le retrait d'une voix (recruteur), la retirer (admin) — voir RetraitVoix.tsx.
@@ -10,6 +12,8 @@ import { Squelette } from '../components/Squelette';
 import { sendOralConsent } from '../lib/api';
 import { useMemoire } from '../lib/memoire';
 import { errorText, useTeam } from '../lib/team';
+import { IconeLecture } from '../components/Icones';
+import { EcouterVoix } from './EcouterVoix';
 import {
   CancelRequestButton,
   IdentityButton,
@@ -30,9 +34,11 @@ interface Speaker {
 /** Une participation : lien personnel, inscription par un lien de groupe, ou inscription libre. */
 interface VoiceRow {
   id: string;
-  label: string;
+  /** Nom de la personne ou du groupe. Vide si un autre membre l'a invitée (sauf pour un admin). */
+  label: string | null;
   created_at: string;
-  expires_at: string;
+  /** Fin du lien : vide aussi pour les voix des autres. */
+  expires_at: string | null;
   revoked_at: string | null;
   /** Vide : inscription libre. */
   recruiter_id: string | null;
@@ -40,9 +46,11 @@ interface VoiceRow {
   /** Vide : lien personnel envoyé, accord pas encore donné. */
   speaker: Speaker | null;
   progress: { total: number; enregistrees: number; sautees: number } | null;
+  /** Enregistrements reçus, à écouter. */
+  audios: number;
 }
 
-type Filter = 'toutes' | 'a_ecouter' | 'actives' | 'personnels';
+type Filter = 'toutes' | 'miennes' | 'a_ecouter' | 'actives' | 'personnels';
 type Counts = Record<Filter, number>;
 
 interface VoicesPage {
@@ -62,10 +70,13 @@ const STAGES: Record<string, { label: string; className: string }> = {
 
 const FILTERS: [Filter, string][] = [
   ['toutes', 'Toutes'],
+  ['miennes', 'Mes voix'],
   ['a_ecouter', 'Test à écouter'],
   ['actives', 'Actives'],
   ['personnels', 'Liens personnels'],
 ];
+/** Les autres filtres ne servent qu'à ceux qui invitent des voix. */
+const FILTERS_FOR_ALL: Filter[] = ['toutes', 'actives'];
 
 const PAGE = 25;
 
@@ -87,6 +98,7 @@ export function SuiviVoix({
   onWithdraw: (target: WithdrawTarget) => void;
 }) {
   const { client, member, has, langue } = useTeam();
+  const invites = has('recruteur') || has('admin');
   const [filter, setFilter] = useState<Filter>('toutes');
   const [offset, setOffset] = useState(0);
   // La dernière page connue s'affiche tout de suite ; la base la met à jour ensuite.
@@ -94,11 +106,11 @@ export function SuiviVoix({
   const [page, setPage] = useMemoire<VoicesPage>(`${memory}:${filter}:${offset}`);
   const [counts, setCounts] = useMemoire<Counts>(`${memory}:compteurs`);
   const [open, setOpen] = useState<{ kind: 'test' | 'oral'; invite: VoiceRow } | null>(null);
+  const [listening, setListening] = useState<{ id: string; number: string; origin: string }>();
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    // La RLS ne renvoie que les voix du recruteur (toutes pour un admin), ici celles de la
-    // langue de travail.
+    // Toutes les voix de la langue de travail ; la RLS cache le nom de celles des autres.
     const { data, error: rpcError } = await client.rpc('voices_page', {
       p_language: langue.code,
       p_filter: filter,
@@ -151,6 +163,10 @@ export function SuiviVoix({
     if (changed) void load();
   }
 
+  /** Celui qui a invité la voix, ou le lien public. */
+  const inviterOf = (invite: VoiceRow) =>
+    invite.recruiter_id ? (names.get(invite.recruiter_id) ?? '—') : 'Lien public';
+
   const requestOf = new Map(requests.map((r) => [r.speaker_id, r]));
   const total = page?.total ?? counts?.[filter] ?? 0;
 
@@ -161,17 +177,24 @@ export function SuiviVoix({
         <TestReview
           key={open.invite.id}
           speaker={open.invite.speaker!}
-          label={open.invite.label}
+          label={open.invite.label ?? open.invite.speaker!.number}
           onClose={closePanel}
         />
       )}
       {open?.kind === 'oral' && (
         <OralConsentForm key={open.invite.id} invite={open.invite} onClose={closePanel} />
       )}
-      {has('admin') && <SpeakerSearch onWithdraw={onWithdraw} />}
+      {listening && (
+        <EcouterVoix
+          speaker={listening}
+          origin={listening.origin}
+          onClose={() => setListening(undefined)}
+        />
+      )}
+      {has('admin') && <SpeakerSearch onWithdraw={onWithdraw} onListen={setListening} />}
       {counts && counts.toutes > 0 && (
         <div className="filtres" role="group" aria-label="Filtrer les voix">
-          {FILTERS.map(([f, label]) => (
+          {FILTERS.filter(([f]) => invites || FILTERS_FOR_ALL.includes(f)).map(([f, label]) => (
             <button
               key={f}
               aria-pressed={filter === f}
@@ -203,12 +226,11 @@ export function SuiviVoix({
             <table className="tableau empile">
               <thead>
                 <tr>
-                  <th>Personne ou groupe</th>
                   <th>Voix</th>
                   <th>Étape</th>
                   <th>Avancement</th>
-                  {has('admin') && <th>Recruteur</th>}
-                  <th>Lien</th>
+                  <th>Invitée par</th>
+                  {invites && <th>Lien</th>}
                   <th />
                 </tr>
               </thead>
@@ -216,30 +238,37 @@ export function SuiviVoix({
                 {page.lignes.map((invite) => {
                   const { speaker, progress } = invite;
                   const stage = STAGES[speaker?.status ?? 'invitee']!;
-                  const linkState = invite.revoked_at
-                    ? 'révoqué'
-                    : new Date(invite.expires_at) < new Date()
-                      ? 'expiré'
-                      : `jusqu’au ${new Date(invite.expires_at).toLocaleDateString('fr-FR')}`;
-                  const mine = invite.recruiter_id === member.user_id || has('admin');
+                  const linkState = !invite.expires_at
+                    ? '—'
+                    : invite.revoked_at
+                      ? 'révoqué'
+                      : new Date(invite.expires_at) < new Date()
+                        ? 'expiré'
+                        : `jusqu’au ${new Date(invite.expires_at).toLocaleDateString('fr-FR')}`;
+                  const mine =
+                    has('admin') || (has('recruteur') && invite.recruiter_id === member.user_id);
+                  const judging = mine && speaker?.status === 'test_en_attente';
                   const request = speaker ? requestOf.get(speaker.id) : undefined;
                   return (
                     <tr key={invite.id}>
                       <td className="titre-ligne-tableau">
-                        {invite.label}
-                        {invite.group_link_id && (
-                          <span className="pastille-discrete" title="Venue par un lien de groupe">
-                            groupe
-                          </span>
-                        )}
-                      </td>
-                      <td data-label="Voix">
-                        {speaker?.number ?? '—'}
-                        {speaker?.assisted_reading && (
-                          <span className="pastille-discrete" title="Mode « écouter puis répéter »">
-                            répète
-                          </span>
-                        )}
+                        <span className="nom-voix">
+                          <strong>{speaker?.number ?? invite.label}</strong>
+                          {invite.group_link_id && (
+                            <span className="pastille-discrete" title="Venue par un lien de groupe">
+                              groupe
+                            </span>
+                          )}
+                          {speaker?.assisted_reading && (
+                            <span
+                              className="pastille-discrete"
+                              title="L’appli lui fait entendre chaque phrase avant qu’elle la dise."
+                            >
+                              répète
+                            </span>
+                          )}
+                        </span>
+                        {speaker && invite.label && <small>{invite.label}</small>}
                       </td>
                       <td data-label="Étape">
                         <span className={`etape ${stage.className}`}>{stage.label}</span>
@@ -249,18 +278,35 @@ export function SuiviVoix({
                           ? `${progress.enregistrees + progress.sautees} / ${progress.total}`
                           : '—'}
                       </td>
-                      {has('admin') && (
-                        <td data-label="Recruteur">
-                          {(invite.recruiter_id && names.get(invite.recruiter_id)) || '—'}
+                      <td data-label="Invitée par">{inviterOf(invite)}</td>
+                      {invites && (
+                        <td data-label="Lien" className="aide">
+                          {linkState}
                         </td>
                       )}
-                      <td data-label="Lien" className="aide">
-                        {linkState}
-                      </td>
                       <td className="actions">
-                        {mine && speaker?.status === 'test_en_attente' && (
+                        {judging && (
                           <button className="petit" onClick={() => openPanel('test', invite)}>
                             Écouter le test
+                          </button>
+                        )}
+                        {speaker && invite.audios > 0 && !judging && (
+                          <button
+                            className="petit ecouter"
+                            aria-label={`Écouter la voix ${speaker.number}`}
+                            onClick={() =>
+                              setListening({
+                                id: speaker.id,
+                                number: speaker.number,
+                                origin:
+                                  invite.label ??
+                                  (invite.recruiter_id
+                                    ? `Invitée par ${inviterOf(invite)}`
+                                    : inviterOf(invite)),
+                              })
+                            }
+                          >
+                            <IconeLecture /> Écouter
                           </button>
                         )}
                         {mine && !speaker && !invite.revoked_at && (
@@ -283,9 +329,7 @@ export function SuiviVoix({
                                 void toggleAssisted(speaker.id, !speaker.assisted_reading)
                               }
                             >
-                              {speaker.assisted_reading
-                                ? 'Arrêter « écouter puis répéter »'
-                                : 'Écouter puis répéter'}
+                              {speaker.assisted_reading ? 'Ne plus faire répéter' : 'Faire répéter'}
                             </button>
                           )}
                         {mine && !invite.revoked_at && (
@@ -299,12 +343,9 @@ export function SuiviVoix({
                             )}
                           </>
                         )}
-                        {speaker &&
-                          !request &&
-                          !has('admin') &&
-                          invite.recruiter_id === member.user_id && (
-                            <RequestWithdrawalButton speakerId={speaker.id} onDone={onChanged} />
-                          )}
+                        {speaker && !request && !has('admin') && mine && (
+                          <RequestWithdrawalButton speakerId={speaker.id} onDone={onChanged} />
+                        )}
                         {speaker && has('admin') && (
                           <>
                             <IdentityButton speakerId={speaker.id} />
@@ -314,7 +355,7 @@ export function SuiviVoix({
                                 onWithdraw({
                                   id: speaker.id,
                                   number: speaker.number,
-                                  label: invite.label,
+                                  label: invite.label ?? speaker.number,
                                 })
                               }
                             >

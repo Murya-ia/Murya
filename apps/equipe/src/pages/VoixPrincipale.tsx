@@ -1,5 +1,4 @@
-// Voix principale (spec §5.7), sur la page Voix (admins), et en bas de la page Écoute pour le
-// responsable qualité qui n'a pas la page Voix :
+// Voix principale (spec §5.7), dans la page Voix (admins et responsable qualité) :
 //   - désigner la voix principale (admins) ;
 //   - suivre ses séances : une séance s'ouvre seule quand la précédente est entièrement
 //     vérifiée (les audios de la voix principale s'écoutent dans la page Écoute, comme les autres) ;

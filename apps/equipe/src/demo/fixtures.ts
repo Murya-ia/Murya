@@ -123,7 +123,34 @@ const OPEN = Array.from({ length: 62 }, (_, i) => {
   };
 });
 
-const VOICES = [...PERSONAL, ...OPEN];
+const VOICES = [...PERSONAL, ...OPEN].map((v) => ({
+  ...v,
+  audios: v.progress?.enregistrees ?? (v.speaker ? 5 : 0),
+}));
+
+/** Les enregistrements d'une voix, page par page, comme la fonction de la base. */
+function voiceRecordings(args: Record<string, unknown>) {
+  const total = VOICES.find((v) => v.speaker?.id === args.p_speaker_id)?.audios ?? 8;
+  const offset = Number(args.p_offset ?? 0);
+  const statuts = ['a_verifier', 'valide', 'corrige', 'rejete', 'doute'];
+  const lignes = Array.from({ length: total }, (_, i) => {
+    const sentence = SENTENCES[5 + (i % 30)]!;
+    const oral = i % 2 === 1;
+    return {
+      id: `${String(args.p_speaker_id)}-${i}`,
+      phrase: sentence.code,
+      test: false,
+      prise: i % 7 === 3 ? 2 : 1,
+      oral,
+      texte: oral ? 'Le marché de Niamey ouvre tôt le matin.' : sentence.text,
+      traduction: oral ? null : sentence.translation_fr,
+      transcription: oral && i % 4 === 1 ? 'Ay ga koy habu.' : null,
+      duree_ms: 2400 + (i % 5) * 600,
+      statut: statuts[i % statuts.length],
+    };
+  });
+  return { total, lignes: lignes.slice(offset, offset + Number(args.p_limit ?? 50)) };
+}
 
 const part = (audios: number, heures: number, voix: number) => ({ audios, heures, voix });
 
@@ -465,6 +492,7 @@ const JOURNAL = [
 function voicesPage(args: Record<string, unknown>) {
   const filters: Record<string, (v: (typeof VOICES)[number]) => boolean> = {
     toutes: () => true,
+    miennes: (v) => v.recruiter_id === DEMO_USER,
     a_ecouter: (v) => v.speaker?.status === 'test_en_attente',
     actives: (v) => v.speaker?.status === 'active',
     personnels: (v) => v.recruiter_id !== null && v.group_link_id === null,
@@ -512,6 +540,8 @@ export function rpcResult(name: string, args: Record<string, unknown>): unknown 
       };
     case 'voices_page':
       return voicesPage(args);
+    case 'voice_recordings':
+      return voiceRecordings(args);
     case 'import_sentences':
       return { importees: 0, mises_a_jour: 0, ignorees: 0 };
     case 'find_speakers':

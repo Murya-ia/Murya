@@ -9,6 +9,7 @@ export function Feuille({
   label,
   onClose,
   centre = false,
+  large = false,
   children,
 }: {
   /** Nom de la fenêtre pour les lecteurs d'écran. */
@@ -16,6 +17,8 @@ export function Feuille({
   onClose: () => void;
   /** Toujours au centre, même sur téléphone (petite confirmation). */
   centre?: boolean;
+  /** Plus large sur ordinateur, pour une liste. */
+  large?: boolean;
   children: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -41,7 +44,7 @@ export function Feuille({
     <div className={`feuille-fond${centre ? ' centre' : ''}`} onClick={onClose}>
       <div
         ref={box}
-        className="feuille"
+        className={`feuille${large ? ' large' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label={label}

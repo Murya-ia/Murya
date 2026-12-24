@@ -42,6 +42,19 @@ export const IconeEcoute = () => (
   </Icone>
 );
 
+export const IconeLecture = () => (
+  <Icone plein>
+    <path d="M8 5.3v13.4a1 1 0 0 0 1.53.85l10.6-6.7a1 1 0 0 0 0-1.7L9.53 4.45A1 1 0 0 0 8 5.3z" />
+  </Icone>
+);
+
+export const IconePause = () => (
+  <Icone plein>
+    <rect x="6" y="5" width="4.4" height="14" rx="1.4" />
+    <rect x="13.6" y="5" width="4.4" height="14" rx="1.4" />
+  </Icone>
+);
+
 export const IconePhrases = () => (
   <Icone>
     <path d="M4 6h16M4 12h16M4 18h10" />

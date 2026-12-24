@@ -2668,3 +2668,157 @@ progress {
     animation: none;
   }
 }
+
+/* ------------------------------------------------------------------ Écouter une voix */
+
+.lecteur .lecture {
+  display: grid;
+  place-items: center;
+}
+
+.nom-voix {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.titre-ligne-tableau small {
+  display: block;
+  color: var(--gris);
+  font-size: 0.85rem;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+:is(.mise-en-page, .feuille) button.ecouter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 16px 0 12px;
+}
+
+.etape.refus {
+  background: var(--rouge-pale);
+  color: var(--erreur);
+}
+
+@media (min-width: 761px) {
+  .feuille.large {
+    width: min(100%, 640px);
+  }
+}
+
+/* Le titre reste en haut de la fenêtre pendant qu'on parcourt les phrases. */
+.ecoute-voix-tete {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  background: var(--blanc);
+}
+
+.ecoute-voix-tete > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ecoute-voix-tout {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.ecoute-voix-tout button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.liste-audios {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.liste-audios > li:not(.suite) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--trait);
+  border-radius: 18px;
+}
+
+.liste-audios > li.actif {
+  border-color: var(--vert);
+  background: var(--ivoire);
+}
+
+.liste-audios > li.suite {
+  text-align: center;
+}
+
+.liste-audios button.ligne-audio {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--noir);
+  text-align: left;
+  font-weight: 500;
+}
+
+.rond-lecture {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--vert);
+  color: var(--blanc);
+}
+
+.rond-lecture.attente {
+  animation: respire 1.2s ease-in-out infinite alternate;
+}
+
+.liste-audios .onde {
+  flex: none;
+  width: 100%;
+  height: 48px;
+  background: var(--blanc);
+}
+
+.infos-audio {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (hover: hover) {
+  .liste-audios button.ligne-audio:not(:disabled):hover {
+    background: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rond-lecture.attente {
+    animation: none;
+  }
+}
