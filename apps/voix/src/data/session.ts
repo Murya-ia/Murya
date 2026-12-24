@@ -27,12 +27,11 @@ export interface Session {
   };
   voix: {
     numero: string;
-    statut: 'inscrite' | 'test_en_attente' | 'test_a_refaire' | 'active' | 'terminee';
+    statut: 'inscrite' | 'active' | 'terminee';
     consentement_a_jour: boolean;
     rappel_requis: boolean;
     fiche_remplie: boolean;
     tutoriel_vu: boolean;
-    message_test: string | null;
     principale: boolean;
     /** Mode « écouter puis répéter » : la personne ne lit pas, elle répète un modèle. */
     repetition?: boolean;
@@ -52,7 +51,7 @@ export interface Sentence {
 
 export interface Sentences {
   /** `verification` : voix principale, séance finie, en attente de la vérification de l'équipe. */
-  etape: 'test' | 'attente' | 'lot' | 'verification' | 'sans_modele' | 'fin';
+  etape: 'lot' | 'verification' | 'sans_modele' | 'fin';
   phrases: Sentence[];
   a_refaire?: Sentence[];
   /** Série en cours (1, 2…) : on enregistre par petites séries, puis « Encore ». */
@@ -130,7 +129,13 @@ function readJson<T>(key: string): T | null {
 export const cache = {
   session: () => readJson<Session>(KEYS.session),
   saveSession: (s: Session) => write(KEYS.session, JSON.stringify(s)),
-  sentences: () => readJson<Sentences>(KEYS.sentences),
+  sentences: (): Sentences | null => {
+    const data = readJson<Sentences>(KEYS.sentences);
+    // Réponse gardée d'avant la suppression des phrases d'essai (« test ») : on la finit comme
+    // une série ; le serveur donnera la suite.
+    const known = !data || ['lot', 'verification', 'sans_modele', 'fin'].includes(data.etape);
+    return known ? data : { ...data, etape: 'lot' };
+  },
   saveSentences: (s: Sentences) => write(KEYS.sentences, JSON.stringify(s)),
 };
 
@@ -142,6 +147,15 @@ export function recordedCount(data: Sentences, onPhone: Set<number>): number {
   const received = data.phrases.filter((p) => p.enregistree).length;
   const since = data.phrases.filter((p) => !p.enregistree && onPhone.has(p.id)).length;
   return Math.max(data.total ?? 0, received) + since;
+}
+
+/** Phrases qu'il reste à enregistrer dans la série en cours, d'après la dernière réponse connue. */
+export function remainingCount(data: Sentences | null, onPhone: Set<number>): number {
+  if (data?.etape !== 'lot') return 0;
+  const ids = [...(data.a_refaire ?? []), ...data.phrases]
+    .filter((p) => !p.enregistree && !p.sautee && !onPhone.has(p.id))
+    .map((p) => p.id);
+  return new Set(ids).size;
 }
 
 /** Une coupure réseau (fetch impossible) se reconnaît à une TypeError. */

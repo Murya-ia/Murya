@@ -65,7 +65,6 @@ export function errorText(error: { message?: string } | null | undefined): strin
     transcription_requise:
       'Prompt oral : écrivez la transcription (bouton « Transcrire ») au lieu de « Validé ».',
     motif_obligatoire: 'Choisissez un motif de rejet.',
-    test_pas_en_attente: 'Ce test a déjà été traité.',
     lien_expire: 'Ce lien a expiré ou a été révoqué.',
     nom_obligatoire: 'Le nom est obligatoire.',
     libelle_obligatoire: 'Donnez un nom à ce lien.',
@@ -82,8 +81,7 @@ export function errorText(error: { message?: string } | null | undefined): strin
     introuvable: 'Fichier introuvable (export pas prêt ?).',
     demo: 'Téléchargement indisponible en mode démo.',
     principale_existe: 'Il y a déjà une voix principale pour cette langue.',
-    deja_en_lot:
-      'Cette voix a déjà commencé un lot de voix variée : elle ne peut plus devenir principale.',
+    deja_en_lot: 'Cette voix a déjà enregistré une phrase : elle ne peut plus devenir principale.',
     seances_commencees: 'La voix principale a commencé ses séances : elle le reste.',
     reference_invalide: 'Choisissez un audio validé de la voix principale.',
     deux_admins_max: 'Il y a déjà deux admins : retirez d’abord ce rôle à l’un d’eux.',

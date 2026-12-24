@@ -1,5 +1,6 @@
-// Corrections du test d'intrusion : qui voit les voix et leurs audios, et dans quelles langues
-// on peut valider. Chaque test rejoue une attaque qui avait marché.
+// Qui voit les voix et leurs audios, et dans quelles langues on peut valider. Les refus rejouent
+// des attaques qui avaient marché (test d'intrusion). Depuis le 24/12/2026, toute l'équipe
+// écoute toutes les voix de ses langues, quel que soit celui qui a envoyé le lien.
 
 import type { PGlite } from '@electric-sql/pglite';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -19,6 +20,9 @@ let otherRecruiter: string;
 let verifier: string;
 let quality: string;
 let noRole: string;
+let inactive: string;
+let outsider: string;
+let zarmaSpeaker: string;
 let zarmaAudio: string;
 let testAudio: string;
 let tamasheqAudio: string;
@@ -40,9 +44,13 @@ beforeAll(async () => {
   verifier = await createMember(db, 'verificateur', ['verificateur']);
   quality = await createMember(db, 'qualite', ['qualite']);
   noRole = await createMember(db, 'sans-role', []);
+  inactive = await createMember(db, 'parti', ['verificateur']);
+  await db.query(`update public.team_members set active = false where user_id = $1`, [inactive]);
+  outsider = await createMember(db, 'dehors', null);
   const tamasheqRecruiter = await createMember(db, 'zidane', ['recruteur'], ['ttq']);
 
   const speaker = await createSpeaker(db, recruiter);
+  zarmaSpeaker = speaker.id;
   zarmaAudio = await createRecording(
     db,
     speaker.id,
@@ -61,51 +69,124 @@ beforeAll(async () => {
 });
 
 describe('écouter les audios', () => {
-  it('le vérificateur écoute les audios de ses langues', async () => {
-    expect(await audioKey(verifier, zarmaAudio)).toBeTruthy();
-    expect(await audioKey(quality, zarmaAudio)).toBeTruthy();
+  it('toute l’équipe écoute, quel que soit son rôle et celui qui a envoyé le lien', async () => {
+    for (const user of [recruiter, otherRecruiter, verifier, quality, noRole, admin]) {
+      expect(await audioKey(user, zarmaAudio)).toBeTruthy();
+      expect(await audioKey(user, testAudio)).toBeTruthy();
+    }
+  });
+
+  it("personne n'écoute une langue qui n'est pas la sienne, sauf un admin", async () => {
+    for (const user of [recruiter, otherRecruiter, verifier, quality, noRole]) {
+      expect(await audioKey(user, tamasheqAudio)).toBeNull();
+      expect(
+        await as(user, `select id from public.recordings where id = $1`, [tamasheqAudio]),
+      ).toEqual([]);
+    }
     expect(await audioKey(admin, tamasheqAudio)).toBeTruthy();
   });
 
-  it("le vérificateur n'écoute pas une langue qui n'est pas la sienne", async () => {
-    expect(await audioKey(verifier, tamasheqAudio)).toBeNull();
-    expect(
-      await as(verifier, `select id from public.recordings where id = $1`, [tamasheqAudio]),
-    ).toEqual([]);
+  it('un membre désactivé ou un compte hors de l’équipe n’écoute rien', async () => {
+    for (const user of [inactive, outsider]) {
+      expect(await audioKey(user, zarmaAudio)).toBeNull();
+      expect(await audioKey(user, testAudio)).toBeNull();
+      expect(await as(user, `select id from public.speakers`)).toEqual([]);
+    }
+  });
+});
+
+describe('les enregistrements d’une voix (« Écouter »)', () => {
+  interface Listening {
+    total: number;
+    lignes: Record<string, unknown>[];
+  }
+  const listen = (user: string, speaker: string, limit = 50, offset = 0) =>
+    as<{ r: Listening }>(user, `select public.voice_recordings($1, $2, $3) as r`, [
+      speaker,
+      limit,
+      offset,
+    ]).then((rows) => rows[0]!.r);
+
+  it('donne à toute l’équipe la phrase lue et son audio, du plus récent au plus ancien', async () => {
+    await db.query(
+      `update public.recordings set received_at = now() - interval '1 hour' where id = $1`,
+      [testAudio],
+    );
+    for (const user of [otherRecruiter, noRole, recruiter]) {
+      const { total, lignes } = await listen(user, zarmaSpeaker);
+      expect(total).toBe(2);
+      expect(lignes.map((l) => l.id)).toEqual([zarmaAudio, testAudio]);
+      expect(lignes[0]).toMatchObject({
+        phrase: 'S1',
+        texte: 'Ay ga koy habu.',
+        traduction: 'traduction',
+        transcription: null,
+        oral: false,
+        test: false,
+        prise: 1,
+        statut: 'a_verifier',
+      });
+      expect(lignes[1]).toMatchObject({ phrase: 'T1', test: true });
+    }
   });
 
-  it('un membre sans rôle n’écoute rien', async () => {
-    expect(await audioKey(noRole, zarmaAudio)).toBeNull();
-    expect(await audioKey(noRole, testAudio)).toBeNull();
+  it('se lit page par page', async () => {
+    const first = await listen(verifier, zarmaSpeaker, 1);
+    const second = await listen(verifier, zarmaSpeaker, 1, 1);
+    expect([first.total, second.total]).toEqual([2, 2]);
+    expect([first.lignes[0]!.id, second.lignes[0]!.id]).toEqual([zarmaAudio, testAudio]);
+    expect((await listen(verifier, zarmaSpeaker, 1, 2)).lignes).toEqual([]);
   });
 
-  it("un recruteur n'écoute pas les recrues d'un autre, même leur test", async () => {
-    expect(await audioKey(otherRecruiter, zarmaAudio)).toBeNull();
-    expect(await audioKey(otherRecruiter, testAudio)).toBeNull();
+  it('montre le texte que la personne avait sous les yeux, et la transcription', async () => {
+    const oral = await createSentence(db, 'O1', 'Je vais au marché.', { oral: true });
+    const speaker = await createSpeaker(db, recruiter);
+    const audio = await createRecording(db, speaker.id, oral);
+    await db.query(`update public.sentences set text = 'Je vais au grand marché.' where id = $1`, [
+      oral,
+    ]);
+    expect((await listen(noRole, speaker.id)).lignes[0]).toMatchObject({
+      oral: true,
+      texte: 'Je vais au marché.',
+      transcription: null,
+    });
+    await as(verifier, `select public.review_submit($1, 'corrige', 'Ay ga koy habu.')`, [audio]);
+    expect((await listen(noRole, speaker.id)).lignes[0]).toMatchObject({
+      statut: 'corrige',
+      transcription: 'Ay ga koy habu.',
+    });
+    await db.query(`delete from public.speakers where id = $1`, [speaker.id]);
   });
 
-  it('un recruteur écoute le test de sa recrue, mais pas ses autres audios', async () => {
-    expect(await audioKey(recruiter, testAudio)).toBeTruthy();
-    expect(await audioKey(recruiter, zarmaAudio)).toBeNull();
+  it('ne donne rien pour une autre langue, un envoi inachevé ou un compte hors de l’équipe', async () => {
+    const [tamasheq] = await as<{ id: string }>(
+      admin,
+      `select id from public.speakers where language_code = 'ttq'`,
+    );
+    expect(await listen(verifier, tamasheq!.id)).toEqual({ total: 0, lignes: [] });
+    expect((await listen(admin, tamasheq!.id)).total).toBe(1);
+    for (const user of [inactive, outsider]) {
+      expect(await listen(user, zarmaSpeaker)).toEqual({ total: 0, lignes: [] });
+    }
+    await expect(
+      asUser(db, null, () => db.query(`select public.voice_recordings($1)`, [zarmaSpeaker])),
+    ).rejects.toThrow(/permission denied/);
+
+    await db.query(`update public.recordings set upload_status = 'en_envoi' where id = $1`, [
+      testAudio,
+    ]);
+    expect((await listen(verifier, zarmaSpeaker)).total).toBe(1);
+    await db.query(`update public.recordings set upload_status = 'recu' where id = $1`, [
+      testAudio,
+    ]);
   });
 });
 
 describe('voir les fiches des voix', () => {
-  it('un membre sans rôle ne voit aucune fiche', async () => {
-    expect(await as(noRole, `select id from public.speakers`)).toEqual([]);
-  });
-
-  it('un recruteur voit seulement ses recrues', async () => {
-    expect(await as(recruiter, `select id from public.speakers`)).toHaveLength(1);
-    expect(await as(otherRecruiter, `select id from public.speakers`)).toEqual([]);
-  });
-
-  it('un vérificateur voit les fiches de ses langues', async () => {
-    const rows = await as<{ language_code: string }>(
-      verifier,
-      `select distinct language_code from public.speakers`,
-    );
-    expect(rows).toEqual([{ language_code: 'dje' }]);
+  it('chaque membre voit les fiches de ses langues, et seulement celles-là', async () => {
+    for (const user of [recruiter, otherRecruiter, verifier, quality, noRole]) {
+      expect(await as(user, `select id from public.speakers`)).toEqual([{ id: zarmaSpeaker }]);
+    }
   });
 
   it('un admin voit toutes les langues', async () => {
@@ -114,6 +195,19 @@ describe('voir les fiches des voix', () => {
 });
 
 describe('agir sur un audio', () => {
+  it('écouter ne donne pas le droit de décider', async () => {
+    const decide = (user: string, id: string) =>
+      as(user, `select public.review_submit($1, 'valide')`, [id]);
+    await expect(decide(otherRecruiter, zarmaAudio)).rejects.toThrow('acces_refuse');
+    await expect(decide(noRole, zarmaAudio)).rejects.toThrow('acces_refuse');
+    // Un vérificateur entend ses propres recrues, mais un autre membre décide.
+    const own = await createSpeaker(db, verifier);
+    const audio = await createRecording(db, own.id, await createSentence(db, 'S9', 'Phrase 9'));
+    expect(await audioKey(verifier, audio)).toBeTruthy();
+    await expect(decide(verifier, audio)).rejects.toThrow('acces_refuse');
+    await db.query(`delete from public.speakers where id = $1`, [own.id]);
+  });
+
   it("refuse de valider un audio d'une autre langue, même avec son identifiant", async () => {
     await expect(
       as(verifier, `select public.review_submit($1, 'valide')`, [tamasheqAudio]),
@@ -194,7 +288,6 @@ describe('sans compte', () => {
   it("is_member dit si la session est celle d'un membre actif", async () => {
     const rows = await as<{ m: boolean }>(noRole, `select public.is_member() as m`);
     expect(rows[0]!.m).toBe(true);
-    const outsider = await createMember(db, 'dehors', null);
     const out = await as<{ m: boolean }>(outsider, `select public.is_member() as m`);
     expect(out[0]!.m).toBe(false);
   });

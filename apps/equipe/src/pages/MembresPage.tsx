@@ -24,7 +24,7 @@ interface Member {
 const ROLES: Role[] = ['recruteur', 'verificateur', 'qualite', 'admin'];
 
 const ROLE_HELP: Record<Role, string> = {
-  recruteur: 'invite des voix et écoute leur test',
+  recruteur: 'invite des voix (toute l’équipe peut les écouter)',
   verificateur: 'écoute les audios et décide',
   qualite: 'tranche les doutes, double écoute',
   admin: 'tout gérer (deux au maximum)',

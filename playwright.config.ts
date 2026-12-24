@@ -10,7 +10,10 @@ import { writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-/** 3 s de micro simulé à 48 kHz : 0,8 s de silence léger, 1,4 s de « voix », 0,8 s de silence. */
+/**
+ * 3 s de micro simulé à 48 kHz : 0,8 s de silence léger, 1,4 s de « voix », 0,8 s de silence.
+ * La voix est aussi basse que sur un vrai iPhone (-41 dBFS, voir docs/appareils.md).
+ */
 function fakeMicrophone(): string {
   const rate = 48_000;
   const samples = rate * 3;
@@ -30,7 +33,7 @@ function fakeMicrophone(): string {
   for (let i = 0; i < samples; i++) {
     const t = i / rate;
     const voice = t > 0.8 && t < 2.2;
-    const value = voice ? 0.3 * Math.sin(2 * Math.PI * 220 * t) : (Math.random() - 0.5) * 0.001;
+    const value = voice ? 0.0126 * Math.sin(2 * Math.PI * 220 * t) : (Math.random() - 0.5) * 0.0005;
     buffer.writeInt16LE(Math.round(value * 32767), 44 + i * 2);
   }
   const path = join(tmpdir(), 'murya-micro-essai.wav');

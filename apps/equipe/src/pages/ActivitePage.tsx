@@ -35,7 +35,7 @@ interface MemberActivity {
     par_jour: { jour: string; n: number }[] | null;
   };
   controle: { controles: number; accords: number };
-  recrutement: { invitations: number; tests_valides: number; tests_a_refaire: number };
+  recrutement: { invitations: number };
 }
 
 const PERIODS: [number, string][] = [
@@ -228,9 +228,7 @@ function MemberCard({ member: m, days }: { member: MemberActivity; days: number 
 
       {recruits && (
         <p className="activite-recrutement">
-          <strong>Recrutement :</strong> {nb(m.recrutement.invitations)} personne(s) invitée(s) ·{' '}
-          {nb(m.recrutement.tests_valides)} test(s) validé(s)
-          {m.recrutement.tests_a_refaire > 0 && ` · ${nb(m.recrutement.tests_a_refaire)} à refaire`}
+          <strong>Recrutement :</strong> {nb(m.recrutement.invitations)} personne(s) invitée(s)
         </p>
       )}
     </section>

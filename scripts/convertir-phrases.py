@@ -109,7 +109,6 @@ for r in rows:
             "Auteur": "",
             "Relu par": "",
             "Statut": statut,
-            "Test": "non",
             "Remarque": " ; ".join(notes),
         }
     )

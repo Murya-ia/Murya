@@ -1063,11 +1063,11 @@ progress {
   gap: 12px;
 }
 
-.prise-test {
+.prise-reference {
   margin-bottom: 12px;
 }
 
-.prise-test p {
+.prise-reference p {
   margin: 4px 0;
 }
 
@@ -1463,7 +1463,7 @@ progress {
   border-top: 1px solid var(--trait);
 }
 
-.reference-principale .prise-test {
+.reference-principale .prise-reference {
   background: var(--ivoire);
   border-radius: 16px;
   padding: 12px 14px;
@@ -1766,7 +1766,8 @@ progress {
   overflow-y: auto;
   background: var(--blanc);
   border-radius: 28px;
-  padding: 24px 22px 22px;
+  --marge-haut: 24px;
+  padding: var(--marge-haut) 22px 22px;
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -1792,7 +1793,8 @@ progress {
   .feuille-fond:not(.centre) .feuille {
     width: 100%;
     border-radius: 28px 28px 0 0;
-    padding: 12px 20px calc(24px + env(safe-area-inset-bottom));
+    --marge-haut: 12px;
+    padding: var(--marge-haut) 20px calc(24px + env(safe-area-inset-bottom));
     max-height: 88vh;
     animation: monte 0.2s ease-out;
   }
@@ -2665,6 +2667,162 @@ progress {
 @media (prefers-reduced-motion: reduce) {
   .squelette,
   .carte-attente {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------------ Écouter une voix */
+
+.lecteur .lecture {
+  display: grid;
+  place-items: center;
+}
+
+.nom-voix {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.titre-ligne-tableau small {
+  display: block;
+  color: var(--gris);
+  font-size: 0.85rem;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+:is(.mise-en-page, .feuille) button.ecouter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 16px 0 12px;
+  vertical-align: middle;
+}
+
+.etape.refus {
+  background: var(--rouge-pale);
+  color: var(--erreur);
+}
+
+@media (min-width: 761px) {
+  .feuille.large {
+    width: min(100%, 640px);
+  }
+}
+
+/* Le titre reste tout en haut de la fenêtre (marge comprise) pendant qu'on parcourt les phrases. */
+.ecoute-voix-tete {
+  position: sticky;
+  top: calc(-1 * var(--marge-haut));
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: -6px;
+  padding: 14px 0 8px;
+  background: var(--blanc);
+}
+
+.ecoute-voix-tete > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ecoute-voix-tout {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.ecoute-voix-tout button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.liste-audios {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.liste-audios > li:not(.suite) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--trait);
+  border-radius: 18px;
+}
+
+.liste-audios > li.actif {
+  border-color: var(--vert);
+  background: var(--ivoire);
+}
+
+.liste-audios > li.suite {
+  text-align: center;
+}
+
+.liste-audios button.ligne-audio {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--noir);
+  text-align: left;
+  font-weight: 500;
+}
+
+.rond-lecture {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--vert);
+  color: var(--blanc);
+}
+
+.rond-lecture.attente {
+  animation: respire 1.2s ease-in-out infinite alternate;
+}
+
+.liste-audios .onde {
+  flex: none;
+  width: 100%;
+  height: 48px;
+  background: var(--blanc);
+}
+
+.infos-audio {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (hover: hover) {
+  .liste-audios button.ligne-audio:not(:disabled):hover {
+    background: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rond-lecture.attente {
     animation: none;
   }
 }

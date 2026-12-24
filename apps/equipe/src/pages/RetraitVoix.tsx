@@ -4,6 +4,7 @@
 //   - le retrait est définitif : l'admin retape le numéro de la voix pour confirmer.
 
 import { useState, type FormEvent } from 'react';
+import { IconeLecture } from '../components/Icones';
 import { withdrawSpeaker } from '../lib/api';
 import { errorText, useTeam } from '../lib/team';
 
@@ -84,7 +85,13 @@ export function WithdrawalRequests({
 }
 
 /** Recherche d'une voix par nom ou numéro (admins) : montre l'identité, journalisé. */
-export function SpeakerSearch({ onWithdraw }: { onWithdraw: (target: WithdrawTarget) => void }) {
+export function SpeakerSearch({
+  onWithdraw,
+  onListen,
+}: {
+  onWithdraw: (target: WithdrawTarget) => void;
+  onListen: (speaker: { id: string; number: string; origin: string }) => void;
+}) {
   const { client, langue } = useTeam();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<FoundSpeaker[] | null>(null);
@@ -149,6 +156,15 @@ export function SpeakerSearch({ onWithdraw }: { onWithdraw: (target: WithdrawTar
                     <td data-label="Contact">{s.contact ?? '—'}</td>
                     <td data-label="Recruteur">{s.recruteur ?? '—'}</td>
                     <td className="actions">
+                      <button
+                        className="petit ecouter"
+                        aria-label={`Écouter la voix ${s.numero}`}
+                        onClick={() =>
+                          onListen({ id: s.id, number: s.numero, origin: s.nom ?? '' })
+                        }
+                      >
+                        <IconeLecture /> Écouter
+                      </button>
                       <button
                         className="petit danger"
                         onClick={() =>

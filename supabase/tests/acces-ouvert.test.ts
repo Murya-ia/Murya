@@ -418,31 +418,6 @@ describe('reprise après une longue absence', () => {
   });
 });
 
-describe('test d’entrée', () => {
-  it('langue sans phrase de test : on passe directement aux phrases', async () => {
-    await corpus(3);
-    const h = await newVoice();
-    expect((await sentences(h)).etape).toBe('lot');
-  });
-
-  it('une voix arrêtée avant la suppression de l’attente continue ; la principale attend', async () => {
-    await corpus(3);
-    await createSentence(db, 'TEST-1', 'Phrase de test', { isTest: true });
-    const h = await newVoice();
-    expect((await sentences(h)).etape).toBe('test');
-    const id = await speakerId(h);
-    const status = (principal: boolean) =>
-      db.query(
-        `update public.speakers set status = 'test_en_attente', is_principal = $2 where id = $1`,
-        [id, principal],
-      );
-    await status(true);
-    expect((await sentences(h)).etape).toBe('attente');
-    await status(false);
-    expect((await sentences(h)).etape).toBe('lot');
-  });
-});
-
 describe('« Garder ma place »', () => {
   it('la validité repart à chaque visite, sauf pour un lien personnel', async () => {
     await corpus(6);
@@ -478,10 +453,13 @@ describe('espace équipe', () => {
     compteurs: Record<string, number>;
     lignes: {
       id: string;
-      label: string;
+      label: string | null;
+      recruiter_id: string | null;
       group_link_id: string | null;
-      speaker: { number: string; status: string } | null;
+      expires_at: string | null;
+      speaker: { id: string; number: string; status: string } | null;
       progress: { total: number; enregistrees: number } | null;
+      audios: number;
     }[];
   }
 
@@ -512,15 +490,17 @@ describe('espace équipe', () => {
   it('la liste des voix se lit page par page, sans les simples visites', async () => {
     const page = (user: string, filter = 'toutes', limit = 50, offset = 0) =>
       as<VoicePage>(user, 'voices_page', 'dje', filter, limit, offset);
-    const mine = await page(bachir);
+    const mine = await page(bachir, 'miennes');
     // Deux personnes d'accord ; la visite sans accord n'apparaît pas.
     expect(mine.total).toBe(2);
-    expect(mine.compteurs).toEqual({ toutes: 2, a_ecouter: 0, actives: 0, personnels: 0 });
+    expect(mine.compteurs).toMatchObject({ miennes: 2, personnels: 0 });
     expect(mine.lignes.map((l) => l.speaker?.status).sort()).toEqual(['inscrite', 'terminee']);
-    expect(mine.lignes.find((l) => l.speaker?.status === 'terminee')!.progress).toMatchObject({
-      total: 3,
-      enregistrees: 3,
+    expect(mine.lignes.find((l) => l.speaker?.status === 'terminee')).toMatchObject({
+      label: 'Groupe de Bachir',
+      progress: { total: 3, enregistrees: 3 },
+      audios: 3,
     });
+    expect(mine.lignes.find((l) => l.speaker?.status === 'inscrite')!.audios).toBe(0);
 
     const all = await page(admin, 'toutes', 5);
     expect(all.lignes).toHaveLength(5);
@@ -539,19 +519,60 @@ describe('espace équipe', () => {
       label: 'Contact à relancer',
       speaker: null,
       progress: null,
+      audios: 0,
     });
-    expect((await page(verifier)).total).toBe(0);
   });
 
-  it('un vérificateur peut écouter une voix inscrite librement', async () => {
+  it('toute l’équipe voit les voix de tous les liens, mais pas le nom des personnes', async () => {
+    await corpus(3);
+    const invitation = await personalLink(bachir); // libellé « Issa »
+    const h = await ready(hash(invitation));
+    await finishSeries(h);
+    const id = await speakerId(h);
+    const all = (user: string) =>
+      as<VoicePage>(user, 'voices_page', 'dje', 'toutes', 200, 0).then((p) => ({
+        ...p,
+        speakers: p.lignes.filter((l) => l.speaker).map((l) => l.speaker!.id),
+        row: p.lignes.find((l) => l.speaker?.id === id)!,
+      }));
+
+    const seen = { admin: await all(admin), owner: await all(bachir), other: await all(awa) };
+    const listener = await all(verifier);
+    // Les mêmes voix pour tous, dans le même ordre.
+    expect(seen.owner.speakers).toEqual(seen.admin.speakers);
+    expect(seen.other.speakers).toEqual(seen.admin.speakers);
+    expect(listener.speakers).toEqual(seen.admin.speakers);
+
+    // Le nom : seulement celui qui a invité, et les admins.
+    expect(seen.owner.row).toMatchObject({ label: 'Issa', recruiter_id: bachir });
+    expect(seen.admin.row.label).toBe('Issa');
+    for (const page of [seen.other, listener]) {
+      expect(page.row).toMatchObject({
+        label: null,
+        expires_at: null,
+        recruiter_id: bachir,
+        audios: seen.admin.row.audios,
+      });
+      expect(page.row.audios).toBeGreaterThan(0);
+      // Un lien personnel pas encore ouvert reste entre celui qui l'a créé et les admins.
+      expect(page.lignes.some((l) => l.label === 'Contact à relancer')).toBe(false);
+    }
+    expect(listener.lignes.every((l) => l.label === null)).toBe(true);
+    expect(listener.compteurs).toMatchObject({ miennes: 0, personnels: 0 });
+  });
+
+  it('toute l’équipe écoute une voix inscrite librement ou venue par un lien de groupe', async () => {
     await corpus(1);
     const [audio] = await finishSeries(await newVoice());
-    expect(await as<string | null>(verifier, 'team_audio_key', audio!)).toMatch(/\.wav$/);
     const link = await groupLink(awa);
     await corpus(1);
     const [recruit] = await finishSeries(await newVoice(link.code));
-    expect(await as<string | null>(verifier, 'team_audio_key', recruit!)).toMatch(/\.wav$/);
-    expect(await as<string | null>(awa, 'team_audio_key', recruit!)).toBeNull(); // sa recrue
+    for (const user of [verifier, awa, bachir, admin]) {
+      expect(await as<string | null>(user, 'team_audio_key', audio!)).toMatch(/\.wav$/);
+      expect(await as<string | null>(user, 'team_audio_key', recruit!)).toMatch(/\.wav$/);
+    }
+    // Décider reste l'affaire d'un autre : la file d'Awa ne lui propose pas sa recrue.
+    await expect(as(awa, 'review_submit', recruit!, 'valide')).rejects.toThrow('acces_refuse');
   });
 
   it('visites et bénévoles ne gonflent ni les « invitées » ni les voix principales possibles', async () => {

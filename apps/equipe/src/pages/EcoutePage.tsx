@@ -11,7 +11,6 @@ import { useDecidedWords } from '../lib/motsDecides';
 import { errorText, useTeam } from '../lib/team';
 import { ownRecruits, type ReviewCounts } from './AccueilPage';
 import { TextesValides } from './TextesValides';
-import { VoixPrincipale } from './VoixPrincipale';
 
 interface Item {
   id: string;
@@ -121,8 +120,6 @@ export function EcoutePage() {
       ) : (
         <FileEcoute mode={mode} skipped={skipped} decisions={decisions} />
       )}
-      {/* Le responsable qualité suit la voix principale ici quand il n'a pas la page Voix. */}
-      {has('qualite') && !has('recruteur') && !has('admin') && <VoixPrincipale />}
     </>
   );
 }

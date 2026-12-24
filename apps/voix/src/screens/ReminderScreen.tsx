@@ -8,14 +8,18 @@ import { isOffline, type Session } from '../data/session';
 import { useLanguage, useT } from '../i18n/i18n';
 import { ErrorMessage } from '../ui/ErrorMessage';
 import { ListenButton } from '../ui/ListenButton';
+import { Remaining } from '../ui/Remaining';
 
 export function ReminderScreen({
   api,
   session,
+  remaining,
   onDone,
 }: {
   api: Api;
   session: Session;
+  /** Phrases qu'il lui reste dans sa série (0 : on n'en parle pas). */
+  remaining: number;
   onDone: () => void;
 }) {
   const t = useT();
@@ -44,6 +48,7 @@ export function ReminderScreen({
     <main className="page centre-vertical">
       <Logo size={44} />
       <h1>{t('rappel.titre')}</h1>
+      {remaining > 0 && <Remaining count={remaining} />}
       <ListenButton src={consentAudio(session, language, 'rappel')} />
       <p className="texte-long">{consentText(session, language).rappel ?? t('rappel.texte')}</p>
       <ErrorMessage error={error} />

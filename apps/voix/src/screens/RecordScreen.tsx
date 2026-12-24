@@ -1,4 +1,5 @@
-// Écran d'enregistrement (spec §3.6), utilisé pour le test, le lot et les phrases à refaire.
+// Écran d'enregistrement (spec §3.6), utilisé pour une série et pour les phrases à refaire.
+//   - en haut, toujours visible : combien de phrases il reste ;
 //   - la phrase en très gros, un gros bouton Enregistrer / Stop, une barre de niveau ;
 //   - arrêt automatique à 20 s ;
 //   - après Stop : Réécouter, Recommencer, Valider ; vérifications instantanées (§6.1) ;
@@ -8,16 +9,19 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  amplify,
   analyzeSamples,
   clientProblems,
   DEFAULT_CLIENT_CHECKS,
   encodeWav,
   newUuid,
+  speechGain,
   type AudioMetrics,
   type ClientProblem,
 } from '@murya/commun';
 import { MicrophoneError, Recorder, type MicrophoneProblem } from '../audio/recorder';
 import { resample } from '../audio/resample';
+import { useReplay } from '../audio/useReplay';
 import type { Api } from '../data/api';
 import type { UploadQueue } from '../data/queue';
 import { isOffline, type Sentence, type Session } from '../data/session';
@@ -27,6 +31,7 @@ import { KeepPlaceToggle } from '../ui/KeepPlace';
 import { LevelMeter } from '../ui/LevelMeter';
 import { Mascotte } from '../ui/Mascotte';
 import { ModelButton } from '../ui/ModelButton';
+import { Remaining } from '../ui/Remaining';
 
 /** Fréquence des voix variées (spec §4.1). La voix principale garde celle du téléphone (§4.2). */
 const VARIED_RATE = 16_000;
@@ -34,13 +39,17 @@ const VARIED_RATE = 16_000;
 const ATTEMPTS_BEFORE_OVERRIDE = 2;
 
 type Phase = 'pret' | 'ouverture' | 'enregistrement' | 'traitement' | 'resultat' | 'pause';
-export type RecordMode = 'test' | 'lot' | 'refaire';
+export type RecordMode = 'lot' | 'refaire';
 
 interface Take {
+  /** Le fichier envoyé : le son brut du micro. */
   wav: Uint8Array<ArrayBuffer>;
+  /** Le même, amplifié, pour « Réécouter » : tel quel, on ne l'entendrait presque pas. */
   url: string;
   metrics: AudioMetrics;
   problems: ClientProblem[];
+  /** Réglages du micro pour cette prise (il peut être libéré avant « Valider »). */
+  mic: Record<string, unknown>;
 }
 
 export function RecordScreen({
@@ -102,7 +111,7 @@ export function RecordScreen({
   const recorder = useRef<Recorder | null>(null);
   const recording = useRef(false);
   const startedAt = useRef(0);
-  const player = useRef<HTMLAudioElement | null>(null);
+  const replay = useReplay(take?.url, releaseMicrophone);
 
   // Tout est fait : on prévient l'écran parent.
   useEffect(() => {
@@ -143,7 +152,6 @@ export function RecordScreen({
   async function start() {
     setMicProblem(null);
     setSkipError(null);
-    stopPlayback();
     setTake(null);
     try {
       if (!recorder.current) {
@@ -176,28 +184,26 @@ export function RecordScreen({
     if (problems.length > 0) setFailedAttempts((n) => n + 1);
     setTake({
       wav,
-      url: URL.createObjectURL(new Blob([wav], { type: 'audio/wav' })),
+      url: URL.createObjectURL(
+        new Blob([encodeWav(amplify(samples, speechGain(metrics.speechRmsDbfs)), rate)], {
+          type: 'audio/wav',
+        }),
+      ),
       metrics,
       problems,
+      mic: rec.micSettings,
     });
     setPhase('resultat');
   }
 
-  function togglePlayback() {
-    if (!take) return;
-    if (player.current && !player.current.paused) return stopPlayback();
-    player.current = new Audio(take.url);
-    void player.current.play();
-  }
-
-  function stopPlayback() {
-    player.current?.pause();
-    player.current = null;
+  /** Le micro se rouvre tout seul au prochain enregistrement. */
+  function releaseMicrophone() {
+    void recorder.current?.close();
+    recorder.current = null;
   }
 
   async function validate(override = false) {
-    if (!take || !current || !recorder.current) return;
-    stopPlayback();
+    if (!take || !current) return;
     const m = take.metrics;
     await queue.add({
       id: newUuid(),
@@ -214,7 +220,7 @@ export function RecordScreen({
         problemes: take.problems,
         valide_quand_meme: override,
       },
-      mic: recorder.current.micSettings,
+      mic: take.mic,
       createdAt: Date.now(),
     });
     next(current.id, validatedHere + 1);
@@ -222,7 +228,6 @@ export function RecordScreen({
 
   async function skip() {
     if (!current) return;
-    stopPlayback();
     try {
       await api.post('/voix/sauter', { phrase_id: current.id });
       next(current.id, validatedHere);
@@ -240,25 +245,22 @@ export function RecordScreen({
     setPhase(pause ? 'pause' : 'pret');
   }
 
+  const remaining = sentences.length - done.size;
+
   if (phase === 'pause') {
     return (
       <main className="page centre-vertical">
         <Mascotte humeur="repos" taille={120} />
         <h1>{t('enregistrement.pause_titre')}</h1>
         <p>{t('enregistrement.pause_texte')}</p>
+        {remaining > 0 && <Remaining count={remaining} />}
         <button onClick={() => setPhase('pret')}>{t('commun.continuer')}</button>
       </main>
     );
   }
   if (!current) return null;
 
-  const position = sentences.filter((s) => done.has(s.id)).length + 1;
-  const progressKey: TextKey =
-    mode === 'test'
-      ? 'enregistrement.test'
-      : mode === 'refaire'
-        ? 'enregistrement.a_refaire'
-        : 'enregistrement.progression';
+  const position = done.size + 1;
   const canOverride =
     (take?.problems.length ?? 0) > 0 && failedAttempts >= ATTEMPTS_BEFORE_OVERRIDE;
   // Prompt oral : la phrase montrée est en français, la personne la dit en zarma à voix haute.
@@ -272,7 +274,15 @@ export function RecordScreen({
   return (
     <main className="page ecran-enregistrement">
       <div className="progression">
-        <span>{t(progressKey, { n: position, total: sentences.length })}</span>
+        <div className="progression-texte">
+          <Remaining count={remaining} />
+          <span>
+            {t(mode === 'refaire' ? 'enregistrement.a_refaire' : 'enregistrement.progression', {
+              n: position,
+              total: sentences.length,
+            })}
+          </span>
+        </div>
         <progress max={sentences.length} value={position - 1} />
       </div>
 
@@ -332,8 +342,9 @@ export function RecordScreen({
               </p>
             )}
             <div className="boutons-resultat">
-              <button className="secondaire avec-icone" onClick={togglePlayback}>
-                <Icon name="lecture" /> {t('enregistrement.reecouter')}
+              <button className="secondaire avec-icone" onClick={replay.toggle}>
+                <Icon name={replay.state === 'lecture' ? 'stop' : 'lecture'} />{' '}
+                {t(replay.state === 'lecture' ? 'commun.arreter' : 'enregistrement.reecouter')}
               </button>
               <button className="secondaire avec-icone" onClick={() => void start()}>
                 <Icon name="recommencer" /> {t('enregistrement.recommencer')}
@@ -344,6 +355,12 @@ export function RecordScreen({
                 </button>
               )}
             </div>
+            {replay.state === 'lecture' && (
+              <p className="aide centre-texte">{t('enregistrement.monter_le_son')}</p>
+            )}
+            {replay.state === 'echec' && (
+              <p className="message alerte">{t('enregistrement.reecouter_echec')}</p>
+            )}
             {canOverride && (
               <button className="lien" onClick={() => void validate(true)}>
                 {t('enregistrement.valider_quand_meme')}

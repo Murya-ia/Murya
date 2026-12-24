@@ -8,7 +8,7 @@ que les pages utiles à vos rôles.
 
 | Rôle                | Ce qu'il fait                                                             |
 | ------------------- | ------------------------------------------------------------------------- |
-| Recruteur           | invite des voix, écoute leur test, les accompagne                         |
+| Recruteur           | invite des voix et les accompagne                                         |
 | Vérificateur        | écoute les audios et décide : validé, à corriger, rejeté ou doute         |
 | Responsable qualité | tranche les doutes, fait la double écoute, gère l'orthographe des phrases |
 | Admin (2 au plus)   | tout, plus : identités, retraits, exports, journal                        |
@@ -30,9 +30,10 @@ Murya enregistre plusieurs langues du Niger : zarma, kanouri (manga) et tamasheq
 sera prête. Chaque membre a **ses langues**, cochées par un admin : il ne travaille que dans
 elles (écoute, liens des voix, phrases…). Les admins ont toutes les langues.
 
-Qui voit quoi : un vérificateur et le responsable qualité écoutent les audios de leurs
-langues, jamais ceux des voix qu'ils ont recrutées. Un recruteur voit ses recrues et n'écoute
-que leur test. Un membre sans rôle ne voit aucune voix.
+Qui voit quoi : **chaque membre de l'équipe peut écouter toutes les voix de ses langues**, même
+celles qu'un autre a invitées. Le nom d'une personne, lui, reste caché : seuls le membre qui l'a
+invitée et les admins le voient. Écouter n'est pas décider : valider ou rejeter un audio reste le
+travail des vérificateurs, du responsable qualité et des admins, dans la page **Écoute**.
 
 La langue de travail est affichée en haut à droite, à côté de votre initiale (ex.
 **« Zarma »**). Toutes les pages montrent cette langue. Si vous en avez plusieurs, touchez-la
@@ -45,12 +46,15 @@ et audios de l'accord dans cette langue. On coche ensuite la langue pour les mem
 
 ## Accueil
 
-Ce qui vous attend, en grands chiffres : tests de voix à écouter, audios à vérifier, doutes à
+Ce qui vous attend, en grands chiffres : audios à vérifier, voix qui participent, doutes à
 trancher, signalements de phrases, demandes de retrait (admins). Cliquez sur un chiffre pour
 aller directement au travail. En dessous : le **tableau de bord** de la langue (heures
 enregistrées et validées, taux de rejet, quotas par sexe, âge et région, alertes).
 
-## Voix (recruteurs et admins)
+## Voix (toute l'équipe)
+
+Tout le monde y trouve la liste des voix et peut les écouter. Les recruteurs et les admins y
+créent aussi les liens.
 
 Trois façons de participer. Personne n'a de compte à créer, et tout le monde donne son accord
 avant d'enregistrer.
@@ -70,9 +74,14 @@ avant d'enregistrer.
    **« Copier le lien »**.
 
 Chaque personne qui touche ce lien a sa propre participation : elle choisit la langue de
-l'écran, donne son accord, répond à quelques questions, regarde le tutoriel, lit les **5 phrases
-du test**, puis sa première série. À la fin d'une série, elle peut s'arrêter ou toucher
-**« Encore »** pour en recevoir une autre, autant de fois qu'elle veut.
+l'écran, donne son accord, répond à quelques questions, regarde le tutoriel, puis enregistre tout
+de suite sa première série. En haut de l'écran, elle voit toujours combien de phrases il lui reste.
+À la fin d'une série, elle peut s'arrêter ou toucher **« Encore »** pour en recevoir une autre,
+autant de fois qu'elle veut.
+
+**Le micro.** Au premier appui sur le bouton d'enregistrement, le téléphone demande la permission
+d'utiliser le micro : il faut choisir **« Autoriser »**. Si la personne a refusé, l'application lui
+explique comment le débloquer.
 
 **Reprendre plus tard.** Sur le même téléphone, il suffit de rouvrir le lien : la personne
 retrouve sa place. Pour changer de téléphone, elle touche **« Garder ma place »** et s'envoie son
@@ -85,8 +94,9 @@ combien de phrases, et la date du dernier audio. On peut copier le lien, le renv
 WhatsApp, le **fermer** ou le **rouvrir**. Un lien fermé n'accepte plus de nouvelles personnes ;
 celles qui ont commencé continuent. Les admins y voient aussi le **lien public**.
 
-Vous n'écoutez jamais les audios des personnes venues par **votre** lien de groupe : comme pour
-vos recrues, un autre membre s'en charge (les admins peuvent tout écouter).
+La page **Écoute** ne vous propose jamais de valider les audios des personnes venues par **votre**
+lien de groupe : comme pour vos recrues, un autre membre s'en charge. Vous pouvez quand même les
+écouter dans l'onglet **« Suivi »**.
 
 ### Trois voix par phrase
 
@@ -107,16 +117,12 @@ qui donne son accord à voix haute. Puis, dans le suivi des voix, sur la ligne d
 invitation, cliquez sur **« Consentement oral »** : tapez son nom, joignez le fichier et
 envoyez. Le fichier est rangé à part, jamais avec les audios.
 
-### Le test
+### Écouter une voix
 
-Les 5 phrases du test sont acceptées tout de suite : la personne continue sans attendre. Ses
-audios passent ensuite dans la page Écoute comme les autres. Seule la **voix principale** attend
-une décision : sa ligne indique « Test fait — à écouter ». Cliquez sur **« Écouter le test »** :
-les 5 audios s'affichent avec leur forme d'onde.
-
-- Bien enregistré : **« Valider le test »**. La voix reçoit alors sa première séance.
-- Problème (bruit, voix trop basse, mauvaise phrase) : écrivez un court message, puis
-  **« Demander de refaire »**. La voix le lit dans son application.
+Dans l'onglet « Suivi », le bouton **« Écouter »** d'une voix ouvre tous ses enregistrements, avec
+la phrase et la décision déjà prise (à vérifier, validé, rejeté…). Touchez une phrase pour
+l'entendre, ou **« Tout écouter »** pour les enchaîner. Le son est monté pour être bien entendu ;
+le fichier enregistré, lui, ne change pas.
 
 ### Onglet « Suivi »
 
@@ -140,7 +146,8 @@ Carte **« Voix principale »** de la page Voix (le responsable qualité qui n'a
 la trouve en bas de la page Écoute) :
 
 1. **Désigner** (admins) : choisir la voix dans la liste, puis **« Désigner comme voix
-   principale »**. Une seule par langue. Elle passe d'abord le test comme les autres.
+   principale »**. Une seule par langue. Choisissez une voix qui n'a encore
+   rien enregistré : sa première séance s'ouvre tout de suite.
 2. **Suivre les séances** : enregistrées, à vérifier, rejetées. Ses audios s'écoutent dans la
    page Écoute comme les autres. Quand **tous** les audios d'une séance sont vérifiés, la
    séance suivante s'ouvre seule ; la voix le voit en revenant sur son lien.
@@ -162,8 +169,8 @@ puis décidez :
 | Passer     | →      | laisser cet audio à quelqu'un d'autre                                   |
 
 Les indicateurs au-dessus des boutons (durée, volume, saturation, bruit) aident à décider ; un
-audio marqué **« Suspect »** mérite une écoute attentive. Vous n'écoutez jamais les audios de
-vos propres recrues : un autre membre s'en charge.
+audio marqué **« Suspect »** mérite une écoute attentive. Cette page ne vous propose jamais les
+audios de vos propres recrues : un autre membre les vérifie.
 
 **Prompt oral** : la phrase affichée est en français, et la personne l'a dite dans sa langue. Le
 bouton **« Transcrire »** remplace « Validé » : écrivez exactement ce que vous entendez.
@@ -268,10 +275,10 @@ restant à vérifier, doutes à trancher). Puis une carte par membre :
   comptent pas). Un rythme très rapide avec presque tout « Validé » mérite un coup d'œil ;
 - **double écoute** : combien de ses décisions le responsable qualité, en les réécoutant sans
   les voir, a confirmées. Sous 80 %, c'est marqué « à revoir ensemble » ;
-- **recrutement** : invitations créées et tests de voix validés ou à refaire.
+- **recrutement** : invitations créées.
 
 L'écoute reste une **file commune** : chacun prend l'audio libre suivant (les suspects d'abord,
-puis les plus anciens), réservé 5 minutes pour lui ; personne n'écoute ses propres recrues. Cette
+puis les plus anciens), réservé 5 minutes pour lui ; personne ne vérifie ses propres recrues. Cette
 page sert à voir le travail de chacun, pas à le répartir.
 
 ## Journal (admins)

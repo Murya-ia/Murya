@@ -3,19 +3,9 @@
 import type { Session } from '@supabase/supabase-js';
 import type { Dashboard } from '../lib/dashboard';
 
-export const DEMO_USER = '00000000-0000-4000-8000-000000000001';
-
-export const DEMO_SESSION = {
-  access_token: 'demo',
-  token_type: 'bearer',
-  expires_in: 3600,
-  refresh_token: 'demo',
-  user: { id: DEMO_USER, email: 'demo@murya.chat' },
-} as unknown as Session;
-
 const MEMBERS = [
   {
-    user_id: DEMO_USER,
+    user_id: '00000000-0000-4000-8000-000000000001',
     display_name: 'Awa',
     roles: ['admin', 'recruteur', 'verificateur', 'qualite'],
     languages: ['dje'],
@@ -30,9 +20,27 @@ const MEMBERS = [
     user_id: '00000000-0000-4000-8000-000000000003',
     display_name: 'Mariama',
     roles: ['recruteur'],
-    languages: ['ttq'],
+    languages: ['dje'],
   },
 ];
+
+let member = MEMBERS[0]!;
+
+/** Choisit qui regarde la démo, par son prénom (Awa, admin, par défaut). */
+export function chooseMember(name: string) {
+  member = MEMBERS.find((m) => m.display_name.toLowerCase() === name) ?? MEMBERS[0]!;
+}
+
+export const demoMember = () => member;
+
+export const demoSession = () =>
+  ({
+    access_token: 'demo',
+    token_type: 'bearer',
+    expires_in: 3600,
+    refresh_token: 'demo',
+    user: { id: member.user_id, email: 'demo@murya.chat' },
+  }) as unknown as Session;
 
 const TEXTS = [
   'Ay ga koy habu.',
@@ -60,25 +68,21 @@ const SENTENCES = Array.from({ length: 40 }, (_, i) => ({
 
 const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
 
-const voice = (
-  number: string,
-  status: string,
-  assisted_reading = false,
-  test_feedback: string | null = null,
-) => ({ id: `spk-${number}`, number, status, test_feedback, assisted_reading });
+const voice = (number: string, status: string, assisted_reading = false) => ({
+  id: `spk-${number}`,
+  number,
+  status,
+  assisted_reading,
+});
 
 /** Liens personnels : `phrases` = enregistrées, sur un lot de 150. */
 const PERSONAL = [
-  { label: 'Fati (cousine de Mariama)', speaker: voice('V012', 'test_en_attente'), phrases: 0 },
+  { label: 'Fati (cousine de Mariama)', speaker: voice('V012', 'active'), phrases: 12 },
   { label: 'Monsieur Issa, enseignant', speaker: voice('V011', 'active'), phrases: 96 },
   { label: 'Hadiza', speaker: voice('V010', 'terminee'), phrases: 150 },
   { label: 'Grand-mère de Bachir', speaker: voice('V009', 'active', true), phrases: 40 },
   { label: 'Ali du quartier Lazaret', speaker: null, phrases: 0 },
-  {
-    label: 'Zeinabou',
-    speaker: voice('V008', 'test_a_refaire', false, 'Parlez un peu plus fort.'),
-    phrases: 0,
-  },
+  { label: 'Zeinabou', speaker: voice('V008', 'inscrite'), phrases: 0 },
 ].map(({ label, speaker, phrases }, i) => ({
   id: `inv-${i}`,
   label,
@@ -123,7 +127,34 @@ const OPEN = Array.from({ length: 62 }, (_, i) => {
   };
 });
 
-const VOICES = [...PERSONAL, ...OPEN];
+const VOICES = [...PERSONAL, ...OPEN].map((v) => ({
+  ...v,
+  audios: v.progress?.enregistrees ?? 0,
+}));
+
+/** Les enregistrements d'une voix, page par page, comme la fonction de la base. */
+function voiceRecordings(args: Record<string, unknown>) {
+  const total = VOICES.find((v) => v.speaker?.id === args.p_speaker_id)?.audios ?? 8;
+  const offset = Number(args.p_offset ?? 0);
+  const statuts = ['a_verifier', 'valide', 'corrige', 'rejete', 'doute'];
+  const lignes = Array.from({ length: total }, (_, i) => {
+    const sentence = SENTENCES[5 + (i % 30)]!;
+    const oral = i % 2 === 1;
+    return {
+      id: `${String(args.p_speaker_id)}-${i}`,
+      phrase: sentence.code,
+      test: false,
+      prise: i % 7 === 3 ? 2 : 1,
+      oral,
+      texte: oral ? 'Le marché de Niamey ouvre tôt le matin.' : sentence.text,
+      traduction: oral ? null : sentence.translation_fr,
+      transcription: oral && i % 4 === 1 ? 'Ay ga koy habu.' : null,
+      duree_ms: 2400 + (i % 5) * 600,
+      statut: statuts[i % statuts.length],
+    };
+  });
+  return { total, lignes: lignes.slice(offset, offset + Number(args.p_limit ?? 50)) };
+}
 
 const part = (audios: number, heures: number, voix: number) => ({ audios, heures, voix });
 
@@ -277,7 +308,7 @@ const TABLES: Record<string, unknown[]> = {
       speakers: { number: 'V009', invites: { label: 'Grand-mère de Bachir' } },
     },
   ],
-  speakers: VOICES.filter((v) => v.speaker?.status === 'test_en_attente').map((v) => v.speaker),
+  speakers: VOICES.filter((v) => v.speaker).map((v) => v.speaker),
   sentence_flags: [{ sentence_id: 8 }, { sentence_id: 8 }, { sentence_id: 21 }],
   sentences: SENTENCES,
   orthography_decisions: [
@@ -290,12 +321,6 @@ const TABLES: Record<string, unknown[]> = {
       decided_at: day(-3),
     },
   ],
-  recordings: SENTENCES.slice(0, 5).map((s, i) => ({
-    id: `test-${i}`,
-    take: 1,
-    created_at: day(-1),
-    sentences: { code: s.code, text: s.text, is_test: true },
-  })),
 };
 
 /** Heures par semaine : une campagne qui monte en puissance sur 12 semaines. */
@@ -319,8 +344,6 @@ const DASHBOARD: Dashboard = {
   voix_par_statut: {
     invitee: 6,
     inscrite: 4,
-    test_en_attente: 3,
-    test_a_refaire: 1,
     active: 31,
     terminee: 12,
     retiree: 1,
@@ -447,11 +470,10 @@ const JOURNAL = [
   ['audio_rejete', 'Bachir', 'V010 · S0012', {}],
   ['texte_repris', 'Awa', 'V008 · S0009', {}],
   ['double_ecoute', 'Awa', 'V008 · S0003', { accord: false }],
-  ['test_valide', 'Mariama', 'V011', {}],
   ['import_phrases', 'Awa', 'dje', { ajoutees: 120, modifiees: 3, erreurs: 0 }],
   ['phrase_desactivee', 'Awa', 'S0013', {}],
   ['membre_modifie', 'Awa', 'Bachir', { roles: ['verificateur'], actif: true }],
-  ['test_envoye', 'la voix', 'V012', {}],
+  ['collecte_ouverte', 'la voix', 'V012', {}],
 ].map(([action, par, cible, details], i) => ({
   id: 500 - i,
   date: day(-i * 0.3),
@@ -461,20 +483,30 @@ const JOURNAL = [
   details,
 }));
 
-/** Suivi des voix : filtré et page par page, comme la fonction de la base. */
+/**
+ * Suivi des voix : filtré et page par page, comme la fonction de la base. Un membre qui n'est pas
+ * admin voit toutes les voix, mais ni le nom ni le lien de celles des autres.
+ */
 function voicesPage(args: Record<string, unknown>) {
-  const filters: Record<string, (v: (typeof VOICES)[number]) => boolean> = {
+  const admin = member.roles.includes('admin');
+  const visible = VOICES.filter((v) => admin || v.speaker || v.recruiter_id === member.user_id);
+  const shown = visible.map((v) =>
+    admin || v.recruiter_id === member.user_id
+      ? v
+      : { ...v, label: null, expires_at: null, group_link_id: null },
+  );
+  const filters: Record<string, (v: (typeof shown)[number]) => boolean> = {
     toutes: () => true,
-    a_ecouter: (v) => v.speaker?.status === 'test_en_attente',
+    miennes: (v) => v.recruiter_id === member.user_id,
     actives: (v) => v.speaker?.status === 'active',
     personnels: (v) => v.recruiter_id !== null && v.group_link_id === null,
   };
-  const chosen = VOICES.filter(filters[String(args.p_filter)] ?? filters.toutes!);
+  const chosen = shown.filter(filters[String(args.p_filter)] ?? filters.toutes!);
   const offset = Number(args.p_offset ?? 0);
   return {
     total: chosen.length,
     compteurs: Object.fromEntries(
-      Object.entries(filters).map(([name, keep]) => [name, VOICES.filter(keep).length]),
+      Object.entries(filters).map(([name, keep]) => [name, shown.filter(keep).length]),
     ),
     lignes: chosen.slice(offset, offset + Number(args.p_limit ?? 50)),
   };
@@ -512,6 +544,8 @@ export function rpcResult(name: string, args: Record<string, unknown>): unknown 
       };
     case 'voices_page':
       return voicesPage(args);
+    case 'voice_recordings':
+      return voiceRecordings(args);
     case 'import_sentences':
       return { importees: 0, mises_a_jour: 0, ignorees: 0 };
     case 'find_speakers':
@@ -596,7 +630,7 @@ function demoActivity(days: number) {
   const member = (
     m: (typeof MEMBERS)[number],
     ecoute: typeof empty | ReturnType<typeof listener>,
-    recrutement: { invitations: number; tests_valides: number; tests_a_refaire: number },
+    recrutement: { invitations: number },
     hours: number,
   ) => {
     const { controle, ...rest } = { controle: { controles: 0, accords: 0 }, ...ecoute };
@@ -613,14 +647,9 @@ function demoActivity(days: number) {
     };
   };
   const membres = [
-    member(MEMBERS[1]!, bachir, { invitations: 0, tests_valides: 0, tests_a_refaire: 0 }, 1),
-    member(MEMBERS[0]!, awa, { invitations: 2, tests_valides: 1, tests_a_refaire: 1 }, 0.2),
-    member(
-      MEMBERS[2]!,
-      empty,
-      { invitations: Math.min(days, 6), tests_valides: 3, tests_a_refaire: 1 },
-      30,
-    ),
+    member(MEMBERS[1]!, bachir, { invitations: 0 }, 1),
+    member(MEMBERS[0]!, awa, { invitations: 2 }, 0.2),
+    member(MEMBERS[2]!, empty, { invitations: Math.min(days, 6) }, 30),
   ];
   return {
     jours: days,

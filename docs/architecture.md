@@ -128,7 +128,7 @@ Tous les textes de phrases sont normalisés en Unicode **NFC** (contrôlé par l
 
 - Identifiants de code et de base en anglais (comme le modèle de données de la spec) ;
   commentaires, documentation et interface en français ; valeurs métier comme dans la spec
-  (`test_en_attente`, `varie`, `principale`…).
+  (`inscrite`, `varie`, `principale`…).
 - Une migration SQL par changement de schéma (`supabase/migrations`), jamais modifiée une fois
   appliquée en production.
 - Aucun secret dans le code : variables d'environnement, modèle dans `.env.example`.
@@ -188,6 +188,9 @@ Tous les textes de phrases sont normalisés en Unicode **NFC** (contrôlé par l
 
 | 23/12/2026 | **Export prêt pour l'entraînement** (après l'analyse du premier export). Aucune voix « examen » avant 10 voix (la toute première était partie dans `test`, et `train` était vide) ; phrase française à côté du texte ; volume monté dans l'export seulement (crête à 90 %, +30 dB au plus) ; textes remis selon les règles d'écriture, avec le texte de l'équipe à côté ; textes douteux marqués « à vérifier » ; tableau Excel pour relire. |
 | 23/12/2026 | **Règles d'écriture** dans un seul fichier (`packages/commun/src/orthographe.json`) : proposées à l'écoute, appliquées à l'export. Les textes enregistrés dans la base ne sont jamais réécrits tout seuls ; le responsable qualité et les admins peuvent corriger un texte déjà validé (Écoute → Textes validés). |
+| 24/12/2026 | **Plus de test d'entrée** (demande des participants) : chaque voix, la principale comprise, commence directement par ses phrases. Les phrases `T0001`-`T0005` et leurs audios restent en base ; la page Écoute vérifie les audios un par un, ce qui suffit. |
+| 24/12/2026 | **Écoute par toute l'équipe** : tout membre écoute toutes les voix de ses langues. Les noms restent réservés au recruteur de la voix et aux admins ; valider ou rejeter garde ses règles (jamais ses propres recrues). |
+| 24/12/2026 | **Réécouter** : l'application joue une copie amplifiée et libère le micro avant (le son brut d'un iPhone est presque inaudible au haut-parleur). Le fichier envoyé reste brut. |
 
 ### Questions encore ouvertes
 

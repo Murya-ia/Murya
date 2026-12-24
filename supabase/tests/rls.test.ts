@@ -79,13 +79,10 @@ describe('compte connecté mais hors équipe', () => {
 });
 
 describe('enregistrements (spec §5.4)', () => {
-  it("un vérificateur ne voit pas les audios des voix qu'il a recrutées, sauf leur test", async () => {
-    expect(await visibleRecordings(recruiterA)).toEqual(
-      [testRecordingOfA, normalRecordingOfB].sort(),
-    );
-    expect(await visibleRecordings(recruiterB)).toEqual(
-      [testRecordingOfA, normalRecordingOfA].sort(),
-    );
+  it('chaque membre écoute toutes les voix de sa langue, invitées par lui ou par un autre', async () => {
+    const all = [testRecordingOfA, normalRecordingOfA, normalRecordingOfB].sort();
+    expect(await visibleRecordings(recruiterA)).toEqual(all);
+    expect(await visibleRecordings(recruiterB)).toEqual(all);
   });
 
   it('un admin voit tout', async () => {

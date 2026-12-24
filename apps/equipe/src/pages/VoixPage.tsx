@@ -1,6 +1,7 @@
-// Recrutement et suivi des voix (spec §5.3), en onglets :
-//   - Suivi : la liste des voix et leurs actions (SuiviVoix.tsx) ;
-//   - Liens : le lien public et les liens de groupe (LiensVoix.tsx) ;
+// Les voix (spec §5.3), en onglets :
+//   - Suivi : la liste des voix, que toute l'équipe peut écouter, et leurs actions
+//     (SuiviVoix.tsx) ;
+//   - Liens : le lien public et les liens de groupe (LiensVoix.tsx), pour ceux qui invitent ;
 //   - Principale, Retraits, Accord : selon le rôle.
 // « + Inviter » crée un lien de groupe ou un lien personnel (InviteForm.tsx).
 
@@ -28,6 +29,7 @@ type Tab = 'suivi' | 'liens' | 'principale' | 'retraits' | 'accord';
 
 export function VoixPage() {
   const { client, member, has } = useTeam();
+  const invites = has('recruteur') || has('admin');
   const [data, setData] = useMemoire<VoixData>(`voix:${member.user_id}`);
   const names = useMemo(() => new Map(data?.names.map((m) => [m.user_id, m.display_name])), [data]);
   const requests = useMemo(() => data?.requests ?? [], [data]);
@@ -65,7 +67,7 @@ export function VoixPage() {
 
   const tabs: { id: Tab; label: string; badge?: number }[] = [
     { id: 'suivi', label: 'Suivi' },
-    { id: 'liens', label: 'Liens' },
+    ...(invites ? [{ id: 'liens' as const, label: 'Liens' }] : []),
     ...(has('admin') || has('qualite') ? [{ id: 'principale' as const, label: 'Principale' }] : []),
     ...(has('admin')
       ? [
@@ -79,9 +81,11 @@ export function VoixPage() {
     <>
       <div className="titre-page">
         <h1>Voix</h1>
-        <button className="bouton-ajout" onClick={() => setInviting((v) => !v)}>
-          {inviting ? 'Fermer' : '+ Inviter'}
-        </button>
+        {invites && (
+          <button className="bouton-ajout" onClick={() => setInviting((v) => !v)}>
+            {inviting ? 'Fermer' : '+ Inviter'}
+          </button>
+        )}
       </div>
       {withdrawTarget && (
         <WithdrawPanel
@@ -94,20 +98,22 @@ export function VoixPage() {
         />
       )}
       {inviting && <InviteForm onCreated={refresh} />}
-      <div className="segments" role="tablist" aria-label="Parties de la page Voix">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            aria-selected={tab === t.id}
-            className={tab === t.id ? 'actif' : ''}
-            onClick={() => setTab(t.id)}
-          >
-            {t.label}
-            {t.badge ? <span className="badge">{t.badge}</span> : null}
-          </button>
-        ))}
-      </div>
+      {tabs.length > 1 && (
+        <div className="segments" role="tablist" aria-label="Parties de la page Voix">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={tab === t.id}
+              className={tab === t.id ? 'actif' : ''}
+              onClick={() => setTab(t.id)}
+            >
+              {t.label}
+              {t.badge ? <span className="badge">{t.badge}</span> : null}
+            </button>
+          ))}
+        </div>
+      )}
       {error && <p className="message erreur">{error}</p>}
       {tab === 'suivi' && (
         <SuiviVoix
