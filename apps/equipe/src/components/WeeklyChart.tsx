@@ -31,6 +31,7 @@ export function WeeklyChart({ weeks }: { weeks: Week[] }) {
     const element = box.current;
     if (!element) return;
     setWidth(Math.max(280, Math.round(element.getBoundingClientRect().width)));
+    if (!('ResizeObserver' in window)) return; // vieux navigateur : la largeur de départ suffit
     const observer = new ResizeObserver(([entry]) => {
       if (entry) setWidth(Math.max(280, Math.round(entry.contentRect.width)));
     });

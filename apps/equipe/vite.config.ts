@@ -26,7 +26,8 @@ export default defineConfig({
   envDir: '../..',
   define: { __BUILD_VERSION__: JSON.stringify(buildVersion()) },
   build: {
-    target: 'es2020',
+    // Téléphones de l'équipe : les plus vieux navigateurs qui lisent les modules.
+    target: ['chrome61', 'safari11'],
     // Les polices restent des fichiers : la politique de sécurité (CSP) interdit les « data: ».
     assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
   },

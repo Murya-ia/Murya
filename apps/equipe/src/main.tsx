@@ -1,3 +1,4 @@
+import '@murya/commun/vieux-navigateurs'; // en premier : complète le navigateur avant tout le reste
 import { createRoot } from 'react-dom/client';
 import '@murya/commun/theme.css';
 import './styles.css';

@@ -1,6 +1,7 @@
 // Partager un lien d'un geste : WhatsApp avec le message déjà écrit, ou copie du lien.
 
 import { useState } from 'react';
+import { copyText } from '@murya/commun/copy';
 
 export function Partage({
   link,
@@ -16,11 +17,10 @@ export function Partage({
   const [copied, setCopied] = useState(false);
 
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(link);
+    if (await copyText(link)) {
       setCopied(true);
       setTimeout(() => setCopied(false), 3000);
-    } catch {
+    } else {
       // Copie refusée par le navigateur : on montre le lien, à copier à la main.
       window.prompt('Copiez ce lien :', link);
     }
