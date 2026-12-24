@@ -1,5 +1,5 @@
 // Parcours complet d'une voix (spec §3) : langue → consentement (ou rappel) → fiche →
-// tutoriel → test → enregistrement. Chaque étape est décidée par la réponse du serveur ;
+// tutoriel → enregistrement. Chaque étape est décidée par la réponse du serveur ;
 // sans réseau, l'app reprend la dernière réponse connue.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -9,6 +9,7 @@ import {
   forgetToken,
   isOffline,
   readLanguage,
+  remainingCount,
   saveLanguage,
   type Session,
 } from './data/session';
@@ -45,7 +46,7 @@ export function VoiceApp({ token }: { token: string }) {
     }
   }, [api]);
 
-  // Le statut de la voix change quand le serveur confirme un envoi (ex. test terminé).
+  // Le statut de la voix change quand le serveur confirme un envoi (ex. série terminée).
   const { queue, state: queueState } = useUploadQueue(
     useCallback(
       (status: string) => {
@@ -147,7 +148,14 @@ export function VoiceApp({ token }: { token: string }) {
       );
     }
     if (voice.rappel_requis && !reminderSeen) {
-      return <ReminderScreen api={api} session={session} onDone={() => setReminderSeen(true)} />;
+      return (
+        <ReminderScreen
+          api={api}
+          session={session}
+          remaining={remainingCount(cache.sentences(), queue.recordedSentenceIds(token))}
+          onDone={() => setReminderSeen(true)}
+        />
+      );
     }
     if (!voice.fiche_remplie) return <ProfileScreen api={api} onDone={reload} />;
     if (!voice.tutoriel_vu) return <TutorialScreen api={api} onDone={reload} />;
@@ -187,5 +195,5 @@ function currentStep(
   if (voice.rappel_requis && !reminderSeen) return 'rappel';
   if (!voice.fiche_remplie) return 'fiche';
   if (!voice.tutoriel_vu) return 'tutoriel';
-  return `enregistrement-${voice.statut}`;
+  return 'enregistrement';
 }

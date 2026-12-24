@@ -1,5 +1,6 @@
-// Après consentement, fiche et tutoriel : choisit entre test, attente, série de phrases, phrases à
-// refaire et fin, selon la réponse du serveur (ou la dernière connue, sans réseau).
+// Après consentement, fiche et tutoriel : choisit entre série de phrases, phrases à refaire,
+// vérification (voix principale) et fin, selon la réponse du serveur (ou la dernière connue, sans
+// réseau). Pas de phrases d'essai : une nouvelle personne enregistre tout de suite.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isConsentRequired, type Api } from '../data/api';
@@ -14,7 +15,7 @@ import { MessageScreen } from './MessageScreen';
 import { RecordScreen } from './RecordScreen';
 import { useScrollToTop } from '../ui/useScrollToTop';
 
-/** Relances automatiques, au plus, quand un test ou une série est fini (le bouton reste là). */
+/** Relances automatiques, au plus, quand une série est finie (le bouton reste là). */
 const AUTO_ADVANCE_TRIES = 3;
 
 export function RecordingFlow({
@@ -85,19 +86,18 @@ export function RecordingFlow({
 
   const finished = useCallback(() => setFinishedLocally(true), []);
 
-  // Test ou série finis : dès que le dernier audio est parti, on demande la suite tout seul, sans
-  // que la personne ait à attendre quelqu'un ou à toucher un bouton. (Voix principale : la séance
-  // finie attend la vérification de l'équipe.)
-  const testDone = data?.etape === 'test' && finishedLocally;
+  // Série finie : dès que le dernier audio est parti, on demande la suite tout seul, sans que la
+  // personne ait à toucher un bouton. (Voix principale : la séance finie attend la vérification
+  // de l'équipe.)
   const seriesDone = data?.etape === 'lot' && !data.seance && finishedLocally;
   const autoTries = useRef({ step: '', count: 0 });
   useEffect(() => {
-    if (!(testDone || seriesDone) || sending > 0) return;
+    if (!seriesDone || sending > 0) return;
     if (autoTries.current.step !== step) autoTries.current = { step, count: 0 };
     if (autoTries.current.count >= AUTO_ADVANCE_TRIES) return;
     autoTries.current.count += 1;
     void load();
-  }, [testDone, seriesDone, sending, step, load]);
+  }, [seriesDone, sending, step, load]);
 
   // Voix principale : audio de référence écouté pour cette séance (mémorisé dans le téléphone).
   const [, setReferenceHeard] = useState(0);
@@ -130,29 +130,12 @@ export function RecordingFlow({
     onFinished: finished,
   };
 
-  if (testDone) {
-    return (
-      <MessageScreen
-        mascotte="bravo"
-        title={t('suite.titre')}
-        action={
-          sending > 0 ? undefined : { label: t('commun.continuer'), onClick: () => void load() }
-        }
-      >
-        <p>{t(sending > 0 ? 'suite.envoi' : 'suite.texte')}</p>
-      </MessageScreen>
-    );
-  }
-  // Voix principale : l'équipe écoute le test avant d'ouvrir les séances.
-  if (data.etape === 'attente') {
-    return <WaitingScreen onRefresh={() => void load()} />;
-  }
   if (data.etape === 'sans_modele') {
     return (
       <MessageScreen
         mascotte="salut"
         title={t('repetition.sans_modele_titre')}
-        action={{ label: t('attente.verifier'), onClick: () => void load() }}
+        action={{ label: t('commun.verifier'), onClick: () => void load() }}
       >
         <p>{t('repetition.sans_modele')}</p>
       </MessageScreen>
@@ -168,7 +151,7 @@ export function RecordingFlow({
       <MessageScreen
         mascotte="bravo"
         title={t('verification.titre', { n: sessionNumber ?? '' })}
-        action={{ label: t('attente.verifier'), onClick: () => void load() }}
+        action={{ label: t('commun.verifier'), onClick: () => void load() }}
       >
         <p>{t('verification.texte')}</p>
         {sending > 0 && <p className="message alerte">{t('fin.envois_restants')}</p>}
@@ -210,16 +193,6 @@ export function RecordingFlow({
         token={token}
         onMore={openNextSeries}
       />
-    );
-  }
-  if (data.etape === 'test') {
-    return (
-      <>
-        {session.voix?.statut === 'test_a_refaire' && (
-          <TestFeedback message={session.voix.message_test} />
-        )}
-        <RecordScreen key="test" mode="test" sentences={data.phrases} {...common} />
-      </>
     );
   }
   // Série : les phrases à refaire d'abord, puis celles de la série (sans doublon).
@@ -311,33 +284,4 @@ function markReferenceHeard(session: number): void {
   } catch {
     // Stockage indisponible : l'écran de référence reviendra à la prochaine ouverture.
   }
-}
-
-function WaitingScreen({ onRefresh }: { onRefresh: () => void }) {
-  const t = useT();
-  return (
-    <MessageScreen
-      mascotte="bravo"
-      title={t('attente.titre')}
-      action={{ label: t('attente.verifier'), onClick: onRefresh }}
-    >
-      <p>{t('attente.texte')}</p>
-    </MessageScreen>
-  );
-}
-
-function TestFeedback({ message }: { message: string | null }) {
-  const t = useT();
-  return (
-    <div className="message alerte">
-      <p>
-        <strong>{t('attente.refaire')}</strong>
-      </p>
-      {message && (
-        <p>
-          {t('attente.message')} {message}
-        </p>
-      )}
-    </div>
-  );
 }

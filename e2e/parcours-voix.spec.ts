@@ -1,18 +1,11 @@
 // Parcours complet d'une voix (spec §3) : lien d'invitation → langue → accord → fiche →
-// tutoriel → test de 5 phrases enregistrées au micro → envoi → lot ouvert tout seul.
+// tutoriel → première phrase enregistrée au micro, réécoutée, validée → envoi.
 // Puis l'accès ouvert : lien de groupe → participation créée → série → « Encore ».
 // Le faux serveur ci-dessous joue le rôle de l'API et de R2, et garde ce qu'il reçoit.
 
 import { expect, test, type Page, type Route } from '@playwright/test';
 
 const TOKEN = 'E2eJetonDessai_0123456789abcdefghijklmnopqr'; // 43 caractères
-const TEST_SENTENCES = [1, 2, 3, 4, 5].map((n) => ({
-  id: n,
-  code: `TEST0${n}`,
-  texte: `Phrase de test numéro ${n}.`,
-  version: 1,
-}));
-
 const LOT_SENTENCES = Array.from({ length: 12 }, (_, i) => ({
   id: 101 + i,
   code: `LOT${101 + i}`,
@@ -29,7 +22,7 @@ const SERIES = [
 );
 
 interface Server {
-  /** Séries (accès ouvert) au lieu du test et du lot ; `current` : série en cours. */
+  /** Séries de deux phrases (accès ouvert) au lieu du lot ; `current` : série en cours. */
   series: { current: number } | null;
   registrations: Record<string, unknown>[];
   /** Version de l'accord en vigueur : en changer oblige la voix à l'accepter de nouveau. */
@@ -38,6 +31,8 @@ interface Server {
   profile: Record<string, unknown> | null;
   tutorial: boolean;
   deposits: string[];
+  /** Fichiers WAV reçus, tels que l'appli les a envoyés. */
+  files: Buffer[];
   confirmed: Record<string, unknown>[];
   authorizations: Set<string>;
 }
@@ -51,6 +46,7 @@ async function fakeServer(page: Page, options: { open?: boolean } = {}): Promise
     profile: null,
     tutorial: false,
     deposits: [],
+    files: [],
     confirmed: [],
     authorizations: new Set(),
   };
@@ -63,7 +59,10 @@ async function fakeServer(page: Page, options: { open?: boolean } = {}): Promise
     });
 
   await page.route('https://r2.essai/**', async (route) => {
-    if (route.request().method() === 'PUT') server.deposits.push(route.request().url());
+    if (route.request().method() === 'PUT') {
+      server.deposits.push(route.request().url());
+      server.files.push(route.request().postDataBuffer() ?? Buffer.alloc(0));
+    }
     await route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' } });
   });
 
@@ -133,12 +132,11 @@ async function fakeServer(page: Page, options: { open?: boolean } = {}): Promise
           reglages: { verifications: null, duree_max_s: 20, pause_toutes: 50 },
           voix: server.consent && {
             numero: 'V042',
-            statut: recorded.size >= 5 ? 'active' : 'inscrite',
+            statut: recorded.size > 0 ? 'active' : 'inscrite',
             consentement_a_jour: consentGiven,
             rappel_requis: false,
             fiche_remplie: server.profile !== null,
             tutoriel_vu: server.tutorial,
-            message_test: null,
             principale: false,
           },
         });
@@ -153,16 +151,11 @@ async function fakeServer(page: Page, options: { open?: boolean } = {}): Promise
         return json(route, { ok: true });
       case '/voix/phrases':
         if (server.series) return json(route, seriesStep(server.series.current));
-        return recorded.size >= 5
-          ? json(route, {
-              etape: 'lot',
-              a_refaire: [],
-              phrases: LOT_SENTENCES.map((s) => ({ ...s, enregistree: recorded.has(s.id) })),
-            })
-          : json(route, {
-              etape: 'test',
-              phrases: TEST_SENTENCES.map((s) => ({ ...s, enregistree: recorded.has(s.id) })),
-            });
+        return json(route, {
+          etape: 'lot',
+          a_refaire: [],
+          phrases: LOT_SENTENCES.map((s) => ({ ...s, enregistree: recorded.has(s.id) })),
+        });
       case '/voix/envoi/preparer':
         return json(route, {
           url: `https://r2.essai/dje/varie/V042/${String(body?.id)}.wav`,
@@ -173,10 +166,7 @@ async function fakeServer(page: Page, options: { open?: boolean } = {}): Promise
         });
       case '/voix/envoi/confirmer':
         server.confirmed.push(body ?? {});
-        return json(route, {
-          statut_voix: server.confirmed.length >= 5 ? 'active' : 'inscrite',
-          deja_recu: false,
-        });
+        return json(route, { statut_voix: 'active', deja_recu: false });
       default:
         return json(route, { erreur: 'introuvable' }, 404);
     }
@@ -205,10 +195,33 @@ async function recordSentence(page: Page) {
   throw new Error('enregistrement refusé à chaque essai');
 }
 
-test("parcours d'une nouvelle voix, du lien jusqu'au lot ouvert après le test", async ({
-  page,
-}) => {
+/** Note chaque son joué : sa force (crête, de 0 à 1) et s'il est allé jusqu'au bout. */
+async function watchPlayback(page: Page) {
+  await page.addInitScript(() => {
+    const played: { src: string; ended: boolean }[] = [];
+    Object.assign(window, { played });
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+      const entry = { src: this.src, ended: false };
+      this.addEventListener('ended', () => (entry.ended = true));
+      played.push(entry);
+      return play.call(this);
+    };
+  });
+}
+
+/** Crête (0 à 1) du dernier son joué, relu depuis son fichier WAV. */
+async function lastPlayedPeak(page: Page): Promise<number> {
+  return page.evaluate(async () => {
+    const { played } = window as unknown as { played: { src: string }[] };
+    const bytes = await (await fetch(played.at(-1)!.src)).arrayBuffer();
+    return new Int16Array(bytes, 44).reduce((max, v) => Math.max(max, Math.abs(v)), 0) / 32_768;
+  });
+}
+
+test("parcours d'une nouvelle voix, du lien jusqu'à ses premières phrases", async ({ page }) => {
   const server = await fakeServer(page);
+  await watchPlayback(page);
   await page.goto(`/i/${TOKEN}`);
 
   // Le jeton quitte aussitôt la barre d'adresse.
@@ -241,16 +254,14 @@ test("parcours d'une nouvelle voix, du lien jusqu'au lot ouvert après le test",
     .or(page.getByRole('button', { name: "J'ai compris" }))
     .click();
 
-  // Test : 5 phrases, au micro.
-  for (let n = 1; n <= 5; n++) {
-    await expect(page.getByText(`Phrase de test numéro ${n}.`)).toBeVisible();
-    await recordSentence(page);
-  }
-
-  // La suite s'ouvre toute seule : aucun bouton à toucher, personne à attendre.
-  await expect(page.getByText('Phrase du lot numéro 1.')).toBeVisible({ timeout: 30_000 });
+  // Tout de suite les vraies phrases, et ce qu'il reste à faire.
+  await expect(page.getByText('Phrase du lot numéro 1.')).toBeVisible();
+  await expect(page.getByText('Il vous reste 12 phrases')).toBeVisible();
   await expect(page.getByText('1 / 12')).toBeVisible();
-  expect(server.confirmed).toHaveLength(5);
+  await recordSentence(page);
+  await expect(page.getByText('Phrase du lot numéro 2.')).toBeVisible();
+  await expect(page.getByText('Il vous reste 11 phrases')).toBeVisible();
+  await expect.poll(() => server.confirmed.length).toBe(1);
 
   // Ce que le serveur a reçu.
   expect(server.consent).toMatchObject({
@@ -258,13 +269,61 @@ test("parcours d'une nouvelle voix, du lien jusqu'au lot ouvert après le test",
     nom: 'Essai Bout-en-bout',
   });
   expect(server.profile).toMatchObject({ sexe: 'femme', tranche_age: '26-40' });
-  expect(server.deposits).toHaveLength(5);
+  expect(server.deposits).toHaveLength(1);
   // Chaque confirmation renvoie le jeton d'envoi reçu à la préparation (un seul appel à la base).
   for (const confirmation of server.confirmed) {
     expect(confirmation.jeton_envoi).toBe(`jeton-${String(confirmation.id)}`);
   }
-  expect(new Set(server.confirmed.map((c) => c.phrase_id))).toEqual(new Set([1, 2, 3, 4, 5]));
+  expect(server.confirmed.map((c) => c.phrase_id)).toEqual([101]);
   expect([...server.authorizations]).toEqual([`Bearer ${TOKEN}`]);
+});
+
+test('réécouter sa phrase : on l’entend, on peut l’arrêter, puis valider', async ({ page }) => {
+  const server = await fakeServer(page);
+  Object.assign(server, { consent: { consentement_id: 1 }, profile: {}, tutorial: true });
+  await watchPlayback(page);
+  await page.goto(`/i/${TOKEN}`);
+  await page.getByRole('button', { name: 'Français' }).click();
+
+  await page.getByRole('button', { name: 'Touchez pour enregistrer' }).click();
+  await expect(page.getByText(/Parlez maintenant… [2-9] \//)).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Parlez maintenant…' }).click();
+
+  // Le bouton montre que le son joue, puis revient tout seul à la fin.
+  const replay = page.getByRole('button', { name: 'Réécouter' });
+  const stop = page.getByRole('button', { name: 'Arrêter' });
+  await replay.click();
+  await expect(stop).toBeVisible();
+  await expect(replay).toBeVisible({ timeout: 15_000 });
+  const played = () =>
+    page.evaluate(() => (window as unknown as { played: { ended: boolean }[] }).played);
+  expect(await played()).toMatchObject([{ ended: true }]);
+  expect(await lastPlayedPeak(page)).toBeGreaterThan(0.15);
+
+  // Réécouter encore, et arrêter au milieu.
+  await replay.click();
+  await stop.click();
+  await expect(replay).toBeVisible();
+  expect(await played()).toHaveLength(2);
+
+  // Le micro a été libéré pour l'écoute : recommencer et valider marchent toujours.
+  await page.getByRole('button', { name: 'Recommencer' }).click();
+  await expect(page.getByText(/Parlez maintenant… [2-9] \//)).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Parlez maintenant…' }).click();
+  await replay.click();
+  await expect(stop).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Valider', exact: true })
+    .or(page.getByRole('button', { name: 'Valider quand même' }))
+    .click();
+  await expect(page.getByText('Phrase du lot numéro 2.')).toBeVisible();
+  await expect.poll(() => server.confirmed.map((c) => c.phrase_id)).toEqual([101]);
+  // Le fichier envoyé reste le son brut du micro, très bas.
+  const sent = server.files[0]!;
+  let peak = 0;
+  for (let i = 44; i < sent.length; i += 2) peak = Math.max(peak, Math.abs(sent.readInt16LE(i)));
+  expect(peak / 32_768).toBeLessThan(0.03);
+  expect(peak).toBeGreaterThan(0);
 });
 
 test('lien de groupe : participer sans compte, finir une série, en refaire une', async ({

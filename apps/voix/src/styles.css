@@ -472,14 +472,28 @@ button.lien {
 
 .progression {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  font-weight: 700;
+  flex-direction: column;
+  gap: 8px;
   font-variant-numeric: tabular-nums;
 }
 
+.progression-texte {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  color: var(--gris);
+}
+
+/* « Il vous reste 12 phrases » : ce qu'on regarde en premier, à chaque phrase. */
+.restantes {
+  font-size: 1.15rem;
+  color: var(--vert);
+}
+
 .progression progress {
-  flex: 1;
+  width: 100%;
   height: 10px;
   appearance: none;
   border: none;
@@ -528,6 +542,10 @@ button.lien {
 .phrase.prompt-oral {
   border-color: var(--vert);
   box-shadow: inset 0 0 0 2px var(--vert);
+}
+
+.centre-texte {
+  text-align: center;
 }
 
 .traduire-rappel {

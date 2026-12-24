@@ -51,6 +51,9 @@ export function TutorialScreen({ api, onDone }: { api: Api; onDone: () => void }
           <Icon name="ecouter" /> {t('tutoriel.conseil_calme')}
         </li>
         <li>
+          <Icon name="attention" /> {t('tutoriel.conseil_micro')}
+        </li>
+        <li>
           <Icon name="micro" /> {t('tutoriel.conseil_distance')}
         </li>
         <li>
