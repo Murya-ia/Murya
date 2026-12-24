@@ -22,6 +22,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "budget": "node scripts/budget.mjs",
+    "vieux-telephones": "node scripts/vieux-telephones.mjs",
     "e2e": "playwright test"
   },
   "devDependencies": {
@@ -29,6 +30,7 @@
     "@playwright/test": "^1.57.0",
     "@resvg/resvg-wasm": "^2.6.2",
     "@types/node": "^26.6.5",
+    "esbuild": "^0.28.2",
     "prettier": "^3.9.10",
     "supabase": "^2.122.0",
     "typescript": "^7.0.2",

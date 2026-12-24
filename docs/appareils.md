@@ -29,6 +29,32 @@ problématiques avant le lancement. Ajoutez une ligne par test (rapport copié d
   pour 5,1 s (~94 Ko/s, soit environ 1,7 Go pour les 5 h prévues). Voix à -38,8 dBFS, même
   bruit de fond (-70,7 dBFS). Envoi en 2,7 s.
 
+## Ce que l'app des voix accepte (24/12/2026)
+
+Simulé et vérifié par `npm run e2e` (`e2e/telephones.spec.ts`), pas encore sur de vrais vieux
+téléphones :
+
+| Situation                                       | Ce que fait l'app                                                                                       |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Navigateur ancien (Chrome 53+, Safari 11+)      | Syntaxe de 2015, script classique, fonctions manquantes ajoutées (`packages/commun/vieux-navigateurs`). |
+| Pas d'AudioWorklet                              | Enregistrement par ScriptProcessor (`micro.capture = "script"`), conversion 16 kHz en JavaScript.       |
+| Micro refusé ou muet en son brut                | Deuxième essai avec les réglages du téléphone (`micro.reglages_du_telephone = true`).                   |
+| Micro pris par un appel, écran éteint           | La prise est abandonnée, le micro rendu, et un message propose de recommencer.                          |
+| Téléphone plein                                 | La phrase reste en mémoire et part tout de suite ; un message demande de garder l'app ouverte.          |
+| Lien ouvert dans Facebook, Instagram, TikTok…   | On propose Chrome (ou Safari), sans obliger.                                                            |
+| Écrans de 280 à 768 px, texte agrandi de moitié | Rien ne déborde, aucun bouton coupé.                                                                    |
+
+Après chaque build, `npm run vieux-telephones` refuse une syntaxe trop récente (page blanche assurée
+sur un vieux navigateur).
+
+### Ce qui ne marchera pas
+
+- **Android 6 et plus anciens (avant 2017)**, sauf avec Firefox : ces téléphones ne connaissent pas
+  l'autorité qui signe le certificat des adresses `workers.dev` (Let's Encrypt, ISRG Root X1). Ils
+  affichent une alerte de sécurité avant même l'app. Seul un nom de domaine à nous, avec une autre
+  autorité, peut le régler.
+- **Téléphones à touches** (KaiOS et autres) : non pris en charge.
+
 ## À tester encore
 
 - Un Android ancien (Chrome), idéalement d'entrée de gamme.

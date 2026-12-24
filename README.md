@@ -21,7 +21,7 @@ api/              API sans état (Cloudflare Worker) : jetons, URL signées R2
 supabase/         schéma SQL (migrations), tests de la base
 worker/           worker Python : vérifications audio, sauvegardes, exports
 infra/            essai de charge (k6), réglages du stockage
-scripts/          outils (budget de poids)
+scripts/          outils (budget de poids, vieux téléphones)
 docs/             documentation
 ```
 
@@ -80,7 +80,7 @@ npm run format:check
 ```
 
 ```bash
-npm run build && npm run budget
+npm run build && npm run budget && npm run vieux-telephones
 ```
 
 Worker Python (vérifications audio, sauvegardes, exports), depuis le dossier `worker` :
