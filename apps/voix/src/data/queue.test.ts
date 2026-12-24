@@ -144,7 +144,7 @@ describe('UploadQueue', () => {
     await vi.advanceTimersByTimeAsync(10 * 60_000);
     expect(store.data.get('a')?.blocked).toBe('format_invalide');
     expect(net.received.has('b')).toBe(true);
-    expect(queue.state).toEqual({ pending: 1, blocked: 1, paused: null });
+    expect(queue.state).toEqual({ pending: 1, blocked: 1, paused: null, unsaved: 0 });
   });
 
   it("s'arrête si le lien a expiré, sans rien effacer, et repart à la demande", async () => {
@@ -160,7 +160,7 @@ describe('UploadQueue', () => {
     queue.retryNow();
     await flush();
     expect(net.received.has('a')).toBe(true);
-    expect(queue.state).toEqual({ pending: 0, blocked: 0, paused: null });
+    expect(queue.state).toEqual({ pending: 0, blocked: 0, paused: null, unsaved: 0 });
   });
 
   it("nouvelle version de l'accord : garde les audios, et les envoie une fois l'accord donné", async () => {
@@ -232,5 +232,27 @@ describe('UploadQueue', () => {
     await queue.add(audio('a', 1));
     await flush();
     expect(net.log.filter((l) => l.startsWith('confirm'))).toEqual(['confirm b', 'confirm a']);
+  });
+
+  it('téléphone plein : l’audio part quand même, et on sait qu’il n’est pas gardé', async () => {
+    const net = fakeTransport();
+    const full = async () => {
+      throw new DOMException('Plus de place', 'QuotaExceededError');
+    };
+    const queue = new UploadQueue({ all: full, put: full, remove: full }, net.transport);
+    await queue.start();
+    net.failures.push({ step: 'upload', error: offline() });
+    await queue.add(audio('a'));
+    await flush();
+    expect(queue.state).toMatchObject({ pending: 1, unsaved: 1 });
+    expect(queue.recordedSentenceIds('jeton')).toEqual(new Set([1]));
+
+    // Le réseau revient : il part, et la file continue avec le suivant.
+    queue.retryNow();
+    await flush();
+    await queue.add({ ...audio('b', 2), sentenceId: 2 });
+    await flush();
+    expect(net.received).toEqual(new Set(['a', 'b']));
+    expect(queue.state).toMatchObject({ pending: 0, unsaved: 0 });
   });
 });

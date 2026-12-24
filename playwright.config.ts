@@ -42,6 +42,10 @@ function fakeMicrophone(): string {
 }
 
 const PORT = Number(process.env.E2E_PORT ?? 5173);
+/** L'app construite, telle que les téléphones la reçoivent (le serveur de développement ne sert que
+ * du code récent). Dossier à part : jamais confondue avec ce qu'on met en ligne. */
+const BUILT_PORT = PORT + 1000;
+const BUILT = '--outDir ../../node_modules/.cache/voix-essai';
 
 export default defineConfig({
   testDir: 'e2e',
@@ -62,11 +66,29 @@ export default defineConfig({
       ],
     },
   },
-  webServer: {
-    command: `npm run dev -w @murya/voix -- --port ${PORT} --strictPort`,
-    url: `http://localhost:${PORT}`,
-    reuseExistingServer: true,
-    timeout: 120_000,
-    env: { VITE_API_URL: 'https://api.essai' },
-  },
+  projects: [
+    { name: 'parcours', testMatch: 'parcours-voix.spec.ts' },
+    {
+      name: 'telephones',
+      testMatch: 'telephones.spec.ts',
+      // Le service worker cacherait les requêtes au faux serveur.
+      use: { baseURL: `http://localhost:${BUILT_PORT}`, serviceWorkers: 'block' },
+    },
+  ],
+  webServer: [
+    {
+      command: `npm run dev -w @murya/voix -- --port ${PORT} --strictPort`,
+      url: `http://localhost:${PORT}`,
+      reuseExistingServer: true,
+      timeout: 120_000,
+      env: { VITE_API_URL: 'https://api.essai' },
+    },
+    {
+      command: `npm run build -w @murya/voix -- ${BUILT} --emptyOutDir && npm run preview -w @murya/voix -- ${BUILT} --port ${BUILT_PORT} --strictPort`,
+      url: `http://localhost:${BUILT_PORT}`,
+      reuseExistingServer: false,
+      timeout: 120_000,
+      env: { VITE_API_URL: 'https://api.essai' },
+    },
+  ],
 });

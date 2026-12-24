@@ -19,24 +19,33 @@ import {
   type AudioMetrics,
   type ClientProblem,
 } from '@murya/commun';
-import { MicrophoneError, Recorder, type MicrophoneProblem } from '../audio/recorder';
+import {
+  isDeadSilence,
+  MicrophoneError,
+  Recorder,
+  type MicrophoneProblem,
+} from '../audio/recorder';
 import { resample } from '../audio/resample';
 import { useReplay } from '../audio/useReplay';
 import type { Api } from '../data/api';
 import type { UploadQueue } from '../data/queue';
 import { isOffline, type Sentence, type Session } from '../data/session';
 import { useT, type TextKey } from '../i18n/i18n';
+import { hostApp, iphoneBrowser, isChrome, phoneKind } from '../phone';
 import { Icon } from '../ui/icons';
 import { KeepPlaceToggle } from '../ui/KeepPlace';
-import { LevelMeter } from '../ui/LevelMeter';
+import { LevelMeter, type ShowLevel } from '../ui/LevelMeter';
 import { Mascotte } from '../ui/Mascotte';
 import { ModelButton } from '../ui/ModelButton';
+import { OpenElsewhere } from '../ui/OpenElsewhere';
 import { Remaining } from '../ui/Remaining';
 
 /** Fréquence des voix variées (spec §4.1). La voix principale garde celle du téléphone (§4.2). */
 const VARIED_RATE = 16_000;
 /** Après ce nombre d'essais refusés sur une phrase, on propose « Valider quand même ». */
 const ATTEMPTS_BEFORE_OVERRIDE = 2;
+/** Le micro ne s'ouvre pas : après ce délai, on rappelle que le téléphone pose une question. */
+const PERMISSION_HINT_MS = 3000;
 
 type Phase = 'pret' | 'ouverture' | 'enregistrement' | 'traitement' | 'resultat' | 'pause';
 export type RecordMode = 'lot' | 'refaire';
@@ -104,11 +113,15 @@ export function RecordScreen({
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [micProblem, setMicProblem] = useState<MicrophoneProblem | null>(null);
   const [skipError, setSkipError] = useState<string | null>(null);
-  const [level, setLevel] = useState(0);
+  const [hint, setHint] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [validatedHere, setValidatedHere] = useState(0);
+  // Prise coupée par un appel, l'écran éteint ou une autre application.
+  const [interrupted, setInterrupted] = useState(false);
 
+  const meter = useRef<ShowLevel>(null);
   const recorder = useRef<Recorder | null>(null);
+  const saving = useRef(false);
   const recording = useRef(false);
   const startedAt = useRef(0);
   const replay = useReplay(take?.url, releaseMicrophone);
@@ -121,14 +134,29 @@ export function RecordScreen({
   // Libère le micro en quittant l'écran ; garde l'écran allumé pendant la séance.
   useEffect(() => {
     let wakeLock: { release(): Promise<void> } | undefined;
-    void (
-      navigator as Navigator & { wakeLock?: { request(t: 'screen'): Promise<typeof wakeLock> } }
-    ).wakeLock
-      ?.request('screen')
-      .then((lock) => (wakeLock = lock))
-      .catch(() => {});
+    const keepAwake = () =>
+      void (
+        navigator as Navigator & { wakeLock?: { request(t: 'screen'): Promise<typeof wakeLock> } }
+      ).wakeLock
+        ?.request('screen')
+        .then((lock) => (wakeLock = lock))
+        .catch(() => {});
+    // Appel, écran éteint, autre application : le téléphone coupe le micro sans prévenir, et ne
+    // le rend pas toujours. On le libère, et on le rouvrira au prochain enregistrement.
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') return keepAwake();
+      if (recording.current) {
+        recording.current = false;
+        setInterrupted(true);
+        setPhase('pret');
+      }
+      releaseMicrophone();
+    };
+    keepAwake();
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
-      void recorder.current?.close();
+      document.removeEventListener('visibilitychange', onVisibility);
+      releaseMicrophone();
       void wakeLock?.release();
     };
   }, []);
@@ -136,10 +164,19 @@ export function RecordScreen({
   useEffect(() => {
     if (phase !== 'enregistrement') return;
     const timer = setInterval(
-      () => setElapsed((performance.now() - startedAt.current) / 1000),
+      () => setElapsed(Math.floor((performance.now() - startedAt.current) / 1000)),
       100,
     );
     return () => clearInterval(timer);
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase !== 'ouverture') return;
+    const timer = setTimeout(() => setHint(true), PERMISSION_HINT_MS);
+    return () => {
+      clearTimeout(timer);
+      setHint(false);
+    };
   }, [phase]);
 
   useEffect(
@@ -152,11 +189,13 @@ export function RecordScreen({
   async function start() {
     setMicProblem(null);
     setSkipError(null);
+    setInterrupted(false);
     setTake(null);
     try {
-      if (!recorder.current) {
+      if (!recorder.current?.usable) {
+        releaseMicrophone();
         setPhase('ouverture');
-        recorder.current = await Recorder.open(setLevel);
+        recorder.current = await Recorder.open((rms) => meter.current?.(rms));
       }
       startedAt.current = performance.now();
       setElapsed(0);
@@ -175,7 +214,26 @@ export function RecordScreen({
     if (!rec || !recording.current) return;
     recording.current = false;
     setPhase('traitement');
+    try {
+      await prepare(rec);
+    } catch {
+      // Mémoire pleine, moteur audio en panne : on ne reste jamais bloqué sur « Un instant… ».
+      releaseMicrophone();
+      setMicProblem('autre');
+      setPhase('pret');
+    }
+  }
+
+  /** Du son brut à la prise à réécouter et valider. */
+  async function prepare(rec: Recorder) {
     const raw = await rec.stop();
+    if (isDeadSilence(raw)) {
+      // Le micro n'a rien donné : ce n'est pas la voix de la personne. On le rouvrira.
+      releaseMicrophone();
+      setMicProblem('muet');
+      setPhase('pret');
+      return;
+    }
     const rate = principal ? rec.sampleRate : VARIED_RATE;
     const samples = await resample(raw, rec.sampleRate, rate);
     const metrics = analyzeSamples(samples, rate);
@@ -198,12 +256,14 @@ export function RecordScreen({
 
   /** Le micro se rouvre tout seul au prochain enregistrement. */
   function releaseMicrophone() {
-    void recorder.current?.close();
+    recorder.current?.close();
     recorder.current = null;
   }
 
   async function validate(override = false) {
-    if (!take || !current) return;
+    // Deux touchers rapides sur un téléphone lent : une seule prise.
+    if (!take || !current || saving.current) return;
+    saving.current = true;
     const m = take.metrics;
     await queue.add({
       id: newUuid(),
@@ -223,6 +283,7 @@ export function RecordScreen({
       mic: take.mic,
       createdAt: Date.now(),
     });
+    saving.current = false;
     next(current.id, validatedHere + 1);
   }
 
@@ -296,7 +357,7 @@ export function RecordScreen({
       {isPrompt && <p className="aide traduire-rappel">{t('traduction.rappel')}</p>}
       {repetition && !isPrompt && <ModelButton api={api} sentenceId={current.id} />}
 
-      <LevelMeter rms={level} active={phase === 'enregistrement'} />
+      <LevelMeter ref={meter} active={phase === 'enregistrement'} />
 
       {phase !== 'resultat' ? (
         <div className="centre">
@@ -320,13 +381,14 @@ export function RecordScreen({
           )}
           <p className="chrono">
             {phase === 'enregistrement'
-              ? `${t('enregistrement.en_cours')} ${Math.floor(elapsed)} / ${maxSeconds} s`
+              ? `${t('enregistrement.en_cours')} ${elapsed} / ${maxSeconds} s`
               : phase === 'ouverture'
                 ? t('enregistrement.ouverture_micro')
                 : phase === 'traitement'
                   ? t('enregistrement.traitement')
                   : t('enregistrement.toucher')}
           </p>
+          {hint && <p className="aide centre-texte">{t('micro.autoriser')}</p>}
         </div>
       ) : (
         take && (
@@ -370,7 +432,8 @@ export function RecordScreen({
         )
       )}
 
-      {micProblem && <MicHelp problem={micProblem} />}
+      {interrupted && <p className="message alerte">{t('enregistrement.interrompu')}</p>}
+      {micProblem && <MicHelp problem={micProblem} token={token} />}
       {skipError && <p className="message erreur">{skipError}</p>}
 
       {mode === 'lot' && phase !== 'enregistrement' && (
@@ -384,19 +447,38 @@ export function RecordScreen({
 }
 
 /** Marche à suivre quand le micro est bloqué ou absent (spec §10). */
-function MicHelp({ problem }: { problem: MicrophoneProblem }) {
+function MicHelp({ problem, token }: { problem: MicrophoneProblem; token: string }) {
   const t = useT();
-  if (problem !== 'refuse') {
-    return <p className="message erreur">{t(`micro.${problem}` as TextKey)}</p>;
-  }
+  const kind = phoneKind();
+  const app = hostApp();
   return (
-    <div className="message erreur">
-      <p>
-        <strong>{t('micro.refuse_titre')}</strong>
-      </p>
-      <p>{t('micro.refuse_android')}</p>
-      <p>{t('micro.refuse_iphone')}</p>
-    </div>
+    <>
+      <div className="message erreur" role="alert">
+        {problem !== 'refuse' ? (
+          <p>{t(`micro.${problem}` as TextKey)}</p>
+        ) : (
+          <>
+            <p>
+              <strong>{t('micro.refuse_titre')}</strong>
+            </p>
+            {app ? (
+              <p>{t('micro.refuse_application', { application: app })}</p>
+            ) : kind === 'iphone' ? (
+              <p>{t('micro.refuse_iphone', { navigateur: iphoneBrowser() })}</p>
+            ) : (
+              <>
+                <p>{t('micro.refuse_android')}</p>
+                <p>{t('micro.refuse_android_reglages')}</p>
+              </>
+            )}
+          </>
+        )}
+      </div>
+      {/* Rien n'y fait ? Le même lien, dans un navigateur où le micro marche. */}
+      {(app || (kind === 'android' && !isChrome())) && problem !== 'absent' && (
+        <OpenElsewhere link={`${location.origin}/i/${token}`} />
+      )}
+    </>
   );
 }
 

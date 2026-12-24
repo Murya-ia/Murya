@@ -1,0 +1,194 @@
+// Faux serveur des essais de bout en bout : il joue le rôle de l'API et de R2, et garde ce qu'il
+// reçoit. Partagé par tous les fichiers d'essais.
+
+import { expect, type Page, type Route } from '@playwright/test';
+
+export const TOKEN = 'E2eJetonDessai_0123456789abcdefghijklmnopqr'; // 43 caractères
+const LOT_SENTENCES = Array.from({ length: 12 }, (_, i) => ({
+  id: 101 + i,
+  code: `LOT${101 + i}`,
+  texte: `Phrase du lot numéro ${i + 1}.`,
+  version: 1,
+}));
+
+/** Accès ouvert : séries de deux phrases, pour un essai court. */
+const SERIES = [
+  [201, 202],
+  [203, 204],
+].map((ids) =>
+  ids.map((id) => ({ id, code: `S${id}`, texte: `Phrase de série ${id}.`, version: 1 })),
+);
+
+export interface Server {
+  /** Séries de deux phrases (accès ouvert) au lieu du lot ; `current` : série en cours. */
+  series: { current: number } | null;
+  registrations: Record<string, unknown>[];
+  /** Version de l'accord en vigueur : en changer oblige la voix à l'accepter de nouveau. */
+  consentVersion: number;
+  consent: Record<string, unknown> | null;
+  profile: Record<string, unknown> | null;
+  tutorial: boolean;
+  deposits: string[];
+  /** Fichiers WAV reçus, tels que l'appli les a envoyés. */
+  files: Buffer[];
+  confirmed: Record<string, unknown>[];
+  authorizations: Set<string>;
+}
+
+export async function fakeServer(page: Page, options: { open?: boolean } = {}): Promise<Server> {
+  const server: Server = {
+    series: options.open ? { current: 1 } : null,
+    registrations: [],
+    consentVersion: 1,
+    consent: null,
+    profile: null,
+    tutorial: false,
+    deposits: [],
+    files: [],
+    confirmed: [],
+    authorizations: new Set(),
+  };
+  const json = (route: Route, body: unknown, status = 200) =>
+    route.fulfill({
+      status,
+      contentType: 'application/json',
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      body: JSON.stringify(body),
+    });
+
+  await page.route('https://r2.essai/**', async (route) => {
+    if (route.request().method() === 'PUT') {
+      server.deposits.push(route.request().url());
+      server.files.push(route.request().postDataBuffer() ?? Buffer.alloc(0));
+    }
+    await route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' } });
+  });
+
+  await page.route('https://api.essai/**', async (route) => {
+    const request = route.request();
+    if (request.method() === 'OPTIONS') {
+      return route.fulfill({
+        status: 204,
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+          'Access-Control-Allow-Methods': 'GET, POST',
+        },
+      });
+    }
+    server.authorizations.add(request.headers()['authorization'] ?? '');
+    const path = new URL(request.url()).pathname;
+    const body = request.postDataJSON() as Record<string, unknown> | null;
+    const recorded = new Set(server.confirmed.map((c) => c.phrase_id));
+    // Réponse d'une série, comme la fonction SQL `voice_sentences`.
+    const seriesStep = (current: number) => {
+      const sentences = SERIES[current - 1]!.map((s) => ({
+        ...s,
+        enregistree: recorded.has(s.id),
+      }));
+      const done = sentences.every((s) => s.enregistree);
+      return {
+        etape: done ? 'fin' : 'lot',
+        a_refaire: [],
+        phrases: done ? [] : sentences,
+        serie: current,
+        total: recorded.size,
+        encore: current < SERIES.length ? 2 : 0,
+      };
+    };
+
+    // Accord changé depuis la dernière fois : le serveur refuse tout, sauf de l'accepter.
+    const consentGiven = server.consent?.consentement_id === server.consentVersion;
+    if (!consentGiven && ['/voix/phrases', '/voix/encore', '/voix/envoi/preparer'].includes(path)) {
+      return json(route, { erreur: 'consentement_requis' }, 409);
+    }
+
+    switch (path) {
+      case '/inscription':
+        server.registrations.push(body ?? {});
+        return body?.groupe === 'ferme22'
+          ? json(route, { erreur: 'groupe_ferme' }, 410)
+          : json(route, { jeton: TOKEN });
+      case '/voix/encore':
+        if (seriesStep(server.series!.current).etape === 'fin') server.series!.current += 1;
+        return json(route, seriesStep(server.series!.current));
+      case '/voix/session':
+        return json(route, {
+          langue: 'dje',
+          consentement: {
+            id: server.consentVersion,
+            version: server.consentVersion,
+            points: ['enregistrement', 'majeur'],
+            textes: {
+              fr: {
+                intro: 'Accord de test.',
+                points: { enregistrement: 'J’accepte d’être enregistré.', majeur: 'J’ai 18 ans.' },
+              },
+            },
+            audios: {},
+          },
+          reglages: { verifications: null, duree_max_s: 20, pause_toutes: 50 },
+          voix: server.consent && {
+            numero: 'V042',
+            statut: recorded.size > 0 ? 'active' : 'inscrite',
+            consentement_a_jour: consentGiven,
+            rappel_requis: false,
+            fiche_remplie: server.profile !== null,
+            tutoriel_vu: server.tutorial,
+            principale: false,
+          },
+        });
+      case '/voix/consentement':
+        server.consent = body;
+        return json(route, { ok: true });
+      case '/voix/fiche':
+        server.profile = body;
+        return json(route, { ok: true });
+      case '/voix/tutoriel':
+        server.tutorial = true;
+        return json(route, { ok: true });
+      case '/voix/phrases':
+        if (server.series) return json(route, seriesStep(server.series.current));
+        return json(route, {
+          etape: 'lot',
+          a_refaire: [],
+          phrases: LOT_SENTENCES.map((s) => ({ ...s, enregistree: recorded.has(s.id) })),
+        });
+      case '/voix/envoi/preparer':
+        return json(route, {
+          url: `https://r2.essai/dje/varie/V042/${String(body?.id)}.wav`,
+          cle: `dje/varie/V042/${String(body?.id)}.wav`,
+          prise: 1,
+          deja_recu: false,
+          jeton_envoi: `jeton-${String(body?.id)}`,
+        });
+      case '/voix/envoi/confirmer':
+        server.confirmed.push(body ?? {});
+        return json(route, { statut_voix: 'active', deja_recu: false });
+      default:
+        return json(route, { erreur: 'introuvable' }, 404);
+    }
+  });
+  return server;
+}
+
+/** Enregistre la phrase affichée : enregistrer, parler (2 s comptées), arrêter, valider. */
+export async function recordSentence(page: Page) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    // Premier essai : le gros bouton ; ensuite, « Recommencer » relance l'enregistrement.
+    await (
+      attempt === 0
+        ? page.getByRole('button', { name: 'Touchez pour enregistrer' })
+        : page.getByRole('button', { name: 'Recommencer' })
+    ).click();
+    await expect(page.getByText(/Parlez maintenant… [2-9] \//)).toBeVisible({ timeout: 15_000 });
+    await page.getByRole('button', { name: 'Parlez maintenant…' }).click();
+    const validate = page.getByRole('button', { name: 'Valider', exact: true });
+    const anyway = page.getByRole('button', { name: 'Valider quand même' });
+    const again = page.getByRole('button', { name: 'Recommencer' });
+    await expect(validate.or(again).first()).toBeVisible();
+    if (await validate.isVisible()) return validate.click();
+    if (await anyway.isVisible()) return anyway.click();
+  }
+  throw new Error('enregistrement refusé à chaque essai');
+}

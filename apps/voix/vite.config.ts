@@ -35,13 +35,33 @@ function serviceWorker(): Plugin {
   };
 }
 
+/**
+ * Script « classique » dans la page, au lieu d'un module : les navigateurs d'avant 2017 ignorent
+ * les modules (page blanche). `defer` : il attend, comme un module, que la page soit lue.
+ */
+function classicScript(): Plugin {
+  return {
+    name: 'murya-script-classique',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler: (html) => html.replace('<script type="module" crossorigin', '<script defer'),
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), serviceWorker()],
+  plugins: [react(), classicScript(), serviceWorker()],
   // Un seul fichier .env.local à la racine du dépôt pour toutes les apps (modèle : .env.example).
   envDir: '../..',
   build: {
-    // Vieux téléphones Android : on reste sur une syntaxe JavaScript largement supportée.
-    target: 'es2020',
+    // Vieux téléphones : la syntaxe de 2015, que lisent tous les navigateurs capables d'ouvrir un
+    // micro (Chrome 53, Safari 11). `scripts/vieux-telephones.mjs` le vérifie après chaque build.
+    target: 'es2015',
+    cssTarget: ['chrome53', 'safari11'],
+    // Un seul fichier classique (pas de « module », inconnu avant Chrome 61). Voir classicScript.
+    rolldownOptions: { output: { format: 'iife', codeSplitting: false } },
+    cssCodeSplit: false,
     // Pas de fichiers .map publiés : ils doubleraient le poids téléchargeable.
     sourcemap: false,
   },

@@ -72,7 +72,7 @@ function OfficialRules({ decisions }: { decisions: Decision[] }) {
           id="essai-regles"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={`Par exemple : ${rules.at(-1)?.exemple}`}
+          placeholder={`Par exemple : ${rules[rules.length - 1]?.exemple}`}
           lang={langue.code}
           autoCorrect="off"
           autoCapitalize="off"

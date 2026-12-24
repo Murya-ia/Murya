@@ -125,7 +125,7 @@ export function JournalPage() {
   }, [client]);
 
   async function loadMore() {
-    const last = entries?.at(-1);
+    const last = entries?.[entries.length - 1];
     if (!last) return;
     const page = await fetchPage(last.id);
     setEntries((current) => [...(current ?? []), ...page]);

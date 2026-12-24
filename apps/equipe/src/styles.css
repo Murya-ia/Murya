@@ -1120,7 +1120,6 @@ progress {
 .gain {
   font-size: 0.8rem;
   color: var(--gris);
-  white-space: nowrap;
 }
 
 /* ------------------------------------------------------------------ Écoute */

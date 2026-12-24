@@ -49,6 +49,11 @@ export interface QueueState {
   blocked: number;
   /** Envoi arrêté pour une voix : lien expiré, révoqué, ou consentement à refaire. */
   paused: string | null;
+  /**
+   * Audios que le téléphone n'a pas pu garder (mémoire pleine, navigation privée) : perdus si la
+   * page se ferme avant leur envoi. On prévient la personne.
+   */
+  unsaved: number;
 }
 
 /** Délais entre deux tentatives : 2 s, 4 s, 8 s… jusqu'à 5 minutes au plus. */
@@ -73,6 +78,8 @@ export class UploadQueue {
   private items = new Map<string, UploadItem>();
   /** Audios confirmés par le serveur depuis l'ouverture de l'app. */
   private sent: Pick<UploadItem, 'token' | 'sentenceId'>[] = [];
+  /** Audios seulement en mémoire (voir QueueState.unsaved). */
+  private unsaved = new Set<string>();
   private running = false;
   /**
    * Voix (jetons) dont les envois sont arrêtés, et pourquoi. Par voix : un ancien lien expiré
@@ -91,15 +98,20 @@ export class UploadQueue {
 
   /** Recharge les audios laissés dans le téléphone (onglet fermé, coupure…) et les envoie. */
   async start(): Promise<void> {
-    for (const item of await this.store.all()) this.items.set(item.id, item);
+    // Mémoire du téléphone illisible (navigation privée, vieux navigateur) : on part de zéro.
+    const kept = await this.store.all().catch((): UploadItem[] => []);
+    for (const item of kept) this.items.set(item.id, item);
     this.notify();
     void this.kick();
   }
 
-  /** Ajoute un audio validé. Il est écrit dans le téléphone AVANT tout envoi. */
+  /**
+   * Ajoute un audio validé. Il est écrit dans le téléphone AVANT tout envoi. Si le téléphone est
+   * plein, il part quand même, depuis la mémoire de la page : « Valider » marche toujours.
+   */
   async add(item: Omit<UploadItem, 'attempts' | 'nextAttemptAt'>): Promise<void> {
     const full: UploadItem = { ...item, attempts: 0, nextAttemptAt: 0 };
-    await this.store.put(full);
+    await this.save(full);
     this.items.set(full.id, full);
     this.notify();
     void this.kick();
@@ -119,6 +131,7 @@ export class UploadQueue {
       pending: all.length,
       blocked: all.filter((i) => i.blocked).length,
       paused: [...this.paused.values()][0] ?? null,
+      unsaved: this.unsaved.size,
     };
   }
 
@@ -185,7 +198,9 @@ export class UploadQueue {
         if (statut_voix) this.onVoiceStatus(statut_voix);
       }
       // Confirmé par le serveur : seulement maintenant on efface l'audio du téléphone.
-      await this.store.remove(item.id);
+      // (Effacement refusé par un téléphone plein : on réessaiera à la prochaine ouverture.)
+      await this.store.remove(item.id).catch(() => {});
+      this.unsaved.delete(item.id);
       this.items.delete(item.id);
       this.sent.push({ token: item.token, sentenceId: item.sentenceId });
     } catch (error) {
@@ -194,15 +209,25 @@ export class UploadQueue {
         this.paused.set(item.token, code);
       } else if (code && BLOCK_CODES.has(code)) {
         item.blocked = code;
-        await this.store.put(item);
+        await this.save(item);
       } else {
         // Réseau absent ou lent, serveur indisponible, fichier pas encore arrivé : on réessaiera.
         item.attempts += 1;
         item.nextAttemptAt = this.now() + retryDelay(item.attempts);
-        await this.store.put(item);
+        await this.save(item);
       }
     }
     this.notify();
+  }
+
+  /** Écrit l'audio dans le téléphone ; s'il est plein, on le note au lieu de tout arrêter. */
+  private async save(item: UploadItem): Promise<void> {
+    try {
+      await this.store.put(item);
+      this.unsaved.delete(item.id);
+    } catch {
+      this.unsaved.add(item.id);
+    }
   }
 
   private notify(): void {

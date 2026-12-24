@@ -36,6 +36,11 @@ export function Banner({ queue }: { queue: QueueState }) {
           <Icon name="envoi" size={20} /> {t('commun.en_attente', { n: sending })}
         </p>
       )}
+      {queue.unsaved > 0 && (
+        <p>
+          <Icon name="attention" size={20} /> {t('commun.telephone_plein')}
+        </p>
+      )}
       {queue.blocked > 0 && (
         <p>
           <Icon name="attention" size={20} /> {t('commun.envoi_bloque', { n: queue.blocked })}

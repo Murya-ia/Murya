@@ -1,10 +1,11 @@
-import { lazy, Suspense, useState } from 'react';
-import { readToken, saveToken, TOKEN_RE } from './data/session';
+import { useState } from 'react';
+import { readLanguage, readToken, saveToken, TOKEN_RE } from './data/session';
 import { Home } from './Home';
+import { LanguageProvider } from './i18n/i18n';
+import { canRecord, hostApp } from './phone';
+import { ProofPage } from './proof/ProofPage';
+import { OtherBrowserScreen } from './screens/OtherBrowserScreen';
 import { VoiceApp } from './VoiceApp';
-
-// La page de preuve est chargée à part : les voix ne téléchargent jamais son code.
-const ProofPage = lazy(() => import('./proof/ProofPage'));
 
 /**
  * Lit l'adresse ouverte :
@@ -27,19 +28,28 @@ function readAddress(): { token: string | null; groupCode: string | null } {
 }
 
 export function App() {
-  if (location.pathname.startsWith('/preuve')) {
-    return (
-      <Suspense fallback={null}>
-        <ProofPage />
-      </Suspense>
-    );
-  }
+  if (location.pathname.startsWith('/preuve')) return <ProofPage />;
   return <Participation />;
 }
 
 function Participation() {
   const [address] = useState(readAddress);
   const [token, setToken] = useState(address.token);
+  const [app] = useState(hostApp);
+  const [stay, setStay] = useState(false);
+  if (!canRecord() || (app && !stay)) {
+    const { groupCode } = address;
+    const path = token ? `/i/${token}` : groupCode ? `/g/${groupCode}` : '/';
+    return (
+      <LanguageProvider language={readLanguage() ?? 'fr'}>
+        <OtherBrowserScreen
+          link={location.origin + path}
+          app={app}
+          onStay={canRecord() ? () => setStay(true) : undefined}
+        />
+      </LanguageProvider>
+    );
+  }
   if (token) return <VoiceApp token={token} />;
   return (
     <Home

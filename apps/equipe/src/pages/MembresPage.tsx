@@ -3,6 +3,7 @@
 // désactiver. Tout est noté au journal. Deux admins au maximum ; il en reste toujours un.
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { copyText } from '@murya/commun/copy';
 import { Feuille } from '../components/Feuille';
 import { Chevron } from '../components/Icones';
 import { Squelette } from '../components/Squelette';
@@ -388,12 +389,8 @@ function MemberSheet({
 
   async function copy() {
     if (!newPassword) return;
-    try {
-      await navigator.clipboard.writeText(newPassword);
-      setCopied(true);
-    } catch {
-      // Copie refusée par le navigateur : le mot de passe reste affiché, à recopier.
-    }
+    // Copie refusée par le navigateur : le mot de passe reste affiché, à recopier.
+    if (await copyText(newPassword)) setCopied(true);
   }
 
   return (

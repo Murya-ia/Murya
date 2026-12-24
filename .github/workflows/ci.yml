@@ -44,6 +44,8 @@ jobs:
       - run: npm run build
       - name: Budget de poids de l'app de la voix
         run: npm run budget
+      - name: App des voix lisible par les vieux téléphones
+        run: npm run vieux-telephones
 
   migrations-supabase:
     # Les tests utilisent PGlite ; ici on applique aussi les migrations sur le vrai

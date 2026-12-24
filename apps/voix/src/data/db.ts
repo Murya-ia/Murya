@@ -6,10 +6,18 @@ const DB_NAME = 'murya';
 const DB_VERSION = 1;
 export type StoreName = 'envois' | 'etat';
 
+/** Sur certains iPhone, la base ne répond jamais à la première ouverture : on n'attend pas plus. */
+const OPEN_TIMEOUT_MS = 4000;
+
 let opening: Promise<IDBDatabase> | null = null;
 
 function open(): Promise<IDBDatabase> {
   opening ??= new Promise((resolve, reject) => {
+    const fail = (error: unknown) => {
+      opening = null; // on réessaiera au prochain audio
+      reject(error);
+    };
+    const timer = setTimeout(() => fail(new Error('Base du téléphone muette')), OPEN_TIMEOUT_MS);
     const request = indexedDB.open(DB_NAME, DB_VERSION);
     request.onupgradeneeded = () => {
       const db = request.result;
@@ -17,10 +25,13 @@ function open(): Promise<IDBDatabase> {
         db.createObjectStore('envois', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('etat')) db.createObjectStore('etat');
     };
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      clearTimeout(timer);
+      resolve(request.result);
+    };
     request.onerror = () => {
-      opening = null;
-      reject(request.error);
+      clearTimeout(timer);
+      fail(request.error);
     };
   });
   return opening;
