@@ -157,7 +157,7 @@ values ('hau', 'Haoussa', 'Hausa', true, 'haoussa');
 Les réglages (`settings`) valent pour toutes les langues ; pour une valeur propre à la
 langue (quotas, taille des lots…), ajouter une ligne avec `scope = 'hau'`. 2. **Le texte d'accord** relu par un juriste : une ligne `consent_versions` publiée pour la
 langue (modèle : `supabase/seeds/staging-demo.sql`). On ne modifie jamais une version
-publiée : on en crée une nouvelle. 3. **Les phrases** (dont les 5 phrases du test) : import depuis la page Phrases de l'espace
+publiée : on en crée une nouvelle. 3. **Les phrases** : import depuis la page Phrases de l'espace
 équipe, voir [`docs/guide-phrases.md`](docs/guide-phrases.md). 4. **L'espace équipe** travaille aujourd'hui sur une seule langue (constante `LANGUAGE` dans
 `apps/equipe/src/lib/team.tsx`) : pour gérer deux langues à la fois, il faudra ajouter un
 choix de langue en haut de l'espace (à faire avec la deuxième langue). 5. **L'interface de l'appli des voix** existe en zarma et en français

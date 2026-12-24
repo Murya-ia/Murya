@@ -100,12 +100,6 @@ d'avoir le vrai texte et les vraies phrases zarma :
 npx supabase db query --linked -f supabase/seeds/staging-demo.sql
 ```
 
-Pour faire passer une voix de test de « test en attente » à « active » (l'écran arrive au J3) :
-
-```bash
-npx supabase db query --linked "update public.speakers set status = 'active', test_reviewed_at = now() where number = 'V001' and language_code = 'dje'"
-```
-
 ### 2.4 Jeton pour GitHub
 
 _My Profile_ > _API Tokens_ > _Create Token_ > modèle **Edit Cloudflare Workers**. Notez le jeton

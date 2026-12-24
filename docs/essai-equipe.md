@@ -7,14 +7,13 @@ voix.
 
 ## Avant de commencer (admin)
 
-1. **Des phrases** : au moins 150 phrases actives par personne qui enregistre, plus les 5
-   phrases du test. La version d'essai n'a aujourd'hui que des phrases de démonstration :
+1. **Des phrases** : au moins 150 phrases actives par personne qui enregistre. La version d'essai n'a aujourd'hui que des phrases de démonstration :
    importer d'abord un premier lot de vraies phrases zarma (page Phrases,
    [guide-phrases.md](guide-phrases.md)).
 2. **Le texte d'accord** : celui de la version d'essai est un brouillon. Pour l'essai d'équipe,
    il peut rester, mais le texte relu par un juriste doit être publié avant les vraies voix.
 3. **Les rôles** : vérifier dans l'accueil de chacun que ses rôles sont bons. Il faut au moins
-   deux personnes qui écoutent (on n'écoute jamais ses propres recrues) et un responsable
+   deux personnes qui écoutent (on ne vérifie jamais ses propres recrues) et un responsable
    qualité.
 4. **Répartir les téléphones** : idéalement au moins un iPhone et plusieurs Android différents
    (noter les modèles dans [appareils.md](appareils.md)).
@@ -24,7 +23,7 @@ voix.
 | Étape | Qui                 | Quoi                                                                                            |
 | ----- | ------------------- | ----------------------------------------------------------------------------------------------- |
 | 1     | un recruteur        | crée un lien personnel (150 phrases) pour chaque membre et l'envoie sur WhatsApp                |
-| 2     | chaque membre       | ouvre son lien sur son téléphone, fait l'accord, la fiche, le tutoriel et le test (5 phrases)   |
+| 2     | chaque membre       | ouvre son lien sur son téléphone, fait l'accord, la fiche et le tutoriel                        |
 | 3     | un recruteur        | crée un lien de groupe, l'ouvre sur un autre téléphone et enregistre une série, puis « Encore » |
 | 4     | chaque membre       | enregistre ses 150 phrases, en plusieurs fois, dont **une fois sans réseau** (mode avion)       |
 | 5     | les vérificateurs   | écoutent tous les audios : au moins un « à corriger », un « rejeté » et un « doute » chacun     |

@@ -10,8 +10,7 @@ l'équipe : auteurs, relecteurs et admins.
 2. **Affichage** → **Figer** → **1 ligne** : les titres restent visibles quand on descend.
 3. Listes déroulantes (évitent les fautes de frappe) :
    - sélectionnez la colonne **Statut** → **Données** → **Validation des données** →
-     « Menu déroulant » avec : `À écrire`, `À relire`, `Validée`, `Refusée`, `Exemple` ;
-   - même chose pour la colonne **Test** avec : `oui`, `non`.
+     « Menu déroulant » avec : `À écrire`, `À relire`, `Validée`, `Refusée`, `Exemple`.
 4. Partagez la feuille avec l'équipe (bouton **Partager**), en « Éditeur ».
 
 ## 2. Les colonnes
@@ -25,9 +24,11 @@ l'équipe : auteurs, relecteurs et admins.
 | **Auteur**   | Prénom de la personne qui a écrit la phrase                     | Awa                |
 | **Relu par** | Prénom de la personne qui l'a relue (jamais l'auteur lui-même)  | Bachir             |
 | **Statut**   | Où en est la phrase                                             | `À relire`         |
-| **Test**     | `oui` seulement pour les 5 phrases du test, `non` sinon         | `non`              |
 
 Les noms des colonnes doivent rester **exactement** comme dans le modèle.
+
+Une ancienne feuille a encore une colonne **Test** ? Vous pouvez la laisser : elle n'est plus lue.
+Il n'y a plus de phrases de test, chaque personne commence directement par sa série.
 
 Pour une autre langue que le zarma, la deuxième colonne porte **le nom de la langue** :
 **Kanouri**, **Tamasheq**, **Haoussa**, **Peul**, **Gourmantché**, **Tagdal**, **Tasawaq**,
@@ -38,8 +39,8 @@ kanouri, 0214 pour le tamasheq ; voir les fiches d'orthographe dans le Google Dr
 
 ### Les identifiants (colonne ID)
 
-- `T0001` à `T0005` : les **5 phrases du test**, lues par chaque nouvelle voix.
 - `S0001`, `S0002`… jusqu'à `S3000` : les phrases de la collecte.
+- `T0001` à `T0005` : les phrases de l'ancien test. Ne réutilisez pas ces identifiants.
 - Lettres, chiffres, `-` et `_` seulement : **pas d'espace ni d'accent**.
 - Un identifiant **ne change jamais** et **ne sert qu'une fois**, même si la phrase est
   supprimée. C'est lui qui relie la phrase aux enregistrements.
@@ -72,12 +73,6 @@ On peut en ajouter ; l'important est de **varier** pour que l'IA entende tout le
 - **Rien de blessant**, ni politique, ni religieux de façon polémique.
 - **Variez** : questions, ordres, phrases joyeuses ou tristes, sujets différents.
 - La **ponctuation** compte (point, point d'interrogation, virgule) : elle guide l'intonation.
-
-### Les 5 phrases du test
-
-Elles servent à vérifier qu'une nouvelle voix enregistre bien. Choisissez des phrases
-**courtes**, **faciles à lire**, et qui contiennent ensemble les sons particuliers du zarma :
-les nasales (a̰, ḛ, ḭ, o̰, ṵ), ŋ, ɲ et des voyelles longues (aa, ee…).
 
 ## 4. L'orthographe zarma
 

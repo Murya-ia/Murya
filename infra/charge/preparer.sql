@@ -54,7 +54,7 @@ begin
     perform public.voice_tutorial_done(v_hash);
     insert into charge_jetons values (v_token);
   end loop;
-  -- Test d'entrée sauté : les voix enregistrent directement leur lot.
+  -- Voix prêtes tout de suite, comme si elles avaient déjà ouvert leur première série.
   update public.speakers set status = 'active', test_reviewed_at = now()
   where language_code = 'zz' and status = 'inscrite';
 end $$;

@@ -31,12 +31,12 @@ Cette plateforme sert à **collecter des enregistrements vocaux** : des personne
 | Rôle | Qui | Ce qu'il peut faire |
 |---|---|---|
 | **Voix** (participant) | Personne qui prête sa voix | Donner son consentement, remplir sa fiche, enregistrer ses phrases, voir sa progression. Aucun compte ni mot de passe : accès par lien d'invitation personnel. |
-| **Recruteur** | Membre de l'équipe | Créer des liens d'invitation, suivre ses voix, valider leur test, enregistrer un consentement oral. |
-| **Vérificateur** | Membre de l'équipe | Écouter et noter les audios (sauf ceux des voix qu'il a recrutées). |
+| **Recruteur** | Membre de l'équipe | Créer des liens d'invitation, suivre ses voix, enregistrer un consentement oral. |
+| **Vérificateur** | Membre de l'équipe | Écouter et noter les audios (il ne note pas ceux des voix qu'il a recrutées). |
 | **Responsable qualité** | 1 membre | Double écoute, trancher les cas douteux, gérer la liste des mots décidés. |
 | **Admin** | 2 personnes maximum | Tout, y compris voir les identités (noms, contacts), traiter les retraits, lancer les exports. |
 
-Un membre peut avoir plusieurs rôles. L'authentification de l'équipe se fait par e-mail (lien magique ou mot de passe).
+Un membre peut avoir plusieurs rôles. Tout membre peut écouter toutes les voix de ses langues (décembre 2026) ; les noms restent cachés, sauf pour le recruteur de la voix et les admins. L'authentification de l'équipe se fait par e-mail (lien magique ou mot de passe).
 
 ---
 
@@ -76,11 +76,8 @@ Un membre peut avoir plusieurs rôles. L'authentification de l'équipe se fait p
 - Une vidéo courte (environ 2 minutes, en zarma), hébergée de façon légère (bas débit possible, sous-titres).
 - Bouton « Passer » pour ceux qui l'ont déjà vue.
 
-### 3.5 Test (5 phrases)
-1. La voix enregistre 5 phrases de test fixes.
-2. Son statut passe à `test_en_attente`.
-3. Voix principale : le recruteur reçoit une notification dans l'espace équipe (et idéalement un e-mail), écoute, puis valide ou demande de recommencer, avec un message court. Pour les autres voix, le test est accepté tout de suite (décembre 2026) et ses audios sont vérifiés comme les autres.
-4. La voix reçoit alors ses phrases (statut `active`) : voir la section 7.
+### 3.5 Première série
+Le test de 5 phrases est supprimé depuis décembre 2026. Après le tutoriel, la voix reçoit directement ses phrases (statut `active`) : voir la section 7. Tous ses audios sont vérifiés dans la file d'écoute.
 
 ### 3.6 Enregistrement (écran principal)
 - La phrase s'affiche **en très gros**, centrée.
@@ -91,7 +88,7 @@ Un membre peut avoir plusieurs rôles. L'authentification de l'équipe se fait p
 - **Vérification instantanée dans le navigateur** avant l'envoi : si l'audio est trop court, silencieux ou saturé, un message simple (et une icône) demande de recommencer. Voir section 6.1.
 - « Valider » envoie l'audio et passe à la phrase suivante, **sans attendre la fin de l'envoi** (envoi en arrière-plan, voir 3.8).
 - Bouton « Je n'arrive pas à lire cette phrase » : la phrase est sautée et signalée à l'équipe.
-- Barre de progression : `42 / 150`.
+- Barre de progression : `42 / 150`, avec le nombre de phrases qui restent (« Il vous reste 109 phrases »).
 - Toutes les 50 phrases : écran « Faites une pause de 5 minutes », avec un bouton pour continuer.
 - La personne peut quitter à tout moment et reprendre exactement où elle en était.
 - Écran de fin : remerciement, nombre de phrases enregistrées, et message indiquant qu'un membre de l'équipe la recontactera si besoin.
@@ -133,7 +130,7 @@ Si des audios sont rejetés, la voix voit en revenant sur son lien une liste « 
 
 ### 5.1 Tableau de bord (page d'accueil)
 Par langue :
-- Nombre de voix par statut (invitée, test en attente, active, terminée, retirée).
+- Nombre de voix par statut (invitée, active, terminée, retirée).
 - Heures enregistrées et heures validées (total et par semaine, sous forme de graphique).
 - Taux de rejet.
 - Répartition par sexe, tranche d'âge et région, **comparée aux quotas** (voir 5.6).
@@ -152,13 +149,13 @@ Par langue :
 - Créer un lien d'invitation (langue, nom ou surnom interne de la personne, recruteur).
 - Créer un **lien de groupe** (nom interne, nombre de phrases par série) ; voir combien de personnes et de phrases il apporte ; le fermer, le rouvrir.
 - Partager le lien en un clic (bouton qui ouvre WhatsApp avec le message d'invitation pré-rempli).
-- Suivi par voix : contactée → d'accord → test fait → test validé → terminée.
-- Valider ou refuser le test, avec un message.
+- Suivi par voix : contactée → d'accord → en cours → série finie.
+- Écouter les enregistrements de n'importe quelle voix de ses langues.
 - Téléverser un consentement oral.
 
 ### 5.4 Écoute et vérification
 - File d'écoute : les audios **suspects** (vérifications automatiques) en premier, puis les autres par ancienneté.
-- **Un vérificateur ne voit jamais les audios des voix qu'il a recrutées.**
+- **La file ne propose jamais à un vérificateur les audios des voix qu'il a recrutées.**
 - Pour chaque audio : lecteur (avec forme d'onde), texte attendu, indicateurs automatiques, et trois boutons :
   - **Validé**
   - **À corriger** : un champ permet de modifier le texte pour qu'il corresponde exactement à l'audio ; le texte corrigé est stocké **sur l'enregistrement**, la phrase d'origine reste intacte.

@@ -48,18 +48,10 @@ describe('modèle docs/modele-phrases.csv', () => {
       'auteur',
       'relu_par',
       'statut',
-      'test',
     ]);
   });
 
-  it('prévoit les 5 phrases du test et des identifiants sans espace ni accent', () => {
-    expect(rows.filter((r) => r.test === 'oui').map((r) => r.id)).toEqual([
-      'T0001',
-      'T0002',
-      'T0003',
-      'T0004',
-      'T0005',
-    ]);
+  it('a des identifiants sans espace ni accent', () => {
     for (const row of rows) expect(row.id).toMatch(/^[A-Za-z0-9_-]+$/);
   });
 
