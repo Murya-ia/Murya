@@ -91,27 +91,6 @@ describe('suppression de phrases (spec §5.2)', () => {
   });
 });
 
-describe('validation du test (spec §3.5)', () => {
-  it('seul le recruteur de la voix (ou un admin) peut valider, avec un message pour refaire', async () => {
-    const speaker = (await createSpeaker(db, awa)).id;
-    await db.query(`update public.speakers set status = 'test_en_attente' where id = $1`, [
-      speaker,
-    ]);
-    const call = (user: string, accepted: boolean, message: string | null) =>
-      as(user, `select public.review_speaker_test($1, $2, $3) as r`, [speaker, accepted, message]);
-
-    await expect(call(bachir, true, null)).rejects.toThrow('acces_refuse');
-    await expect(call(awa, false, '  ')).rejects.toThrow('message_obligatoire');
-    expect(await call(awa, false, 'Parlez plus près du téléphone')).toBe('test_a_refaire');
-    await expect(call(awa, true, null)).rejects.toThrow('test_pas_en_attente');
-
-    await db.query(`update public.speakers set status = 'test_en_attente' where id = $1`, [
-      speaker,
-    ]);
-    expect(await call(awa, true, 'Parfait')).toBe('active');
-  });
-});
-
 describe('écoute', () => {
   it("donne la clé d'un audio à toute l'équipe, à personne d'autre", async () => {
     const normal = await createRecording(db, speakerOfAwa, sentences[0]!);
@@ -258,6 +237,17 @@ describe('import des phrases (spec §5.2)', () => {
     const result = await runImport(admin, rows());
     expect(result).toMatchObject({ ajoutees: 1, ignorees: 1, modifiees: 0 });
     expect(result.erreurs).toEqual([{ ligne: 4, id: 'S 102', erreur: 'id_invalide' }]);
+  });
+
+  it('ignore la colonne « test » des anciens fichiers : la phrase est à enregistrer', async () => {
+    const data = [
+      { id: 'S0110', zarma: 'Fofo', francais: 'Merci', test: 'oui', statut: 'validee' },
+    ];
+    expect(await runImport(admin, JSON.stringify(data))).toMatchObject({ ajoutees: 1 });
+    const { rows: added } = await db.query(
+      `select is_test from public.sentences where code = 'S0110'`,
+    );
+    expect(added).toEqual([{ is_test: false }]);
   });
 
   it('réimporter met à jour par id, et crée une nouvelle version si le texte change', async () => {

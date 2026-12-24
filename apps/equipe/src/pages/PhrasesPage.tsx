@@ -176,7 +176,14 @@ export function PhrasesPage() {
                   <tr key={s.id} className={s.active ? '' : 'inactive'}>
                     <td>
                       {s.code}
-                      {s.is_test && <span className="pastille-discrete">test</span>}
+                      {s.is_test && (
+                        <span
+                          className="pastille-discrete"
+                          title="Ancienne phrase d’essai : elle n’est plus proposée aux voix."
+                        >
+                          ancien test
+                        </span>
+                      )}
                       {s.collection_mode === 'traduction_orale' && (
                         <span className="pastille-discrete">prompt oral</span>
                       )}
@@ -283,9 +290,9 @@ function CsvImport({ onImported }: { onImported: () => void }) {
       <h2>Importer des phrases</h2>
       <p className="aide">
         Dans Google Sheets : Fichier → Télécharger → CSV. Colonnes attendues : id, {column},
-        francais, theme, auteur, relu_par, statut (et « test » = oui pour les 5 phrases du test).
-        Seules les lignes au statut « Validée » sont importées ; une phrase existante est mise à
-        jour par son id, avec une nouvelle version si son texte change.
+        francais, theme, auteur, relu_par, statut. Seules les lignes au statut « Validée » sont
+        importées ; une phrase existante est mise à jour par son id, avec une nouvelle version si
+        son texte change.
       </p>
       <p className="aide">
         Colonne <strong>mode</strong> facultative : laissez vide pour une phrase à lire ; mettez{' '}

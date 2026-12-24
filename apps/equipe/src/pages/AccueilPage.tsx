@@ -18,7 +18,8 @@ export interface ReviewCounts {
 }
 
 interface Counts {
-  tests: number | null;
+  /** Voix de la langue de travail (pour les membres qui ne décident pas des audios). */
+  voices: number | null;
   review: ReviewCounts | null;
   flags: number | null;
   withdrawals: number | null;
@@ -31,16 +32,13 @@ export function AccueilPage() {
 
   useEffect(() => {
     void (async () => {
-      let testsQuery = client
-        .from('speakers')
-        .select('id', { count: 'exact', head: true })
-        .eq('language_code', langue.code)
-        .eq('status', 'test_en_attente');
-      if (!has('admin')) testsQuery = testsQuery.eq('recruiter_id', member.user_id);
-      // Les quatre questions partent ensemble (et non l'une après l'autre). Les demandes de
+      // Les questions partent ensemble (et non l'une après l'autre). Les demandes de
       // retrait restent comptées pour toutes les langues : elles sont toujours urgentes.
-      const [tests, review, flags, withdrawals] = await Promise.all([
-        testsQuery,
+      const [voices, review, flags, withdrawals] = await Promise.all([
+        client
+          .from('speakers')
+          .select('id', { count: 'exact', head: true })
+          .eq('language_code', langue.code),
         client.rpc('review_counts', { p_language: langue.code }),
         client
           .from('sentence_flags')
@@ -49,7 +47,7 @@ export function AccueilPage() {
         client.from('withdrawal_requests').select('speaker_id', { count: 'exact', head: true }),
       ]);
       setCounts({
-        tests: tests.count,
+        voices: voices.count,
         review: review.data as ReviewCounts,
         flags: flags.count,
         withdrawals: withdrawals.count,
@@ -57,9 +55,9 @@ export function AccueilPage() {
       // Le tableau de bord se charge pendant qu'on lit l'accueil : il s'ouvrira sans attente.
       void prefetchDashboard(client, langue.code);
     })();
-  }, [client, member.user_id, has, langue.code, setCounts]);
+  }, [client, langue.code, setCounts]);
 
-  const tests = counts?.tests ?? null;
+  const voices = counts?.voices ?? null;
   const review = counts?.review ?? null;
   const flags = counts?.flags ?? null;
   const withdrawals = counts?.withdrawals ?? null;
@@ -67,7 +65,7 @@ export function AccueilPage() {
   const listens = has('verificateur') || has('qualite') || has('admin');
   const recruits = has('recruteur') || has('admin');
 
-  // Le bloc principal : l'écoute d'abord, sinon les tests des voix, sinon les phrases.
+  // Le bloc principal : l'écoute pour ceux qui décident des audios, les voix pour les autres.
   const main = listens
     ? {
         n: review?.a_verifier ?? null,
@@ -77,31 +75,19 @@ export function AccueilPage() {
         path: '/ecoute',
         kicker: 'Écoute',
       }
-    : recruits
-      ? {
-          n: tests,
-          label: 'tests de voix à écouter',
-          note: null,
-          action: 'Voir les voix',
-          path: '/voix',
-          kicker: 'Voix',
-        }
-      : {
-          n: flags,
-          label: 'phrases signalées',
-          note: null,
-          action: 'Voir les phrases',
-          path: '/phrases',
-          kicker: 'Phrases',
-        };
+    : {
+        n: voices,
+        label: 'voix participent',
+        note: null,
+        action: 'Écouter les voix',
+        path: '/voix',
+        kicker: 'Voix',
+      };
 
   const todo = [
     // Une demande de retrait passe avant tout le reste (droit à l'effacement).
     has('admin') && withdrawals
       ? { n: withdrawals, label: 'Demandes de retrait', path: '/voix', tone: 'rouge' }
-      : null,
-    listens && recruits
-      ? { n: tests, label: 'Tests de voix à écouter', path: '/voix', tone: 'vert' }
       : null,
     has('qualite') || has('admin')
       ? {
@@ -124,7 +110,8 @@ export function AccueilPage() {
         </h1>
         {member.roles.length === 0 && (
           <p className="message alerte">
-            Vous n’avez encore aucun rôle : demandez à un admin de vous en donner.
+            Vous n’avez encore aucun rôle. Vous pouvez déjà écouter les voix ; pour décider des
+            audios ou inviter des personnes, demandez un rôle à un admin.
           </p>
         )}
       </div>

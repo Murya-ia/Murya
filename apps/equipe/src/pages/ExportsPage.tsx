@@ -246,7 +246,7 @@ function ExamPartition({
       {choices === 0 ? (
         <p className="gris">
           {overview.voix_eligibles === 0
-            ? 'Aucune voix exportable pour le moment (test réussi requis).'
+            ? 'Aucune voix exportable pour le moment.'
             : overview.cible === 0
               ? 'Rien à choisir pour le moment : avec moins de 10 voix, tous les audios servent à entraîner l’IA.'
               : 'Rien à choisir pour le moment : toutes ces voix ont déjà servi à l’entraînement. Murya proposera les prochaines.'}

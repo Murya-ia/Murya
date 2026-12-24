@@ -23,7 +23,7 @@ async function as<T>(user: string, query: string, params: unknown[] = []): Promi
   return asUser(db, user, () => sql<T>(query, params));
 }
 
-/** Une voix passée par le parcours (accord, fiche, tutoriel), test réussi : active. */
+/** Une voix passée par le parcours : accord, fiche, tutoriel. */
 async function voice(name: string): Promise<{ id: string; tokenHash: string }> {
   const token = await asUser(db, recruiter, async () => {
     const { rows } = await db.query<{ token: string }>(
@@ -87,7 +87,7 @@ beforeAll(async () => {
 });
 
 describe('désignation (admins seulement)', () => {
-  it('une seule voix principale par langue, jamais une voix déjà en lot', async () => {
+  it('une seule voix principale par langue, jamais une voix qui a déjà enregistré', async () => {
     const first = await voice('Principale');
     const second = await voice('Autre');
     await expect(
@@ -98,16 +98,37 @@ describe('désignation (admins seulement)', () => {
       as(admin, `select public.set_principal($1, true) as r`, [second.id]),
     ).rejects.toThrow('principale_existe');
 
-    // Une voix variée qui a déjà son lot ne peut plus devenir principale.
-    await db.query(`update public.speakers set status = 'active' where id = $1`, [second.id]);
-    await sentencesFor(second.tokenHash);
+    // Une série reçue mais pas commencée n'empêche rien : ses phrases retournent aux autres voix.
+    const pending = () => sql<number>(`select sum(pending_reads)::int as r from public.sentences`);
+    expect((await sentencesFor(second.tokenHash)).phrases).toHaveLength(7);
+    expect(await pending()).toBe(7);
     await as(admin, `select public.set_principal($1, false) as r`, [first.id]);
+    await as(admin, `select public.set_principal($1, true) as r`, [second.id]);
+    expect(await pending()).toBe(0);
+    await as(admin, `select public.set_principal($1, false) as r`, [second.id]);
+
+    // Une voix qui a déjà enregistré une phrase ne peut plus devenir principale.
+    const batch = await sentencesFor(second.tokenHash);
+    const candidates = async () =>
+      (
+        await as<{ candidats: { id: string }[] }>(
+          admin,
+          `select public.principal_overview('dje') as r`,
+        )
+      ).candidats.map((c) => c.id);
+    expect(await candidates()).toContain(second.id);
+    await record(second.tokenHash, batch.phrases[0]!.id);
+    expect(await candidates()).not.toContain(second.id);
     await expect(
       as(admin, `select public.set_principal($1, true) as r`, [second.id]),
     ).rejects.toThrow('deja_en_lot');
     await as(admin, `select public.set_principal($1, true) as r`, [first.id]);
     // Remise à zéro des compteurs de lectures (lot de l'autre voix) pour la suite.
-    await db.exec(`delete from public.speakers where id = '${second.id}'`);
+    await db.exec(`
+      delete from public.recordings where speaker_id = '${second.id}';
+      delete from public.speakers where id = '${second.id}';
+      update public.sentences set pending_reads = 0;
+    `);
   });
 });
 
@@ -127,11 +148,9 @@ describe('séances', () => {
        join public.speakers s on s.invite_id = i.id where s.id = $1`,
       [principal.id],
     );
-    // Test réussi (comme toute voix), puis enregistrement en séances.
-    await db.query(`update public.speakers set status = 'active' where id = $1`, [principal.id]);
   });
 
-  it('ouvre la séance 1 avec les premières phrases, mélangées, sans les phrases du test', async () => {
+  it('ouvre la séance 1 avec les premières phrases, mélangées, sans les phrases d’essai', async () => {
     const batch = await sentencesFor(principal.tokenHash);
     expect(batch.etape).toBe('lot');
     expect(batch.seance).toEqual({ numero: 1, reference_cle: null });

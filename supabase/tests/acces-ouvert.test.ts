@@ -418,31 +418,6 @@ describe('reprise après une longue absence', () => {
   });
 });
 
-describe('test d’entrée', () => {
-  it('langue sans phrase de test : on passe directement aux phrases', async () => {
-    await corpus(3);
-    const h = await newVoice();
-    expect((await sentences(h)).etape).toBe('lot');
-  });
-
-  it('une voix arrêtée avant la suppression de l’attente continue ; la principale attend', async () => {
-    await corpus(3);
-    await createSentence(db, 'TEST-1', 'Phrase de test', { isTest: true });
-    const h = await newVoice();
-    expect((await sentences(h)).etape).toBe('test');
-    const id = await speakerId(h);
-    const status = (principal: boolean) =>
-      db.query(
-        `update public.speakers set status = 'test_en_attente', is_principal = $2 where id = $1`,
-        [id, principal],
-      );
-    await status(true);
-    expect((await sentences(h)).etape).toBe('attente');
-    await status(false);
-    expect((await sentences(h)).etape).toBe('lot');
-  });
-});
-
 describe('« Garder ma place »', () => {
   it('la validité repart à chaque visite, sauf pour un lien personnel', async () => {
     await corpus(6);

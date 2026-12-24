@@ -48,10 +48,8 @@ const STATUS: Record<Session['statut'], { label: string; className: string }> = 
 };
 
 const SPEAKER_STATUS: Record<string, string> = {
-  inscrite: 'test à faire',
-  test_en_attente: 'test à écouter',
-  test_a_refaire: 'test à refaire',
-  active: 'active',
+  inscrite: 'd’accord',
+  active: 'a ouvert ses phrases',
 };
 
 const day = (iso: string | null) =>
@@ -106,10 +104,9 @@ export function VoixPrincipale() {
       ) : (
         <>
           <Progress done={voice.phrases_validees} total={overview.phrases_total} />
-          {voice.statut !== 'active' && voice.statut !== 'terminee' && (
+          {voice.statut === 'inscrite' && (
             <p className="message alerte">
-              Elle commence ses séances dès que son test est validé (
-              {SPEAKER_STATUS[voice.statut] ?? voice.statut}).
+              Ses séances commencent dès qu’elle rouvre son lien personnel.
             </p>
           )}
           <Sessions sessions={voice.seances} />
@@ -141,15 +138,16 @@ function ChoosePrincipal({
     <>
       <p className="aide">
         La voix principale lit tout le corpus, en séances d’environ 150 phrases, en qualité
-        supérieure (fréquence du téléphone). Elle passe d’abord le test comme les autres voix. Une
-        séance s’ouvre seule quand la précédente est entièrement vérifiée.
+        supérieure (fréquence du téléphone). À choisir avant sa première phrase : invitez la
+        personne, attendez qu’elle ait donné son accord, puis désignez-la ici. Une séance s’ouvre
+        seule quand la précédente est entièrement vérifiée.
       </p>
       {!canChoose ? (
         <p className="gris">Aucune voix principale désignée pour le moment.</p>
       ) : candidates.length === 0 ? (
         <p className="gris">
-          Aucune voix disponible : invitez d’abord la personne (une voix qui a déjà commencé un lot
-          de voix variée ne peut plus devenir principale).
+          Aucune voix disponible : invitez d’abord la personne par un lien personnel (une voix qui a
+          déjà enregistré une phrase ne peut plus devenir principale).
         </p>
       ) : (
         <div className="ligne-formulaire">
@@ -252,7 +250,7 @@ function Reference({
         La voix le réécoute au début de chaque séance, pour garder le même ton.
       </p>
       {current ? (
-        <div className="prise-test">
+        <div className="prise-reference">
           <p lang={langue.code}>
             <strong>{current.code}</strong> — {current.texte}
           </p>
@@ -272,7 +270,7 @@ function Reference({
       )}
       {open &&
         candidates.map((take) => (
-          <div key={take.id} className="prise-test">
+          <div key={take.id} className="prise-reference">
             <p lang={langue.code}>
               <strong>{take.code}</strong> — {take.texte}
             </p>

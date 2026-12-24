@@ -24,8 +24,6 @@ const nb = (n: number) => n.toLocaleString('fr-FR');
 const STATUSES: [keyof Dashboard['voix_par_statut'], string][] = [
   ['invitee', 'Invitées'],
   ['inscrite', 'Inscrites'],
-  ['test_en_attente', 'Test en attente'],
-  ['test_a_refaire', 'Test à refaire'],
   ['active', 'Actives'],
   ['terminee', 'Terminées'],
   ['retiree', 'Retirées'],
@@ -221,7 +219,7 @@ function Content({
 
       <section className="carte">
         <h3>Phrases et lectures validées</h3>
-        <p className="aide">Sur {nb(reads.total)} phrase(s) active(s), hors phrases de test.</p>
+        <p className="aide">Sur {nb(reads.total)} phrase(s) active(s).</p>
         <div className="chiffres">
           {(
             [

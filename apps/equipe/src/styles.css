@@ -1063,11 +1063,11 @@ progress {
   gap: 12px;
 }
 
-.prise-test {
+.prise-reference {
   margin-bottom: 12px;
 }
 
-.prise-test p {
+.prise-reference p {
   margin: 4px 0;
 }
 
@@ -1463,7 +1463,7 @@ progress {
   border-top: 1px solid var(--trait);
 }
 
-.reference-principale .prise-test {
+.reference-principale .prise-reference {
   background: var(--ivoire);
   border-radius: 16px;
   padding: 12px 14px;
@@ -1766,7 +1766,8 @@ progress {
   overflow-y: auto;
   background: var(--blanc);
   border-radius: 28px;
-  padding: 24px 22px 22px;
+  --marge-haut: 24px;
+  padding: var(--marge-haut) 22px 22px;
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -1792,7 +1793,8 @@ progress {
   .feuille-fond:not(.centre) .feuille {
     width: 100%;
     border-radius: 28px 28px 0 0;
-    padding: 12px 20px calc(24px + env(safe-area-inset-bottom));
+    --marge-haut: 12px;
+    padding: var(--marge-haut) 20px calc(24px + env(safe-area-inset-bottom));
     max-height: 88vh;
     animation: monte 0.2s ease-out;
   }
@@ -2696,6 +2698,7 @@ progress {
   align-items: center;
   gap: 6px;
   padding: 0 16px 0 12px;
+  vertical-align: middle;
 }
 
 .etape.refus {
@@ -2709,16 +2712,17 @@ progress {
   }
 }
 
-/* Le titre reste en haut de la fenêtre pendant qu'on parcourt les phrases. */
+/* Le titre reste tout en haut de la fenêtre (marge comprise) pendant qu'on parcourt les phrases. */
 .ecoute-voix-tete {
   position: sticky;
-  top: 0;
+  top: calc(-1 * var(--marge-haut));
   z-index: 1;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px 0;
+  margin-top: -6px;
+  padding: 14px 0 8px;
   background: var(--blanc);
 }
 

@@ -65,6 +65,7 @@ async function voiceStatus(h: string): Promise<string> {
   return session.voix.statut;
 }
 
+/** Anciennes phrases d'essai : gardées en base, jamais proposées. */
 let testSentences: number[];
 
 beforeAll(async () => {
@@ -214,24 +215,37 @@ describe('consentement', () => {
   });
 });
 
-describe('test et lot', () => {
-  it('enregistre les 5 phrases de test, puis la voix passe active (sans attente)', async () => {
+describe('phrases à enregistrer', () => {
+  it('une nouvelle voix reçoit tout de suite ses vraies phrases, sans phrases d’essai', async () => {
     const h = await readyVoice();
-    const etape = await call<{ etape: string; phrases: { id: number }[] }>('voice_sentences', h);
-    expect(etape.etape).toBe('test');
-    expect(etape.phrases.map((p) => p.id)).toEqual(testSentences);
+    expect(await voiceStatus(h)).toBe('inscrite');
+    const step = await call<{ etape: string; phrases: { id: number }[] }>('voice_sentences', h);
+    expect(step.etape).toBe('lot');
+    expect(step.phrases).toHaveLength(3);
+    for (const phrase of step.phrases) expect(testSentences).not.toContain(phrase.id);
+    expect(await voiceStatus(h)).toBe('active');
 
-    for (const [i, sentence] of testSentences.entries()) {
-      const { confirmed } = await recordAndConfirm(h, sentence);
-      // Collecte bénévole : le test ne passe plus « en attente », la voix devient active.
-      expect(confirmed.statut_voix).toBe(i < 4 ? 'inscrite' : 'active');
-    }
-    // Pas d'attente : la voix enchaîne directement sur son lot.
-    expect((await call<{ etape: string }>('voice_sentences', h)).etape).toBe('lot');
+    const { confirmed } = await recordAndConfirm(h, step.phrases[0]!.id);
+    expect(confirmed.statut_voix).toBe('active');
     const { rows } = await db.query<{ n: number }>(
       `select count(*)::int as n from public.jobs where kind = 'verifier_audio'`,
     );
-    expect(rows[0]!.n).toBeGreaterThanOrEqual(5);
+    expect(rows[0]!.n).toBe(1);
+  });
+
+  it('un audio d’essai resté dans un téléphone est encore accepté, sans rien changer', async () => {
+    const h = await readyVoice();
+    expect((await recordAndConfirm(h, testSentences[0]!)).confirmed.statut_voix).toBe('inscrite');
+    expect((await call<{ phrases: unknown[] }>('voice_sentences', h)).phrases).toHaveLength(3);
+    expect((await recordAndConfirm(h, testSentences[1]!)).confirmed.statut_voix).toBe('active');
+    // Même rejeté par l'équipe, il n'est pas à refaire.
+    await db.query(
+      `update public.recordings set qc_status = 'rejete', reject_reason = 'coupe' where sentence_id = $1`,
+      [testSentences[0]],
+    );
+    const step = await call<{ a_refaire: unknown[]; phrases: unknown[] }>('voice_sentences', h);
+    expect(step.a_refaire).toEqual([]);
+    expect(step.phrases).toHaveLength(3);
   });
 
   it("l'envoi est idempotent et numérote les prises selon la spec (§4.3)", async () => {
@@ -289,13 +303,6 @@ describe('test et lot', () => {
 
   it('attribue un lot sans doublon, aux phrases les moins lues, puis termine la voix', async () => {
     const h = await readyVoice();
-    for (const s of testSentences) await recordAndConfirm(h, s);
-    // Le recruteur valide le test (écran prévu au J3).
-    await db.query(
-      `update public.speakers set status = 'active', test_reviewed_at = now()
-       where invite_id = (select id from public.invites where token_hash = decode($1, 'hex'))`,
-      [h],
-    );
     // Une phrase déjà très lue ne doit pas être choisie en premier.
     await db.exec(`update public.sentences set validated_reads = 10 where code = 'S0001'`);
 
@@ -334,12 +341,6 @@ describe('test et lot', () => {
     const h = hash(token);
     await call('voice_consent', h, consentId, POINTS, 'fr', 'Quota Test', null);
     await call('voice_profile', h, 'femme', '26-40', 'Niamey', 'zarma', null);
-    for (const s of testSentences) await recordAndConfirm(h, s);
-    await db.query(
-      `update public.speakers set status = 'active', test_reviewed_at = now()
-       where invite_id = (select id from public.invites where token_hash = decode($1, 'hex'))`,
-      [h],
-    );
     // batch_size global = 3 ; le quota du lien (2) doit l'emporter.
     const lot = await call<{ etape: string; phrases: unknown[] }>('voice_sentences', h);
     expect(lot.etape).toBe('lot');
@@ -360,9 +361,8 @@ describe('test et lot', () => {
     const h = hash(token);
     await call('voice_consent', h, consentId, POINTS, 'fr', 'Cent Test', null);
     await call('voice_profile', h, 'homme', '18-25', 'Niamey', 'zarma', null);
-    for (const s of testSentences) await recordAndConfirm(h, s);
 
-    // Aucune validation de l'équipe entre le test et le lot, ni pendant le lot.
+    // Aucune validation de l'équipe, ni avant ni pendant la série.
     const lot = await call<{ etape: string; phrases: { id: number }[] }>('voice_sentences', h);
     expect(lot.etape).toBe('lot');
     expect(lot.phrases).toHaveLength(100);

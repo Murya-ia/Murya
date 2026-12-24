@@ -9,7 +9,7 @@
 --   2. Le nom d'une personne ou d'un groupe reste visible seulement par celui qui l'a invité et
 --      par les admins : la RLS de `invites` ne change pas.
 --   3. Seule l'écoute s'ouvre. Décider d'un audio garde ses règles (rôle vérificateur, jamais ses
---      propres recrues), comme le test, la révocation, l'accord oral et le retrait.
+--      propres recrues), comme la révocation, l'accord oral et le retrait.
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------
@@ -55,14 +55,14 @@ language sql stable security invoker set search_path = '' as $$
     select coalesce(i.id, s.id) as id, i.label, s.created_at, i.expires_at, i.revoked_at,
            s.recruiter_id, i.group_link_id,
            i.recruiter_id is not null and i.group_link_id is null as personnel,
-           s.id as speaker_id, s.number, s.status, s.test_feedback, s.assisted_reading
+           s.id as speaker_id, s.number, s.status, s.assisted_reading
     from public.speakers s
     left join public.invites i on i.id = s.invite_id
     where s.language_code = p_language
     union all
     select i.id, i.label, i.created_at, i.expires_at, i.revoked_at,
            i.recruiter_id, null, true,
-           null, null, null, null, null
+           null, null, null, null
     from public.invites i
     where i.language_code = p_language
       and i.recruiter_id is not null and i.group_link_id is null
@@ -72,7 +72,6 @@ language sql stable security invoker set search_path = '' as $$
     select * from liste
     where case p_filter
       when 'miennes' then recruiter_id = (select auth.uid())
-      when 'a_ecouter' then status = 'test_en_attente'
       when 'actives' then status = 'active'
       when 'personnels' then personnel
       else true end
@@ -88,7 +87,6 @@ language sql stable security invoker set search_path = '' as $$
       select jsonb_build_object(
         'toutes', count(*),
         'miennes', count(*) filter (where recruiter_id = (select auth.uid())),
-        'a_ecouter', count(*) filter (where status = 'test_en_attente'),
         'actives', count(*) filter (where status = 'active'),
         'personnels', count(*) filter (where personnel))
       from liste),
@@ -99,7 +97,7 @@ language sql stable security invoker set search_path = '' as $$
           'group_link_id', p.group_link_id,
           'speaker', case when p.speaker_id is not null then jsonb_build_object(
             'id', p.speaker_id, 'number', p.number, 'status', p.status,
-            'test_feedback', p.test_feedback, 'assisted_reading', p.assisted_reading) end,
+            'assisted_reading', p.assisted_reading) end,
           'progress', (
             select jsonb_build_object('total', x.total, 'enregistrees', x.enregistrees,
                                       'sautees', x.sautees)

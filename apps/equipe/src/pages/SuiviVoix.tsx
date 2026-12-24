@@ -1,13 +1,11 @@
 // Suivi des voix, page par page (des milliers de personnes peuvent participer) :
-//   - chaque voix : contactée → d'accord → test fait → test validé → terminée ;
+//   - chaque voix : contactée → d'accord → en cours → série finie ;
 //   - toute l'équipe voit toutes les voix de ses langues et les écoute (EcouterVoix.tsx) ; le nom
 //     d'une personne reste visible seulement par celui qui l'a invitée et par les admins ;
-//   - écouter le test et le valider, ou demander de le refaire avec un message ;
 //   - enregistrer un consentement oral, révoquer un lien ;
 //   - demander le retrait d'une voix (recruteur), la retirer (admin) — voir RetraitVoix.tsx.
 
 import { useCallback, useEffect, useState } from 'react';
-import { AudioPlayer } from '../components/AudioPlayer';
 import { Squelette } from '../components/Squelette';
 import { sendOralConsent } from '../lib/api';
 import { useMemoire } from '../lib/memoire';
@@ -26,8 +24,7 @@ import {
 interface Speaker {
   id: string;
   number: string;
-  status: 'inscrite' | 'test_en_attente' | 'test_a_refaire' | 'active' | 'terminee';
-  test_feedback: string | null;
+  status: 'inscrite' | 'active' | 'terminee';
   assisted_reading: boolean;
 }
 
@@ -50,7 +47,7 @@ interface VoiceRow {
   audios: number;
 }
 
-type Filter = 'toutes' | 'miennes' | 'a_ecouter' | 'actives' | 'personnels';
+type Filter = 'toutes' | 'miennes' | 'actives' | 'personnels';
 type Counts = Record<Filter, number>;
 
 interface VoicesPage {
@@ -62,17 +59,14 @@ interface VoicesPage {
 const STAGES: Record<string, { label: string; className: string }> = {
   invitee: { label: 'Contactée', className: 'gris' },
   inscrite: { label: 'D’accord', className: '' },
-  test_en_attente: { label: 'Test fait — à écouter', className: 'alerte' },
-  test_a_refaire: { label: 'Test à refaire', className: '' },
-  active: { label: 'Test validé', className: 'succes' },
-  terminee: { label: 'Terminée', className: 'succes' },
+  active: { label: 'En cours', className: 'succes' },
+  terminee: { label: 'Série finie', className: 'succes' },
 };
 
 const FILTERS: [Filter, string][] = [
   ['toutes', 'Toutes'],
   ['miennes', 'Mes voix'],
-  ['a_ecouter', 'Test à écouter'],
-  ['actives', 'Actives'],
+  ['actives', 'En cours'],
   ['personnels', 'Liens personnels'],
 ];
 /** Les autres filtres ne servent qu'à ceux qui invitent des voix. */
@@ -105,7 +99,7 @@ export function SuiviVoix({
   const memory = `voix:${member.user_id}:${langue.code}`;
   const [page, setPage] = useMemoire<VoicesPage>(`${memory}:${filter}:${offset}`);
   const [counts, setCounts] = useMemoire<Counts>(`${memory}:compteurs`);
-  const [open, setOpen] = useState<{ kind: 'test' | 'oral'; invite: VoiceRow } | null>(null);
+  const [oral, setOral] = useState<VoiceRow | null>(null);
   const [listening, setListening] = useState<{ id: string; number: string; origin: string }>();
   const [error, setError] = useState<string | null>(null);
 
@@ -153,13 +147,13 @@ export function SuiviVoix({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function openPanel(kind: 'test' | 'oral', invite: VoiceRow) {
-    setOpen({ kind, invite });
+  function openOralConsent(invite: VoiceRow) {
+    setOral(invite);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function closePanel(changed: boolean) {
-    setOpen(null);
+  function closeOralConsent(changed: boolean) {
+    setOral(null);
     if (changed) void load();
   }
 
@@ -173,17 +167,7 @@ export function SuiviVoix({
   return (
     <>
       {error && <p className="message erreur">{error}</p>}
-      {open?.kind === 'test' && (
-        <TestReview
-          key={open.invite.id}
-          speaker={open.invite.speaker!}
-          label={open.invite.label ?? open.invite.speaker!.number}
-          onClose={closePanel}
-        />
-      )}
-      {open?.kind === 'oral' && (
-        <OralConsentForm key={open.invite.id} invite={open.invite} onClose={closePanel} />
-      )}
+      {oral && <OralConsentForm key={oral.id} invite={oral} onClose={closeOralConsent} />}
       {listening && (
         <EcouterVoix
           speaker={listening}
@@ -247,7 +231,6 @@ export function SuiviVoix({
                         : `jusqu’au ${new Date(invite.expires_at).toLocaleDateString('fr-FR')}`;
                   const mine =
                     has('admin') || (has('recruteur') && invite.recruiter_id === member.user_id);
-                  const judging = mine && speaker?.status === 'test_en_attente';
                   const request = speaker ? requestOf.get(speaker.id) : undefined;
                   return (
                     <tr key={invite.id}>
@@ -285,12 +268,7 @@ export function SuiviVoix({
                         </td>
                       )}
                       <td className="actions">
-                        {judging && (
-                          <button className="petit" onClick={() => openPanel('test', invite)}>
-                            Écouter le test
-                          </button>
-                        )}
-                        {speaker && invite.audios > 0 && !judging && (
+                        {speaker && invite.audios > 0 && (
                           <button
                             className="petit ecouter"
                             aria-label={`Écouter la voix ${speaker.number}`}
@@ -312,7 +290,7 @@ export function SuiviVoix({
                         {mine && !speaker && !invite.revoked_at && (
                           <button
                             className="petit secondaire"
-                            onClick={() => openPanel('oral', invite)}
+                            onClick={() => openOralConsent(invite)}
                           >
                             Consentement oral
                           </button>
@@ -408,109 +386,6 @@ function RevokeButton({ onConfirm }: { onConfirm: () => void }) {
     <button className="petit lien" onClick={() => setConfirming(true)}>
       Révoquer
     </button>
-  );
-}
-
-/** Écoute des 5 phrases du test, puis décision (spec §3.5). */
-function TestReview({
-  speaker,
-  label,
-  onClose,
-}: {
-  speaker: Speaker;
-  label: string;
-  onClose: (changed: boolean) => void;
-}) {
-  const { client, langue } = useTeam();
-  const [takes, setTakes] = useState<{ id: string; code: string; text: string }[] | null>(null);
-  const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    void client
-      .from('recordings')
-      .select('id, take, created_at, sentences!inner(code, text, is_test)')
-      .eq('speaker_id', speaker.id)
-      .eq('upload_status', 'recu')
-      .eq('sentences.is_test', true)
-      .order('created_at', { ascending: false })
-      .then(({ data, error: loadError }) => {
-        if (loadError) return setError(errorText(loadError));
-        // La prise la plus récente de chaque phrase de test.
-        const latest = new Map<string, { id: string; code: string; text: string }>();
-        for (const row of (data ?? []) as unknown as {
-          id: string;
-          sentences: { code: string; text: string };
-        }[]) {
-          if (!latest.has(row.sentences.code)) {
-            latest.set(row.sentences.code, {
-              id: row.id,
-              code: row.sentences.code,
-              text: row.sentences.text,
-            });
-          }
-        }
-        setTakes([...latest.values()].sort((a, b) => a.code.localeCompare(b.code)));
-      });
-  }, [client, speaker.id]);
-
-  async function decide(accepted: boolean) {
-    setBusy(true);
-    setError(null);
-    const { error: rpcError } = await client.rpc('review_speaker_test', {
-      p_speaker_id: speaker.id,
-      p_accepted: accepted,
-      p_message: message,
-    });
-    setBusy(false);
-    if (rpcError) setError(errorText(rpcError));
-    else onClose(true);
-  }
-
-  return (
-    <section className="carte panneau">
-      <div className="panneau-titre">
-        <h2>
-          Test de {label} ({speaker.number})
-        </h2>
-        <button className="petit lien" onClick={() => onClose(false)}>
-          Fermer
-        </button>
-      </div>
-      {!takes ? (
-        <p>Chargement…</p>
-      ) : (
-        takes.map((take) => (
-          <div key={take.id} className="prise-test">
-            <p lang={langue.code}>
-              <strong>{take.code}</strong> — {take.text}
-            </p>
-            <AudioPlayer recordingId={take.id} compact />
-          </div>
-        ))
-      )}
-      <label htmlFor="message-test">
-        Message pour la voix (obligatoire pour demander de refaire)
-      </label>
-      <textarea
-        id="message-test"
-        value={message}
-        onChange={(e) => setMessage(e.target.value)}
-        maxLength={500}
-        rows={2}
-        placeholder="Ex. : Mettez-vous dans un endroit plus calme."
-      />
-      {error && <p className="message erreur">{error}</p>}
-      <div className="boutons">
-        <button onClick={() => void decide(true)} disabled={busy}>
-          Valider le test
-        </button>
-        <button className="secondaire" onClick={() => void decide(false)} disabled={busy}>
-          Demander de refaire
-        </button>
-      </div>
-    </section>
   );
 }
 

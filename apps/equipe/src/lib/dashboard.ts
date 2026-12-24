@@ -2,16 +2,7 @@
 // gardées dans `dashboard_snapshots`. Ici, seulement la mise en forme pour l'affichage.
 
 export interface Dashboard {
-  voix_par_statut: Record<
-    | 'invitee'
-    | 'inscrite'
-    | 'test_en_attente'
-    | 'test_a_refaire'
-    | 'active'
-    | 'terminee'
-    | 'retiree',
-    number
-  >;
+  voix_par_statut: Record<'invitee' | 'inscrite' | 'active' | 'terminee' | 'retiree', number>;
   heures: { enregistrees: number; validees: number };
   par_semaine: Week[];
   audios: {

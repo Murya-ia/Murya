@@ -21,6 +21,8 @@ const ACTIONS: Record<string, string> = {
   acces_identite: 'Identité consultée',
   recherche_identite: 'Recherche par nom ou numéro',
   consentement_oral: 'Consentement oral enregistré',
+  collecte_ouverte: 'Première série ouverte',
+  // Avant le 24/12/2026, chaque voix commençait par cinq phrases d'essai.
   test_envoye: 'Test envoyé par la voix',
   test_valide: 'Test validé',
   test_valide_auto: 'Test accepté sans attente',

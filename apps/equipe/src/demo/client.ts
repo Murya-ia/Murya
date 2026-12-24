@@ -1,11 +1,11 @@
 // Mode démo (développement seulement) : l'espace équipe avec des données d'exemple, sans
 // compte ni base, pour travailler l'interface sur grand et petit écran.
-//   npm run dev:equipe   puis   http://localhost:5174/?demo
+//   npm run dev:equipe   puis   http://localhost:5174/?demo   (ou ?demo=bachir, ?demo=mariama)
 // Jamais inclus dans la version en ligne (voir main.tsx). Les filtres sont ignorés et les
 // écritures ne font rien : seul l'affichage compte ici.
 
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { DEMO_SESSION, rpcResult, tableRows } from './fixtures';
+import { chooseMember, demoMember, demoSession, rpcResult, tableRows } from './fixtures';
 
 interface Result {
   data: unknown;
@@ -70,14 +70,15 @@ class DemoQuery implements PromiseLike<Result> {
     const result: Result = this.head
       ? { data: null, error: null, count: rows.length }
       : this.single
-        ? { data: rows[0] ?? null, error: null }
+        ? { data: (this.table === 'team_members' ? demoMember() : rows[0]) ?? null, error: null }
         : { data: rows, error: null, count: rows.length };
     // Un petit délai, comme un vrai réseau : on voit les états « Chargement… ».
     return new Promise<Result>((r) => setTimeout(() => r(result), 150)).then(resolve, reject);
   }
 }
 
-export function createDemoClient(): SupabaseClient {
+export function createDemoClient(name: string): SupabaseClient {
+  chooseMember(name);
   const client = {
     from: (table: string) => new DemoQuery(table),
     // Comme supabase-js : une promesse, qui accepte aussi `.single()` (même résultat ici).
@@ -89,7 +90,7 @@ export function createDemoClient(): SupabaseClient {
       return Object.assign(result, { single: () => result });
     },
     auth: {
-      getSession: async () => ({ data: { session: DEMO_SESSION } }),
+      getSession: async () => ({ data: { session: demoSession() } }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
       signOut: async () => {
         sessionStorage.removeItem('murya-demo');
