@@ -179,8 +179,11 @@ const EXPORTS = [
     finished_at: day(-7),
     stats: {
       ...part(5210, 6.42, 31),
-      train: part(4688, 5.79, 28),
-      test: part(522, 0.63, 3),
+      pret: part(5061, 6.24, 31),
+      a_corriger: part(84, 0.1, 22),
+      en_double: part(65, 0.08, 25),
+      train: part(4551, 5.62, 28),
+      test: part(510, 0.62, 3),
       archive_octets: 742_000_000,
       textes: { arranges: 3120, a_verifier: 84 },
       fichiers: ['README.md', 'metadata.csv', 'metadata.jsonl', 'phrases.xlsx', 'archive.zip'],

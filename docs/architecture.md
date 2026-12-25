@@ -191,6 +191,7 @@ Tous les textes de phrases sont normalisés en Unicode **NFC** (contrôlé par l
 | 24/12/2026 | **Plus de test d'entrée** (demande des participants) : chaque voix, la principale comprise, commence directement par ses phrases. Les phrases `T0001`-`T0005` et leurs audios restent en base ; la page Écoute vérifie les audios un par un, ce qui suffit. |
 | 24/12/2026 | **Écoute par toute l'équipe** : tout membre écoute toutes les voix de ses langues. Les noms restent réservés au recruteur de la voix et aux admins ; valider ou rejeter garde ses règles (jamais ses propres recrues). |
 | 24/12/2026 | **Réécouter** : l'application joue une copie amplifiée et libère le micro avant (le son brut d'un iPhone est presque inaudible au haut-parleur). Le fichier envoyé reste brut. |
+| 25/12/2026 | **Export trié** : `pret/` (une partie par sous-dossier) se donne tel quel au programme d'entraînement ; `a_corriger/` garde les textes signalés, avec la raison ; `en_double/` garde les phrases d'essai au-delà de trois voix. Seul `pret/` est annoncé à Hugging Face. Rien n'est supprimé. |
 
 ### Questions encore ouvertes
 

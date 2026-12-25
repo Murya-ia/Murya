@@ -50,7 +50,7 @@ def test_construit_les_fichiers_les_parties_et_l_archive(tmp_path: Path) -> None
     published: list[tuple[str, int]] = []
 
     def publish(folder: Path, repo: str, version: int) -> str:
-        assert (folder / "train" / "metadata.jsonl").exists()
+        assert (folder / "pret" / "train" / "metadata.jsonl").exists()
         published.append((repo, version))
         return f"murya/{repo}@v{version:03d}"
 
@@ -75,7 +75,7 @@ def test_construit_les_fichiers_les_parties_et_l_archive(tmp_path: Path) -> None
 
     rows = list(csv.DictReader(exports.get("dje/varie/v001/metadata.csv").decode().splitlines()))
     assert [r["file_name"] for r in rows] == [
-        "train/V001_S0001_1.wav", "train/V001_S0002_1.wav", "test/V002_S0001_1.wav",
+        "pret/train/V001_S0001_1.wav", "pret/train/V001_S0002_1.wav", "pret/test/V002_S0001_1.wav",
     ]
     assert rows[1]["texte"] == "Dayo ga mooru." and rows[0]["duree_s"] == "2.0"
     lines = exports.get("dje/varie/v001/metadata.jsonl").decode().splitlines()
@@ -84,8 +84,11 @@ def test_construit_les_fichiers_les_parties_et_l_archive(tmp_path: Path) -> None
 
     with zipfile.ZipFile(tmp_path / "exports" / "dje/varie/v001/archive.zip") as archive:
         names = set(archive.namelist())
-        assert {"README.md", "phrases.xlsx", "train/V001_S0001_1.wav", "test/V002_S0001_1.wav"} <= names
-        [test_row] = archive.read("test/metadata.jsonl").decode().splitlines()
+        assert names == {
+            "README.md", "phrases.xlsx", "metadata.csv", "metadata.jsonl",
+            "pret/train/metadata.jsonl", "pret/test/metadata.jsonl", *(r["file_name"] for r in rows),
+        }
+        [test_row] = archive.read("pret/test/metadata.jsonl").decode().splitlines()
         assert json.loads(test_row)["file_name"] == "V002_S0001_1.wav"  # chemin relatif à la partie
     readme = exports.get("dje/varie/v001/README.md").decode()
     assert "split: test" in readme and "Première version." in readme
@@ -97,9 +100,9 @@ def test_sans_voix_examen_tout_sert_a_apprendre(tmp_path: Path) -> None:
     data = {**job(audios), "nom_langue": "Zarma"}
     build_export(data, source, exports, tmp_path / "travail")
     with zipfile.ZipFile(tmp_path / "exports" / "dje/varie/v001/archive.zip") as archive:
-        assert not [name for name in archive.namelist() if name.startswith("test")]
+        assert not [name for name in archive.namelist() if name.startswith("pret/test")]
         # Un numéro de phrase reste un texte : « 0001 », jamais 1.
-        assert json.loads(archive.read("train/metadata.jsonl"))["id_phrase"] == "0001"
+        assert json.loads(archive.read("pret/train/metadata.jsonl"))["id_phrase"] == "0001"
     readme = exports.get("dje/varie/v001/README.md").decode()
     assert "# Murya — Zarma, voix variées, version 001" in readme
     assert "split: train" in readme and "split: test" not in readme
@@ -117,8 +120,9 @@ def test_arrange_les_textes_et_garde_ceux_de_l_equipe(tmp_path: Path) -> None:
     data["mots_decides"] = [{"word": "boori", "chosen_spelling": "bori", "rejected_variants": []}]
     stats, _, _ = build_export(data, source, exports, tmp_path / "travail")
 
-    lines = exports.get("dje/varie/v001/metadata.jsonl").decode().splitlines()
-    first, second = map(json.loads, lines)
+    first = json.loads(exports.get("dje/varie/v001/metadata.jsonl"))
+    with zipfile.ZipFile(tmp_path / "exports" / "dje/varie/v001/archive.zip") as archive:
+        second = json.loads(archive.read("a_corriger/metadata.jsonl"))
     assert first["texte"] == "Ay ga koy habu ra."
     assert first["texte_equipe"] == "ay ga koy  habou\r\nra"
     assert (first["francais"], first["mode"], first["essai"]) == ("Je vais au marché.", "traduction_orale", "oui")
@@ -128,6 +132,47 @@ def test_arrange_les_textes_et_garde_ceux_de_l_equipe(tmp_path: Path) -> None:
     assert second["essai"] == "non"
     assert stats["textes"] == {"arranges": 2, "a_verifier": 1} and stats["essais"] == 1
     assert "2 texte(s) sur 2" in exports.get("dje/varie/v001/README.md").decode()
+
+
+def test_trie_ce_qui_est_pret_et_ce_qui_est_a_corriger(tmp_path: Path) -> None:
+    essai = {"essai": True}
+    audios = [
+        *({**audio(f"V00{n}", "T0001", "train"), **essai} for n in range(1, 6)),
+        {**audio("V006", "T0001", "test"), **essai},  # chaque partie a son compte
+        audio("V001", "0001", "train", "Ay ga 3 habu."),
+        audio("V006", "0001", "test", "Ay ga koy 12 habu."),
+        audio("V001", "0002", "train"),
+    ]
+    source, exports = stores(tmp_path, audios)
+    stats, _, _ = build_export(job(audios), source, exports, tmp_path / "travail")
+
+    assert (stats["audios"], stats["voix"]) == (9, 6)
+    assert {name: stats[name]["audios"] for name in ("pret", "a_corriger", "en_double", "train", "test")} == {
+        "pret": 5, "a_corriger": 2, "en_double": 2, "train": 4, "test": 1,
+    }
+    rows = list(csv.DictReader(exports.get("dje/varie/v001/metadata.csv").decode().splitlines()))
+    assert len(rows) == 5 and not any(row["a_verifier"] for row in rows)
+    with zipfile.ZipFile(tmp_path / "exports" / "dje/varie/v001/archive.zip") as archive:
+        wavs = [name for name in archive.namelist() if name.endswith(".wav")]
+        fix = [json.loads(line) for line in archive.read("a_corriger/metadata.jsonl").decode().splitlines()]
+    assert len(wavs) == 9 and not [name for name in wavs if name.startswith("arrivee")]
+    assert [name for name in wavs if not name.startswith("pret/")] == [
+        "a_corriger/V001_0001_1.wav", "a_corriger/V006_0001_1.wav",
+        "en_double/V004_T0001_1.wav", "en_double/V005_T0001_1.wav",
+    ]
+    assert fix[0]["a_verifier"] == "chiffres à écrire en lettres : 3"
+    assert (fix[1]["file_name"], fix[1]["partition"]) == ("V006_0001_1.wav", "test")
+    readme = exports.get("dje/varie/v001/README.md").decode()
+    assert "path: pret/train/**" in readme and "| `a_corriger` : un texte à corriger | 2 |" in readme
+
+
+def test_tout_a_corriger_donne_une_fiche_lisible(tmp_path: Path) -> None:
+    audios = [audio("V001", "0001", "train", "Ay ga 3 habu.")]
+    source, exports = stores(tmp_path, audios)
+    stats, _, _ = build_export(job(audios), source, exports, tmp_path / "travail")
+    assert stats["pret"]["audios"] == 0
+    # Sans audio prêt, aucune partie annoncée : Hugging Face refuserait une liste vide.
+    assert "configs:" not in exports.get("dje/varie/v001/README.md").decode()
 
 
 def test_signale_un_texte_qui_ne_va_pas_avec_son_audio() -> None:
@@ -149,7 +194,7 @@ def test_monte_le_volume_sans_toucher_a_l_original(tmp_path: Path) -> None:
     build_export(job(audios), source, exports, tmp_path / "travail")
     assert source.get(audios[0]["cle"]) == quiet
     with zipfile.ZipFile(tmp_path / "exports" / "dje/varie/v001/archive.zip") as archive:
-        samples, info = read_wav(archive.read("train/V001_0001_1.wav"))
+        samples, info = read_wav(archive.read("pret/train/V001_0001_1.wav"))
     assert info == {"frequence": 16000, "canaux": 1, "bits": 16} and len(samples) == 16000
     assert abs(np.abs(samples).max() - 0.02 * 31.6) < 0.01  # +30 dB au plus
 
@@ -178,11 +223,11 @@ def test_ecrit_un_tableau_excel_lisible(tmp_path: Path) -> None:
     source, exports = stores(tmp_path, audios)
     build_export({**job(audios), "nom_langue": "Zarma"}, source, exports, tmp_path / "travail")
     book = load_workbook(io.BytesIO(exports.get("dje/varie/v001/phrases.xlsx")))
-    assert book.sheetnames == ["Phrases", "À vérifier", "Mots corrigés"]
+    assert book.sheetnames == ["Phrases", "À corriger", "Mots corrigés"]
 
     phrases = list(book["Phrases"].iter_rows(values_only=True))
     assert phrases[0][:6] == (
-        "Phrase", "Voix", "Français", "Zarma", "À vérifier", "Écrit par l'équipe",
+        "Phrase", "Voix", "Français", "Zarma", "À corriger", "Écrit par l'équipe",
     )
     assert phrases[1][:6] == (
         "0001", "V001", "Je vais au marché.", "Ay ga koy habu.", None, "ay ga koy habou",
@@ -190,7 +235,7 @@ def test_ecrit_un_tableau_excel_lisible(tmp_path: Path) -> None:
     assert phrases[3][5] == "=1+1 machine"  # un texte, jamais une formule
     assert book["Phrases"]["F4"].data_type == "s"
 
-    flagged = list(book["À vérifier"].iter_rows(min_row=3, values_only=True))
+    flagged = list(book["À corriger"].iter_rows(min_row=3, values_only=True))
     assert [row[0] for row in flagged] == ["0003"]
     words = list(book["Mots corrigés"].iter_rows(min_row=3, values_only=True))
     assert words[0] == ("habou", "habu", 2)

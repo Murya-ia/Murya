@@ -223,7 +223,8 @@ En bas de la page, **l'écriture de la langue** :
    l'entraînement.
 2. **Nouvel export** : choisissez le type (voix variées ou voix principale), puis **« Lancer
    l'export »**. Il est prêt en 15 à 30 minutes ; la page se met à jour seule.
-3. **Versions** : téléchargez l'**archive** (audios et textes), le tableau **Excel** pour relire,
+3. **Versions** : « 420 prêts pour l'IA · 12 à corriger » dit où vous en êtes. Téléchargez
+   l'**archive** (audios et textes), le tableau **Excel** pour relire,
    ou la **fiche** de la version. Le lien Hugging Face ouvre le dépôt privé, que le programme
    d'entraînement lit directement. Aucun nom ni contact n'est jamais dans un export.
 
@@ -233,12 +234,18 @@ L'export **arrange les données** pour l'entraînement, sans rien changer dans M
 - les **textes** sont écrits dans la bonne orthographe (règles d'écriture et mots décidés) ; ce
   que l'équipe avait écrit reste dans la colonne `texte_equipe` ;
 - la **phrase française** est mise à côté du texte ;
-- un texte douteux est marqué « **à vérifier** » : mot français, chiffre, texte beaucoup trop
-  court ou trop long pour son audio…
+- les audios sont **triés** (voir le tableau).
 
-Le fichier Excel a trois feuilles : **Phrases** (tout), **À vérifier** et **Mots corrigés** (ce que
-Murya a remplacé, et combien de fois). Une faute ? Corrigez-la dans **Écoute → Textes validés** ou
-décidez du mot dans **Phrases → Mots décidés**, puis relancez un export.
+| Dossier de l'archive | Ce qu'il contient                                                        | Que faire ?                     |
+| -------------------- | ------------------------------------------------------------------------ | ------------------------------- |
+| `pret`               | les audios prêts, avec leur texte                                        | rien : on entraîne l'IA avec    |
+| `a_corriger`         | un texte douteux : mot français, chiffre, trop court ou trop long…       | le corriger, relancer un export |
+| `en_double`          | les anciennes phrases d'essai, au-delà de trois voix pour la même phrase | rien                            |
+
+Le fichier Excel a trois feuilles : **Phrases** (tout), **À corriger** (avec la raison) et **Mots
+corrigés** (ce que Murya a remplacé, et combien de fois). Une faute ? Corrigez-la dans **Écoute →
+Textes validés** ou décidez du mot dans **Phrases → Mots décidés**, puis relancez un export :
+l'audio passe dans `pret`.
 
 ## Membres (admins) : gérer l'équipe soi-même
 

@@ -45,6 +45,10 @@ interface ExportRow {
         archive_octets?: number;
         /** Depuis la version qui arrange les textes (absents des tout premiers exports). */
         textes?: { arranges: number; a_verifier: number };
+        /** Depuis la version qui trie les audios : prêts, texte à corriger, essais en trop. */
+        pret?: Part;
+        a_corriger?: Part;
+        en_double?: Part;
         fichiers?: string[];
       })
     | null;
@@ -144,8 +148,9 @@ export function ExportsPage() {
       <p className="intro gris">
         C’est avec ces fichiers qu’on entraîne l’IA. Murya prend les audios validés, monte le volume
         des enregistrements trop faibles, écrit les textes dans la bonne orthographe et met la
-        phrase française à côté. Aucune identité n’y figure : une voix n’est connue que par son
-        numéro.
+        phrase française à côté. Dans l’archive, le dossier « pret » s’utilise tel quel ; les textes
+        encore douteux attendent dans « a_corriger ». Aucune identité n’y figure : une voix n’est
+        connue que par son numéro.
       </p>
       {error && <p className="message erreur">{error}</p>}
       {overview && (
@@ -359,6 +364,30 @@ const DOWNLOADS: { file: ExportFile; label: string }[] = [
   { file: 'metadata.jsonl', label: 'JSONL' },
 ];
 
+/** Ce que l'export a trié : « 420 prêts pour l'IA · 12 à corriger ». */
+function Sorted({ stats }: { stats: NonNullable<ExportRow['stats']> }) {
+  const count = (n: number) => n.toLocaleString('fr-FR');
+  if (!stats.pret)
+    return stats.textes ? (
+      <span className="gris">
+        {count(stats.textes.arranges)} textes arrangés · {count(stats.textes.a_verifier)} à vérifier
+      </span>
+    ) : null;
+  const toFix = stats.a_corriger?.audios ?? 0;
+  const repeated = stats.en_double?.audios ?? 0;
+  return (
+    <span className="tri-export">
+      <span className="etape succes">{count(stats.pret.audios)} prêts pour l’IA</span>
+      {toFix > 0 && <span className="etape alerte">{count(toFix)} à corriger</span>}
+      {repeated > 0 && (
+        <span className="etape gris" title="Phrases d’essai déjà dites par assez de voix.">
+          {count(repeated)} en double
+        </span>
+      )}
+    </span>
+  );
+}
+
 function ExportList({ exports }: { exports: ExportRow[] | null }) {
   const { session } = useTeam();
   const [error, setError] = useState<string | null>(null);
@@ -417,12 +446,7 @@ function ExportList({ exports }: { exports: ExportRow[] | null }) {
                           entraînement {formatHours(e.stats.train.heures)} · examen{' '}
                           {formatHours(e.stats.test.heures)}
                         </span>
-                        {e.stats.textes && (
-                          <span className="gris">
-                            {e.stats.textes.arranges.toLocaleString('fr-FR')} textes arrangés ·{' '}
-                            {e.stats.textes.a_verifier.toLocaleString('fr-FR')} à vérifier
-                          </span>
-                        )}
+                        <Sorted stats={e.stats} />
                       </span>
                     ) : (
                       '—'
