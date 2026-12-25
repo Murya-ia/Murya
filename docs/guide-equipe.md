@@ -181,8 +181,22 @@ Les indicateurs au-dessus des boutons (durée, volume, saturation, bruit) aident
 audio marqué **« Suspect »** mérite une écoute attentive. Cette page ne vous propose jamais les
 audios de vos propres recrues : un autre membre les vérifie.
 
-**Prompt oral** : la phrase affichée est en français, et la personne l'a dite dans sa langue. Le
-bouton **« Transcrire »** remplace « Validé » : écrivez exactement ce que vous entendez.
+**Phrase dite à l'oral** : la phrase affichée est en français, et la personne l'a dite dans sa
+langue. Le bouton **« Transcrire »** remplace « Validé » : écrivez exactement ce que vous entendez.
+C'est pareil pour une **réponse libre** (voir « Parler librement » plus bas) : la question est
+affichée, avec son image s'il y en a une. Si la personne dit un nom de famille, un numéro ou une
+adresse, choisissez **« Rejeté »** → « Nom, numéro ou adresse dit dans l'audio ».
+
+### L'aide à l'écriture
+
+Quand vous cliquez sur « Transcrire », une IA vous **propose un premier texte**. « Partir de ce
+texte » le met dans la case : il ne reste qu'à corriger.
+
+- Elle **se trompe souvent** : en zarma, environ une lettre sur quatre. Écoutez toujours l'audio en
+  entier et corrigez chaque mot. Si le texte est trop faux, écrivez le vôtre, c'est plus rapide.
+- Sa proposition n'est **jamais** un texte validé : seul ce que vous enregistrez compte.
+- Elle passe deux fois par heure : un audio tout neuf n'a pas encore de proposition.
+- C'est **gratuit**, et les voix ne sont envoyées à aucune autre entreprise.
 
 ### La bonne écriture, proposée toute seule
 
@@ -221,6 +235,25 @@ En bas de la page, **l'écriture de la langue** :
   façons. Tapez la **bonne écriture**, puis les **écritures à remplacer**, séparées par des
   virgules. Murya les remplace ensuite partout : à l'écoute et dans les prochains exports.
 
+### Parler librement (admins)
+
+À la fin de chaque série, la personne répond à une question, ou décrit une image, avec ses propres
+mots (35 secondes au plus). L'IA apprend ainsi comment les gens parlent vraiment. Les réponses
+s'ajoutent aux phrases, elles ne les remplacent pas, et la personne peut passer la question.
+
+**C'est éteint au départ.** Avant de l'allumer, demandez à votre juriste si l'accord signé par les
+participants couvre bien la parole libre. Ensuite :
+
+1. **Importez des questions** : 30 sont prêtes dans
+   [questions-parler-librement.csv](questions-parler-librement.csv), pour toutes les langues.
+2. Pour faire décrire une image, cliquez sur **« Ajouter une image »** à côté de la question. Prenez
+   une photo à vous, ou libre de droits, sans visage reconnaissable. Les personnes inscrites en
+   « accord oral », qui lisent peu, ne reçoivent que des questions avec image.
+3. Dans la carte **« Parler librement »**, choisissez combien de questions ajouter à chaque série,
+   cochez la case du juriste, puis **« Allumer »**. « Éteindre » arrête tout de suite.
+
+Chaque question est posée à 30 personnes au plus : chacune répond autrement.
+
 ## Exports (admins)
 
 **Ce sont ces fichiers qui servent à entraîner l'IA.** Chaque export est une version numérotée
@@ -242,7 +275,8 @@ L'export **arrange les données** pour l'entraînement, sans rien changer dans M
 - le **volume** des enregistrements trop faibles est monté ;
 - les **textes** sont écrits dans la bonne orthographe (règles d'écriture et mots décidés) ; ce
   que l'équipe avait écrit reste dans la colonne `texte_equipe` ;
-- la **phrase française** est mise à côté du texte ;
+- la **phrase française** est mise à côté du texte (pour une réponse libre : la question, dans la
+  colonne `question`) ;
 - les audios sont **triés** (voir le tableau).
 
 | Dossier de l'archive | Ce qu'il contient                                                        | Que faire ?                     |

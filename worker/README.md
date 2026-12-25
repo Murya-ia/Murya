@@ -16,6 +16,9 @@ Et les **exports** du jeu de données, prêts pour l'entraînement (spec §5.9) 
   `packages/commun/src/orthographe.json` (les mêmes que dans l'espace équipe).
 - `murya_worker/tableau.py` : le fichier Excel, pour relire.
 
+Et l'**aide à l'écriture** : `murya_worker/brouillon.py` propose un premier texte pour les audios à
+transcrire (workflow `brouillons.yml`, dépendance en plus : `requirements-brouillon.txt`).
+
 ## Lancer les tests
 
 ```bash
