@@ -1,0 +1,75 @@
+# Aide à l'écriture : une IA libre propose un premier texte pour les audios à transcrire
+# (worker/murya_worker/brouillon.py). Regarde deux fois par heure s'il y a du travail ; sinon,
+# s'arrête en quelques secondes. Gratuit tant que le dépôt est public : le modèle (1 Go) est gardé
+# en cache par GitHub, et tourne sur sa machine.
+#
+# Inactif tant que la variable de dépôt WORKER_ENABLED ne vaut pas "true". Mêmes secrets et mêmes
+# variables que worker.yml. Les journaux sont publics : le programme n'y écrit aucun texte.
+name: Aide à l'écriture
+
+on:
+  schedule:
+    - cron: '12,42 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  proposer:
+    if: vars.WORKER_ENABLED == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        environnement: [staging, production]
+    runs-on: ubuntu-latest
+    environment: ${{ matrix.environnement }}
+    concurrency:
+      group: brouillons-${{ matrix.environnement }}
+      cancel-in-progress: false
+    timeout-minutes: 60
+    # Simple confort pour l'équipe : une panne ne doit pas envoyer d'e-mail à tout le monde.
+    continue-on-error: true
+    steps:
+      - name: Environnement prêt ?
+        id: pret
+        env:
+          CLE: ${{ secrets.R2_ACCESS_KEY_ID }}
+        run: |
+          if [ -n "$CLE" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
+          else echo "Environnement « ${{ matrix.environnement }} » pas encore configuré : rien à faire."; fi
+      - uses: actions/checkout@v5
+        if: steps.pret.outputs.ok == 'true'
+      - name: Des audios à écouter ?
+        id: file
+        if: steps.pret.outputs.ok == 'true'
+        working-directory: worker
+        run: python3 -m murya_worker.brouillon --verifier
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      - uses: actions/setup-python@v5
+        if: steps.file.outputs.a_faire == 'true'
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: worker/requirements*.txt
+      - run: pip install -r worker/requirements.txt -r worker/requirements-brouillon.txt
+        if: steps.file.outputs.a_faire == 'true'
+      - name: Garder le modèle d'une fois sur l'autre
+        if: steps.file.outputs.a_faire == 'true'
+        uses: actions/cache@v4
+        with:
+          path: worker/modele
+          key: omnilingual-ctc-1b-v2-5243e028
+      - name: Proposer un texte
+        if: steps.file.outputs.a_faire == 'true'
+        working-directory: worker
+        run: python -m murya_worker.brouillon --modele modele --max-minutes 40
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
+          R2_BUCKET_AUDIO: ${{ vars.R2_BUCKET_AUDIO }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}

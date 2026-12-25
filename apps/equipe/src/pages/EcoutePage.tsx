@@ -3,8 +3,8 @@
 // flèche droite = Passer. Le responsable qualité a aussi la file des « Doutes », celle de la
 // « Double écoute » (spec §5.5), à l'aveugle, et les « Textes validés », à corriger après coup.
 
-import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
-import type { DecidedWord } from '@murya/commun';
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
+import { correctOrthography, type DecidedWord } from '@murya/commun';
 import { AudioPlayer, type PlayerControl } from '../components/AudioPlayer';
 import { ImageQuestion } from '../components/ImageQuestion';
 import { TexteForm } from '../components/TexteForm';
@@ -41,6 +41,8 @@ interface Item {
     id_image?: number | null;
   };
   voix: string;
+  /** Texte proposé par une IA (worker/murya_worker/brouillon.py), à corriger. */
+  brouillon?: string | null;
   avis: { decision: string; motif: string | null; commentaire: string | null }[];
   double_ecoute?: boolean;
 }
@@ -225,6 +227,21 @@ function FileEcoute({
     void claim();
   }, [item, client, claim, mode, skipped]);
 
+  // Proposition de l'IA, déjà remise selon nos règles d'écriture.
+  const proposal = useMemo(() => {
+    if (!item?.brouillon || !toTranscribe(item)) return null;
+    const french = item.phrase.mode === 'libre' ? null : item.phrase.texte;
+    return correctOrthography(item.brouillon, langue.code, { decisions, french }).texte;
+  }, [item, langue.code, decisions]);
+
+  function saveText(text: string) {
+    const question =
+      'Vous n’avez rien changé au texte proposé par l’IA, et elle se trompe souvent. ' +
+      'Avez-vous écouté l’audio jusqu’au bout, et dit-il exactement cela ?';
+    if (proposal && text === proposal && !confirm(question)) return;
+    void submit('corrige', text);
+  }
+
   // « Validé » part tout de suite ; les autres décisions demandent un complément.
   const choose = useCallback(
     (decision: Decision) => {
@@ -378,6 +395,28 @@ function FileEcoute({
             </button>
           </div>
 
+          {pending === 'corrige' && proposal && (
+            <div className="proposition-ia">
+              <p className="aide">
+                <strong>Proposition de l’IA</strong> · elle se trompe souvent : écoutez, puis
+                corrigez chaque mot.
+              </p>
+              <p lang={langue.code} className="texte-valide">
+                {proposal}
+              </p>
+              {corrected !== proposal && (
+                <button
+                  className="petit secondaire"
+                  onClick={() => {
+                    setCorrected(proposal);
+                    textArea.current?.focus();
+                  }}
+                >
+                  Partir de ce texte
+                </button>
+              )}
+            </div>
+          )}
           {pending === 'corrige' && (
             <TexteForm
               label={
@@ -395,7 +434,7 @@ function FileEcoute({
                 toTranscribe(item) ? 'Enregistrer la transcription' : 'Enregistrer la correction'
               }
               busy={busy}
-              onSave={(text) => void submit('corrige', text)}
+              onSave={saveText}
               inputRef={textArea}
             />
           )}

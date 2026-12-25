@@ -1489,6 +1489,19 @@ progress {
   }
 }
 
+/* ------------------------------------------------------------------ Aide à l'écriture */
+
+.proposition-ia {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px dashed var(--vert);
+  border-radius: 14px;
+}
+
+.proposition-ia p {
+  margin: 0 0 8px;
+}
+
 /* ------------------------------------------------------------------ Parler librement */
 
 .verification p.etape {

@@ -482,6 +482,7 @@ function reviewItem(mode: string): Record<string, unknown> {
       mode === 'doute'
         ? [{ decision: 'doute', motif: null, commentaire: 'Un mot semble différent à la fin.' }]
         : [],
+    ...(oral ? { brouillon: 'niamey habou ga fey hala susubay' } : {}),
     ...(mode === 'double' ? { double_ecoute: true } : {}),
   };
 }
@@ -512,6 +513,7 @@ function freeAnswer(mode: string): Record<string, unknown> {
     },
     voix: `V0${10 + (claims % 20)}`,
     avis: [],
+    brouillon: 'ay go ga di boro boobo habu ra i go ga neera i go ga day',
     ...(mode === 'double' ? { double_ecoute: true } : {}),
   };
 }
