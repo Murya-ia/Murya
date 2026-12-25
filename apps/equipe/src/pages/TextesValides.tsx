@@ -14,6 +14,8 @@ interface ValidatedText {
   verifie_le: string | null;
   texte: string;
   francais: string | null;
+  /** « Parler librement » : la question à laquelle la personne répond. */
+  question?: string | null;
 }
 
 const LIMIT = 50;
@@ -121,6 +123,7 @@ export function TextesValides({ decisions }: { decisions: DecidedWord[] }) {
                   </button>
                 </div>
                 {row.francais && <p className="aide">{row.francais}</p>}
+                {row.question && <p className="aide">Question : {row.question}</p>}
                 <p lang={langue.code} className="texte-valide">
                   {row.texte}
                 </p>

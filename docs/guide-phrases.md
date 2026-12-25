@@ -27,6 +27,18 @@ l'équipe : auteurs, relecteurs et admins.
 
 Les noms des colonnes doivent rester **exactement** comme dans le modèle.
 
+Une colonne **Mode**, facultative, dit ce que la personne doit faire :
+
+| Mode    | Ce que la personne voit et fait                                                   |
+| ------- | --------------------------------------------------------------------------------- |
+| (vide)  | la phrase dans sa langue (colonne Zarma) : elle la **lit**                        |
+| `oral`  | la phrase française : elle la **dit dans sa langue**                              |
+| `libre` | une question en français : elle y **répond avec ses mots** (« Parler librement ») |
+
+Pour `oral` et `libre`, seule la colonne Français compte : le même fichier sert alors pour toutes
+les langues. 30 questions sont prêtes dans
+[questions-parler-librement.csv](questions-parler-librement.csv).
+
 Une ancienne feuille a encore une colonne **Test** ? Vous pouvez la laisser : elle n'est plus lue.
 Il n'y a plus de phrases de test, chaque personne commence directement par sa série.
 

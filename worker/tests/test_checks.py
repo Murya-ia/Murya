@@ -65,6 +65,17 @@ def test_debit_de_lecture_anormal():
     assert "debit_anormal" in check_wav(make_wav(speech(0.5, 2, 0.5)), words=20, kind="varie")["alertes"]
 
 
+def test_reponse_libre_sans_debit_a_comparer():
+    result = check_wav(make_wav(speech(0.5, 2, 0.5)), words=None, kind="varie")
+    assert result["alertes"] == [] and result["mots_par_seconde"] is None
+    # Une vraie phrase sans mot reste une anomalie de débit : seul None retire la comparaison.
+    long = make_wav(speech(0.6, 28.0, 0.6))
+    assert "trop_long" in check_wav(long, words=None, kind="varie")["alertes"]
+    assert "trop_long" not in check_wav(
+        long, words=None, kind="varie", thresholds={"max_duration_ms": 35_500}
+    )["alertes"]
+
+
 def test_format_et_frequence():
     stereo = check_wav(make_wav(speech(0.5, 2, 0.5), channels=2), words=5, kind="varie")
     assert "format_invalide" in stereo["alertes"]

@@ -161,7 +161,7 @@ test('lien de groupe : participer sans compte, finir une série, en refaire une'
   // Première série. « Garder ma place » est là aussi pendant l'enregistrement, replié.
   await expect(page.getByText('Phrase de série 201.')).toBeVisible();
   await expect(page.getByText('1 / 2')).toBeVisible();
-  const whatsapp = page.getByRole('link', { name: /sur WhatsApp/ });
+  const whatsapp = page.getByRole('link', { name: "Me l'envoyer sur WhatsApp" });
   await expect(whatsapp).toBeHidden();
   await page.getByText('Garder ma place').click();
   await expect(whatsapp).toBeVisible();
@@ -175,11 +175,21 @@ test('lien de groupe : participer sans compte, finir une série, en refaire une'
   expect(server.registrations).toHaveLength(1);
   await recordSentence(page);
 
-  // Fin de la série : son lien personnel, et la suite si elle veut.
+  // Fin de la série : l'avancée du groupe, l'invitation d'un proche (le lien du groupe, jamais son
+  // lien personnel), son lien à elle, et la suite si elle veut.
   await expect(page.getByRole('heading', { name: 'Merci beaucoup !' })).toBeVisible();
   await expect(page.getByText('Vous avez enregistré 2 phrases.')).toBeVisible();
+  const origin = new URL(page.url()).origin;
+  await expect(page.getByText('Votre groupe a enregistré 240 phrases sur 242.')).toBeVisible({
+    timeout: 15_000,
+  });
+  const invitation = await page
+    .getByRole('link', { name: 'Inviter sur WhatsApp' })
+    .getAttribute('href');
+  expect(decodeURIComponent(invitation!)).toContain(`${origin}/g/k7mpq2x`);
+  expect(invitation).not.toContain(TOKEN);
   const href = await whatsapp.getAttribute('href');
-  expect(decodeURIComponent(href!)).toContain(`${new URL(page.url()).origin}/i/${TOKEN}`);
+  expect(decodeURIComponent(href!)).toContain(`${origin}/i/${TOKEN}`);
   const more = page.getByRole('button', { name: 'Encore 2 phrases' });
   await expect(more).toBeEnabled({ timeout: 15_000 });
   await more.click();
@@ -195,7 +205,43 @@ test('lien de groupe : participer sans compte, finir une série, en refaire une'
     timeout: 15_000,
   });
   await expect(page.getByRole('button', { name: /^Encore/ })).toHaveCount(0);
+  await expect(
+    page.getByText('Objectif atteint ! Votre groupe a enregistré 242 phrases.'),
+  ).toBeVisible();
   expect(server.confirmed.map((c) => c.phrase_id)).toEqual([201, 202, 203, 204]);
+});
+
+test('parler librement : une question, une image, et une réponse plus longue', async ({ page }) => {
+  const server = await fakeServer(page, { question: true });
+  Object.assign(server, { consent: { consentement_id: 1 }, profile: {}, tutorial: true });
+  await page.goto(`/i/${TOKEN}`);
+  await page.getByRole('button', { name: 'Français' }).click();
+
+  await expect(page.getByRole('heading', { name: 'À vous de parler !' })).toBeVisible();
+  await expect(page.getByText('Répondez en zarma, avec vos mots')).toBeVisible();
+  const image = page.getByRole('img', { name: 'Image à décrire' });
+  await expect(image).toBeVisible();
+  await expect
+    .poll(() => image.evaluate((e) => (e as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+  await expect(page.getByRole('button', { name: 'Passer cette question' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Touchez pour enregistrer' }).click();
+  await expect(page.getByText(/Parlez maintenant… [2-9] \/ 35 s/)).toBeVisible({
+    timeout: 15_000,
+  });
+  await page.getByRole('button', { name: 'Parlez maintenant…' }).click();
+  await page
+    .getByRole('button', { name: 'Valider', exact: true })
+    .or(page.getByRole('button', { name: 'Valider quand même' }))
+    .click();
+  await expect.poll(() => server.confirmed.map((c) => c.phrase_id)).toEqual([901]);
+
+  // Puis les phrases, comme d'habitude.
+  await expect(page.getByText('Phrase du lot numéro 1.')).toBeVisible();
+  await expect(image).toHaveCount(0);
+  await page.getByRole('button', { name: 'Touchez pour enregistrer' }).click();
+  await expect(page.getByText(/Parlez maintenant… [0-9] \/ 20 s/)).toBeVisible();
 });
 
 test("nouvelle version de l'accord : on la relit tout de suite, et rien n'est perdu", async ({

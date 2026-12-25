@@ -47,6 +47,28 @@ export async function consentAudioUrl(
   return (await call<{ url: string }>(session, path)).url;
 }
 
+/** Image d'une question « Parler librement » : adresse valable 15 minutes. */
+export async function questionImageUrl(session: Session, sentenceId: number): Promise<string> {
+  if (import.meta.env.DEV && session.access_token === 'demo') {
+    return (await import('../demo/image')).DEMO_IMAGE;
+  }
+  return (await call<{ url: string }>(session, `/equipe/question-image/${sentenceId}`)).url;
+}
+
+/** Pose ou remplace l'image d'une question ; `null` l'enlève (admins). */
+export async function setQuestionImage(
+  session: Session,
+  sentenceId: number,
+  image: Blob | null,
+): Promise<void> {
+  if (import.meta.env.DEV && session.access_token === 'demo') return;
+  const path = `/equipe/question-image/${sentenceId}`;
+  if (!image) return void (await call(session, `${path}/retirer`, { method: 'POST' }));
+  const form = new FormData();
+  form.set('fichier', image);
+  await call(session, path, { method: 'POST', body: form });
+}
+
 /** Nouveau membre de l'équipe (admins) : compte de connexion + rôles. */
 export async function createMember(
   session: Session,

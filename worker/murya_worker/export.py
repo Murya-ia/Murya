@@ -4,8 +4,10 @@ pour entraîner l'IA.
 Pour chaque tâche « exporter » :
   1. la base donne la liste des audios validés (texte corrigé s'il y a lieu), avec la partie
      de chaque voix (`train`, ou `test` pour les voix examen) ;
-  2. les audios sont copiés depuis R2 et rangés par partie, volume monté ; les textes suivent
-     les règles d'écriture (voir arranger.py) ;
+  2. les audios sont copiés depuis R2, volume monté, et leurs textes remis selon les règles
+     d'écriture (voir arranger.py). Ils sont alors triés : `pret/` (à donner tel quel au programme
+     d'entraînement, une partie par sous-dossier), `a_corriger/` (un texte à revoir) et
+     `en_double/` (phrase d'essai déjà dite par assez de voix) ;
   3. on écrit `metadata.csv`, `metadata.jsonl`, le tableau Excel de l'équipe (`phrases.xlsx`) et
      la fiche de version `README.md` ;
   4. on range dans le bucket des exports ces fichiers et une archive .zip du tout ;
@@ -39,9 +41,10 @@ from .tableau import write_table
 
 #: Colonnes des métadonnées, et ce qu'elles contiennent (expliqué dans la fiche de version).
 COLUMNS = {
-    "file_name": "le fichier audio",
+    "file_name": "le fichier audio, avec son dossier",
     "texte": "ce qui est dit, écrit selon les règles : c'est le texte à apprendre",
-    "francais": "la phrase française",
+    "francais": "la phrase française (vide pour une réponse libre)",
+    "question": "la question posée, pour une réponse libre",
     "id_phrase": "numéro de la phrase",
     "voix": "numéro de la voix",
     "sexe": "sexe de la personne",
@@ -50,13 +53,18 @@ COLUMNS = {
     "langue_maternelle": "sa langue maternelle",
     "duree_s": "durée en secondes",
     "partition": "`train` (apprendre) ou `test` (noter)",
-    "mode": "`traduction_orale` (le français dit dans la langue), `lecture`, ou `repetition` "
-            "(phrase écoutée puis répétée)",
+    "mode": "`traduction_orale` (le français dit dans la langue), `libre` (réponse à une question, "
+            "avec ses propres mots), `lecture`, ou `repetition` (phrase écoutée puis répétée)",
     "essai": "`oui` pour les phrases d'essai, les mêmes pour toutes les voix",
-    "a_verifier": "ce qu'une personne doit regarder (vide : rien)",
+    "a_verifier": "ce qu'une personne doit corriger (toujours vide dans `pret/`)",
     "texte_equipe": "le texte tel que l'équipe l'a écrit",
 }
 PARTITIONS = ("train", "test")
+#: Dossiers de l'export : ce qui sert à entraîner, et ce qui est mis de côté.
+READY, TO_FIX, REPEATED = "pret", "a_corriger", "en_double"
+#: Phrases d'essai, les mêmes pour toutes les voix : au-delà, elles prendraient trop de place dans
+#: l'entraînement (les autres phrases ont `target_reads` = 3 voix).
+MAX_TEST_READS = 3
 FILES = ("README.md", "metadata.csv", "metadata.jsonl", "phrases.xlsx")
 DOWNLOAD_THREADS = 16
 
@@ -91,21 +99,42 @@ def duration(hours_: float) -> str:
     return f"{h} h {m:02d} min" if h else f"{m} min"
 
 
+def folder(row: dict[str, Any]) -> str:
+    """Le dossier d'un audio, d'après son chemin : `pret`, `a_corriger` ou `en_double`."""
+    return row["file_name"].split("/", 1)[0]
+
+
+def sort_rows(rows: list[dict[str, Any]]) -> None:
+    """Trie les audios : complète `file_name` avec leur dossier. Rien n'est supprimé."""
+    test_reads: Counter[tuple[str, str]] = Counter()
+    for row in rows:
+        place = f"{READY}/{row['partition']}"
+        if row["a_verifier"]:
+            place = TO_FIX
+        elif row["essai"] == "oui":
+            phrase = (row["partition"], row["id_phrase"])
+            test_reads[phrase] += 1
+            if test_reads[phrase] > MAX_TEST_READS:
+                place = REPEATED
+        row["file_name"] = f"{place}/{row['file_name']}"
+
+
 def download_audios(job: dict[str, Any], store: Store, root: Path) -> list[dict[str, Any]]:
-    """Copie chaque audio, arrangé, dans root/<partie>/ et renvoie les lignes de métadonnées."""
+    """Copie chaque audio, arrangé, dans son dossier et renvoie les lignes de métadonnées."""
     audios, decisions = job["audios"], job.get("mots_decides") or []
 
     def one(audio: dict[str, Any]) -> dict[str, Any]:
         data = store.get(audio["cle"])
         name = file_name(audio)
-        (root / audio["partition"] / name).write_bytes(louder(data))
+        (incoming / name).write_bytes(louder(data))
         seconds = wav_seconds(data)
         french = audio.get("francais") or ""
         text, checks = arrange_text(audio["texte"], job["langue"], decisions, french, seconds)
         return {
-            "file_name": f"{audio['partition']}/{name}",
+            "file_name": name,
             "texte": text,
             "francais": french,
+            "question": audio.get("question") or "",
             "id_phrase": audio["phrase"],
             "voix": audio["voix"],
             "sexe": audio.get("sexe") or "",
@@ -120,35 +149,44 @@ def download_audios(job: dict[str, Any], store: Store, root: Path) -> list[dict[
             "texte_equipe": audio["texte"],
         }
 
-    # Pas de dossier vide : une partie sans audio ferait échouer la lecture par Hugging Face.
-    for partition in {audio["partition"] for audio in audios}:
-        (root / partition).mkdir(parents=True, exist_ok=True)
+    incoming = root / "arrivee"  # le dossier dépend du texte : on trie quand tout est là
+    incoming.mkdir(parents=True)
     with ThreadPoolExecutor(DOWNLOAD_THREADS) as pool:
-        return list(pool.map(one, audios))
+        rows = list(pool.map(one, audios))
+    sort_rows(rows)
+    # Pas de dossier vide : une partie sans audio ferait échouer la lecture par Hugging Face.
+    for row in rows:
+        target = root / row["file_name"]
+        target.parent.mkdir(parents=True, exist_ok=True)
+        (incoming / target.name).rename(target)
+    incoming.rmdir()
+    return rows
 
 
 def write_metadata(rows: list[dict[str, Any]], root: Path) -> None:
-    """metadata.csv / .jsonl à la racine (chemins complets), et un metadata.jsonl par partie
-    (chemins relatifs) : c'est ce que lit Hugging Face (format « audiofolder »). En JSON, un texte
-    reste un texte : en CSV, la phrase « 0001 » y deviendrait le nombre 1."""
+    """À la racine, metadata.csv et .jsonl : les audios prêts, avec leur chemin complet. Dans
+    chaque dossier d'audios, un metadata.jsonl aux chemins relatifs : c'est ce que lit Hugging Face
+    (format « audiofolder »). En JSON, un texte reste un texte : en CSV, la phrase « 0001 » y
+    deviendrait le nombre 1."""
 
     def write_jsonl(path: Path, items: list[dict[str, Any]]) -> None:
         with path.open("w", encoding="utf-8", newline="\n") as file:
             for item in items:
                 file.write(json.dumps(item, ensure_ascii=False) + "\n")
 
+    ready = [row for row in rows if folder(row) == READY]
     with (root / "metadata.csv").open("w", encoding="utf-8", newline="") as file:
         writer = csv.DictWriter(file, fieldnames=list(COLUMNS))
         writer.writeheader()
-        writer.writerows(rows)
-    write_jsonl(root / "metadata.jsonl", rows)
-    for partition in PARTITIONS:
-        items = [
-            {**row, "file_name": row["file_name"].split("/", 1)[1]}
-            for row in rows if row["partition"] == partition
-        ]
-        if items:
-            write_jsonl(root / partition / "metadata.jsonl", items)
+        writer.writerows(ready)
+    write_jsonl(root / "metadata.jsonl", ready)
+
+    by_folder: dict[str, list[dict[str, Any]]] = {}
+    for row in rows:
+        place, name = row["file_name"].rsplit("/", 1)
+        by_folder.setdefault(place, []).append({**row, "file_name": name})
+    for place, items in by_folder.items():
+        write_jsonl(root / place / "metadata.jsonl", items)
 
 
 def compute_stats(rows: list[dict[str, Any]]) -> dict[str, Any]:
@@ -160,10 +198,12 @@ def compute_stats(rows: list[dict[str, Any]]) -> dict[str, Any]:
         }
 
     voices = {r["voix"]: r for r in rows}  # une ligne par voix, pour la répartition
+    folders = {name: [r for r in rows if folder(r) == name] for name in (READY, TO_FIX, REPEATED)}
     return {
         **part(rows),
-        "train": part([r for r in rows if r["partition"] == "train"]),
-        "test": part([r for r in rows if r["partition"] == "test"]),
+        **{name: part(items) for name, items in folders.items()},
+        # Les parties ne comptent que les audios prêts : c'est ce que l'IA recevra.
+        **{name: part([r for r in folders[READY] if r["partition"] == name]) for name in PARTITIONS},
         "repartition": {
             key: dict(sorted(Counter(v[key] or "non précisé" for v in voices.values()).items()))
             for key in ("sexe", "tranche_age", "region")
@@ -198,7 +238,8 @@ def readme(job: dict[str, Any], stats: dict[str, Any], diff: dict[str, Any] | No
     names = {"varie": "voix variées", "principale": "voix principale"}
     title = f"{language}, {names.get(kind, kind)}, version {version:03d}"
     parts = [name for name in PARTITIONS if stats[name]["audios"]]
-    roles = {"train": "`train` (apprendre)", "test": "`test` (noter l'IA)"}
+    roles = {"train": "pour apprendre", "test": "pour noter l'IA"}
+    asides = {TO_FIX: "un texte à corriger", REPEATED: "phrases d'essai déjà dites par assez de voix"}
 
     def table(heading: str, counts: dict[str, int]) -> list[str]:
         lines = [f"| {heading} | Voix |", "| --- | ---: |"]
@@ -211,23 +252,26 @@ def readme(job: dict[str, Any], stats: dict[str, Any], diff: dict[str, Any] | No
     lines = [
         "---",
         f"pretty_name: Murya {title}",
-        "configs:",
-        "  - config_name: default",
-        "    data_files:",
-        *(line for name in parts for line in (f"      - split: {name}", f"        path: {name}/**")),
+        *(["configs:", "  - config_name: default", "    data_files:"] if parts else []),
+        *(line for name in parts
+          for line in (f"      - split: {name}", f"        path: {READY}/{name}/**")),
         "---",
         "",
         f"# Murya — {title}",
         "",
-        f"Export du {job['date'][:10]}, prêt pour entraîner l'IA. Audios WAV"
+        f"Export du {job['date'][:10]}. Audios WAV"
         f"{' 16 kHz' if kind == 'varie' else ''} mono, écoutés et validés par l'équipe Murya.",
+        "",
+        "**Le dossier `pret/` se donne tel quel au programme d'entraînement, sans rien modifier.** "
+        "Ce qui demande encore un regard est à part, dans `a_corriger/`.",
         "",
         "## En chiffres",
         "",
-        "| | Audios | Durée | Voix |",
+        "| Dossier | Audios | Durée | Voix |",
         "| --- | ---: | ---: | ---: |",
+        *(figures(f"`{READY}/{name}` : {roles[name]}", stats[name]) for name in parts),
+        *(figures(f"`{name}` : {asides[name]}", stats[name]) for name in asides if stats[name]["audios"]),
         figures("Total", stats),
-        *(figures(roles[name], stats[name]) for name in parts),
         "",
     ]
     if "test" in parts:
@@ -239,7 +283,7 @@ def readme(job: dict[str, Any], stats: dict[str, Any], diff: dict[str, Any] | No
     else:
         lines += [
             "Pas de partie `test` dans cette version : aucune voix « examen » n'est choisie (Murya "
-            "en propose à partir de 10 voix). D'ici là, tous les audios servent à apprendre.",
+            "en propose à partir de 10 voix). D'ici là, tous les audios prêts servent à apprendre.",
         ]
     texts = stats["textes"]
     lines += [
@@ -252,11 +296,16 @@ def readme(job: dict[str, Any], stats: dict[str, Any], diff: dict[str, Any] | No
         "règles de la langue et les mots décidés par l'équipe. Le texte tel que l'équipe l'a "
         "écrit reste dans `texte_equipe`.",
         "- **Volume** : monté quand la voix était enregistrée trop bas.",
-        f"- **À vérifier** : {texts['a_verifier']} texte(s) signalé(s) dans `a_verifier` (mot "
-        "français, chiffre, texte trop court ou trop long pour l'audio…). Ils sont gardés : à "
-        "corriger, ou à écarter avant d'entraîner.",
-        f"- **Phrases d'essai** : {stats['essais']} audio(s), marqués `essai` = `oui`. Toutes les "
-        "voix disent les mêmes : n'en garder que quelques-uns de chaque pour entraîner.",
+        "",
+        "## Ce qui est mis de côté",
+        "",
+        f"- **À corriger** : {stats[TO_FIX]['audios']} audio(s) dans `{TO_FIX}/`. La raison est "
+        "dans `a_verifier` : mot français, chiffre, texte trop court ou trop long pour l'audio… "
+        "Corrigez leur texte dans l'espace équipe (Écoute → Textes validés, ou Phrases → Mots "
+        f"décidés) : ils seront dans `{READY}/` à l'export suivant.",
+        f"- **En double** : {stats[REPEATED]['audios']} audio(s) dans `{REPEATED}/`. Toutes les "
+        f"premières voix ont dit les mêmes phrases d'essai : `{READY}/` en garde {MAX_TEST_READS} "
+        "de chaque. Il n'y a rien à corriger.",
         "",
         "## Pour entraîner",
         "",
@@ -264,7 +313,7 @@ def readme(job: dict[str, Any], stats: dict[str, Any], diff: dict[str, Any] | No
         "",
         "```python",
         f'load_dataset("<dépôt Hugging Face>", revision="v{version:03d}")  # ou bien, avec l\'archive :',
-        'load_dataset("audiofolder", data_dir="<dossier de l\'archive>")',
+        f'load_dataset("audiofolder", data_dir="<dossier de l\'archive>/{READY}")',
         "```",
         "",
         "## Répartition des voix",
@@ -297,10 +346,10 @@ def readme(job: dict[str, Any], stats: dict[str, Any], diff: dict[str, Any] | No
         "",
         "## Fichiers",
         "",
-        "- `phrases.xlsx` : le tableau à lire (toutes les phrases, celles à vérifier, les mots "
+        "- `phrases.xlsx` : le tableau à lire (toutes les phrases, celles à corriger, les mots "
         "corrigés).",
-        f"- {' et '.join(f'`{name}/`' for name in parts)} : les audios.",
-        "- `metadata.csv`, `metadata.jsonl` : pour les programmes, une ligne par audio :",
+        f"- `{READY}/` : les audios prêts, avec leurs textes (`metadata.jsonl` dans chaque dossier).",
+        "- `metadata.csv`, `metadata.jsonl` : les mêmes textes, une ligne par audio prêt :",
         "",
         "| Colonne | Contenu |",
         "| --- | --- |",
@@ -372,7 +421,10 @@ def hugging_face_publisher(token: str, owner: str, suffix: str = "") -> Publishe
             folder_path=folder,
             commit_message=f"Version v{version:03d}",
             # Les audios d'une voix retirée ne doivent pas rester dans la dernière version.
-            delete_patterns=["train/**", "test/**", "metadata.*"],
+            # (`train/` et `test/` : leur place dans les tout premiers exports.)
+            delete_patterns=[
+                *(f"{name}/**" for name in (READY, TO_FIX, REPEATED, *PARTITIONS)), "metadata.*",
+            ],
         )
         api.create_tag(repo_id, repo_type="dataset", tag=f"v{version:03d}", exist_ok=True)
         return f"{repo_id}@v{version:03d}"

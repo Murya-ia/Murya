@@ -130,6 +130,17 @@ describe('accord et mode répétition', () => {
     expect((await request('GET', '/voix/modele/7')).status).toBe(404);
     expect((await request('GET', '/voix/modele/abc')).status).toBe(400);
   });
+
+  it("donne l'image d'une question, sinon « introuvable »", async () => {
+    replies.voice_image_key = { body: 'questions/9-x.jpg' };
+    const { url } = (await (await request('GET', '/voix/image/9')).json()) as { url: string };
+    expect(new URL(url).pathname).toBe('/murya-audio-staging/questions/9-x.jpg');
+    expect(calls[0]!.args).toMatchObject({ p_sentence_id: 9 });
+
+    replies.voice_image_key = { body: null };
+    expect((await request('GET', '/voix/image/9')).status).toBe(404);
+    expect((await request('GET', '/voix/image/abc')).status).toBe(400);
+  });
 });
 
 describe('phrases', () => {

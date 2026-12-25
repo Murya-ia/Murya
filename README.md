@@ -132,13 +132,14 @@ grep -l zsjvyiirvpqigqsvwcgy apps/equipe/dist/assets/*.js
 
 ## Tâches automatiques
 
-| Tâche                                 | Quand                | Où                                 | Documentation                                  |
-| ------------------------------------- | -------------------- | ---------------------------------- | ---------------------------------------------- |
-| Vérification des audios (worker)      | toutes les 15 min    | GitHub Actions « Worker »          | [`docs/architecture.md`](docs/architecture.md) |
-| Sauvegarde chiffrée (base + fichiers) | chaque nuit (2 h 30) | GitHub Actions « Sauvegarde »      | [`docs/sauvegardes.md`](docs/sauvegardes.md)   |
-| Exports demandés par un admin         | toutes les 15 min    | GitHub Actions « Exports »         | [`docs/comptes.md`](docs/comptes.md) § 2.7     |
-| Reprise des effacements (retraits)    | toutes les heures    | API (tâche planifiée Cloudflare)   | [`docs/sauvegardes.md`](docs/sauvegardes.md)   |
-| Essai de charge                       | à la main            | GitHub Actions « Essai de charge » | [`docs/charge.md`](docs/charge.md)             |
+| Tâche                                 | Quand                | Où                                   | Documentation                                  |
+| ------------------------------------- | -------------------- | ------------------------------------ | ---------------------------------------------- |
+| Vérification des audios (worker)      | toutes les 15 min    | GitHub Actions « Worker »            | [`docs/architecture.md`](docs/architecture.md) |
+| Aide à l'écriture (textes proposés)   | deux fois par heure  | GitHub Actions « Aide à l'écriture » | [`docs/architecture.md`](docs/architecture.md) |
+| Sauvegarde chiffrée (base + fichiers) | chaque nuit (2 h 30) | GitHub Actions « Sauvegarde »        | [`docs/sauvegardes.md`](docs/sauvegardes.md)   |
+| Exports demandés par un admin         | toutes les 15 min    | GitHub Actions « Exports »           | [`docs/comptes.md`](docs/comptes.md) § 2.7     |
+| Reprise des effacements (retraits)    | toutes les heures    | API (tâche planifiée Cloudflare)     | [`docs/sauvegardes.md`](docs/sauvegardes.md)   |
+| Essai de charge                       | à la main            | GitHub Actions « Essai de charge »   | [`docs/charge.md`](docs/charge.md)             |
 
 ## Ajouter une langue
 

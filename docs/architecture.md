@@ -66,6 +66,11 @@ d'une voix les libère aussi.
   `series_size`, 20, ou le nombre du lien) ; `POST /voix/encore` ouvre la suivante. Deux appuis
   de suite n'ouvrent qu'une série. Un lien personnel commence par son propre nombre (150 sinon).
 - **Voix principale** : séances de 150 phrases, hors séries.
+- **« Parler librement »** : `acces.assign_questions` ajoute à la fin de la série jusqu'à
+  `free_questions` questions (0 par défaut : éteint), prises parmi les phrases de mode `libre` qui
+  ont moins de `free_target_reads` (30) réponses. Elles ne comptent ni dans la taille de la série,
+  ni dans l'avancement des phrases. Image facultative dans R2 (`questions/…`, bucket privé, adresse
+  signée). Allumer passe par `set_free_questions`, qui exige la confirmation du juriste.
 
 ### Accès des voix
 
@@ -94,6 +99,11 @@ l'audio, et la page envoie la liste des audios passés pendant la séance pour n
   (`worker_save_checks`, qui ajoute « doublon » si la même empreinte existe déjà). Un audio
   avec une alerte devient « suspect » et passe en tête de la file d'écoute. Les seuils sont dans
   le réglage `server_checks`.
+- **Aide à l'écriture** : `brouillons.yml` lance deux fois par heure
+  `murya_worker/brouillon.py`, qui propose un premier texte pour chaque audio à transcrire
+  (`worker_drafts_todo`, `worker_save_draft`, table `drafts`). Modèle Omnilingual ASR de Meta
+  (Apache 2.0), version légère CTC 1B, sur la machine de GitHub. Les journaux GitHub sont publics :
+  le programme n'y écrit aucun texte. Réglage `ai_draft` par langue.
 - **Double écoute** : chaque lundi, `pg_cron` tire 10 % des audios validés de la semaine. Le
   responsable qualité les réécoute sans voir la première décision ; en cas de désaccord, sa
   décision s'applique.
@@ -191,6 +201,10 @@ Tous les textes de phrases sont normalisés en Unicode **NFC** (contrôlé par l
 | 24/12/2026 | **Plus de test d'entrée** (demande des participants) : chaque voix, la principale comprise, commence directement par ses phrases. Les phrases `T0001`-`T0005` et leurs audios restent en base ; la page Écoute vérifie les audios un par un, ce qui suffit. |
 | 24/12/2026 | **Écoute par toute l'équipe** : tout membre écoute toutes les voix de ses langues. Les noms restent réservés au recruteur de la voix et aux admins ; valider ou rejeter garde ses règles (jamais ses propres recrues). |
 | 24/12/2026 | **Réécouter** : l'application joue une copie amplifiée et libère le micro avant (le son brut d'un iPhone est presque inaudible au haut-parleur). Le fichier envoyé reste brut. |
+| 25/12/2026 | **Export trié** : `pret/` (une partie par sous-dossier) se donne tel quel au programme d'entraînement ; `a_corriger/` garde les textes signalés, avec la raison ; `en_double/` garde les phrases d'essai au-delà de trois voix. Seul `pret/` est annoncé à Hugging Face. Rien n'est supprimé. |
+| 25/12/2026 | **Objectif du groupe et invitation** : un lien de groupe peut avoir un objectif en phrases (`group_links.goal`), montré aux participants à la fin d'une série avec l'avancée du groupe ; le nom interne du lien n'est jamais envoyé à l'appli. « Inviter un proche » partage le lien du groupe s'il est ouvert, sinon l'adresse publique — jamais le lien personnel. |
+| 25/12/2026 | **« Parler librement »** : une réponse à une question ou une image, 35 secondes au plus, à la fin d'une série. Éteint tant que le juriste n'a pas confirmé que l'accord couvre la parole libre. Nouveau motif de rejet : nom, numéro ou adresse dit dans l'audio. |
+| 25/12/2026 | **Aide à l'écriture** : essai sur un corpus public (`facebook/omnilingual-asr-corpus`, zarma, 12 audios) avec le modèle CTC 1B : 26,3 % de lettres fausses quand l'audio est coupé en morceaux de 4 à 8 s, 74 % en morceaux de 30 s. D'où la coupe aux silences. La proposition ne remplit pas la case toute seule, et l'enregistrer sans rien changer demande une confirmation : un texte faux validé trop vite abîmerait les données. |
 
 ### Questions encore ouvertes
 

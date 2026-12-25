@@ -36,7 +36,7 @@ def verify_recording(job: dict[str, Any], db: Rpc, files: Files) -> None:
     data = files.get(recording["cle"])
     result = checks.check_wav(
         data,
-        words=recording.get("mots") or 0,
+        words=recording.get("mots"),
         kind=recording["type"],
         thresholds=recording.get("seuils"),
     )

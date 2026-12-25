@@ -64,11 +64,12 @@ def _db(values: np.ndarray) -> np.ndarray:
 
 def check_wav(
     data: bytes,
-    words: int,
+    words: int | None,
     kind: str,
     thresholds: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Vérifie un fichier WAV. `kind` = « varie » ou « principale ». Renvoie un résumé
+    """Vérifie un fichier WAV. `kind` = « varie » ou « principale ». `words` : nombre de mots de la
+    phrase lue, ou None pour une réponse libre (aucun débit à comparer). Renvoie un résumé
     (valeurs mesurées + liste d'alertes) à enregistrer sur l'enregistrement."""
     t = {**DEFAULT_THRESHOLDS, **(thresholds or {})}
     try:
@@ -105,7 +106,7 @@ def check_wav(
         leading_ms = first * FRAME_MS
         trailing_ms = max(0.0, duration_ms - (last + 1) * FRAME_MS)
         speech_ms = (last - first + 1) * FRAME_MS
-        words_per_second = words / (speech_ms / 1000) if speech_ms > 0 else None
+        words_per_second = words / (speech_ms / 1000) if words is not None and speech_ms > 0 else None
     else:
         speech_db, leading_ms, trailing_ms, speech_ms, words_per_second = FLOOR_DBFS, duration_ms, duration_ms, 0, None
     snr_db = speech_db - noise_db

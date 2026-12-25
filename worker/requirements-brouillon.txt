@@ -1,0 +1,2 @@
+# Aide à l'écriture (murya_worker/brouillon.py), en plus de requirements.txt.
+sherpa-onnx==2.0.4

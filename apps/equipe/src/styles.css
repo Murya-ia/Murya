@@ -533,6 +533,7 @@ kbd {
   border: 1px solid var(--bordure);
   color: var(--gris);
   font-size: 0.75rem;
+  white-space: nowrap;
 }
 
 .etape {
@@ -1427,6 +1428,13 @@ progress {
   letter-spacing: -0.03em;
 }
 
+.tri-export {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
 .erreur-export {
   display: block;
   margin-top: 4px;
@@ -1445,6 +1453,83 @@ progress {
   .tableau.empile .contenu-export {
     align-items: flex-end;
   }
+
+  .tableau.empile .tri-export {
+    justify-content: flex-end;
+  }
+}
+
+/* Objectif d'un groupe (onglet « Liens »). */
+.objectif {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 130px;
+}
+
+.objectif progress {
+  width: 120px;
+  height: 6px;
+}
+
+.objectif input {
+  width: 120px;
+}
+
+.objectif button.lien {
+  padding-left: 0;
+  padding-right: 0;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .tableau.empile .objectif {
+    align-items: flex-end;
+  }
+}
+
+/* ------------------------------------------------------------------ Aide à l'écriture */
+
+.proposition-ia {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px dashed var(--vert);
+  border-radius: 14px;
+}
+
+.proposition-ia p {
+  margin: 0 0 8px;
+}
+
+/* ------------------------------------------------------------------ Parler librement */
+
+.verification p.etape {
+  white-space: normal; /* passe à la ligne sur un petit écran */
+}
+
+.image-question {
+  display: block;
+  max-width: 100%;
+  max-height: min(46vh, 380px);
+  margin: 12px 0;
+  border-radius: 14px;
+}
+
+.actions-libre {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.tableau button.image-lien {
+  display: block;
+  padding-left: 0;
+}
+
+#questions-par-serie {
+  width: 120px;
 }
 
 /* ------------------------------------------------------------------ Voix principale (J5) */

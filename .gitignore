@@ -21,6 +21,7 @@ supabase/.temp/
 __pycache__/
 *.pyc
 .venv/
+worker/modele/
 .pytest_cache/
 
 # Audios de test générés localement

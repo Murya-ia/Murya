@@ -5,10 +5,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isConsentRequired, type Api } from '../data/api';
 import type { QueueState, UploadQueue } from '../data/queue';
-import { cache, isOffline, recordedCount, type Sentences, type Session } from '../data/session';
+import {
+  cache,
+  invitePath,
+  isOffline,
+  recordedCount,
+  type Group,
+  type Sentences,
+  type Session,
+} from '../data/session';
 import { useT } from '../i18n/i18n';
 import { useOnline } from '../ui/Banner';
 import { ErrorMessage } from '../ui/ErrorMessage';
+import { GroupProgress } from '../ui/GroupProgress';
+import { InviteSomeone } from '../ui/InviteSomeone';
 import { KeepPlace } from '../ui/KeepPlace';
 import { ListenButton } from '../ui/ListenButton';
 import { MessageScreen } from './MessageScreen';
@@ -189,6 +199,8 @@ export function RecordingFlow({
       <EndScreen
         total={recordedCount(data, queue.recordedSentenceIds(token))}
         next={principal ? undefined : data.encore}
+        group={data.groupe}
+        invite={invitePath(data.groupe, session.langue)}
         sending={sending > 0}
         token={token}
         onMore={openNextSeries}
@@ -203,11 +215,13 @@ export function RecordingFlow({
 
 /**
  * Série finie : on remercie, et la personne choisit. S'arrêter là, continuer (« Encore 20
- * phrases »), ou garder sa place pour plus tard.
+ * phrases »), inviter un proche, ou garder sa place pour plus tard.
  */
 function EndScreen({
   total,
   next,
+  group,
+  invite,
   sending,
   token,
   onMore,
@@ -215,6 +229,9 @@ function EndScreen({
   total: number;
   /** Taille de la série suivante ; 0 : plus rien à enregistrer ; absente : on n'en parle pas. */
   next: number | undefined;
+  group: Group | null | undefined;
+  /** Adresse à partager à un proche ; null : aucune. */
+  invite: string | null;
   sending: boolean;
   token: string;
   onMore: () => Promise<void>;
@@ -253,12 +270,19 @@ function EndScreen({
       footer={
         <>
           <ErrorMessage error={error} />
+          {invite && (
+            <>
+              <h2>{t('partage.titre')}</h2>
+              <InviteSomeone path={invite} />
+            </>
+          )}
           <h2>{t('place.titre')}</h2>
           <KeepPlace token={token} />
         </>
       }
     >
       {total > 1 && <p>{t('fin.texte', { n: total })}</p>}
+      {group && <GroupProgress group={group} />}
       {next === 0 && !sending && <p>{t('fin.plus_de_phrases')}</p>}
       {next !== undefined && next > 0 && !sending && <p>{t('fin.choix')}</p>}
       {sending && (

@@ -1,5 +1,5 @@
 """Le tableau Excel d'un export, fait pour être lu par l'équipe (les programmes, eux, lisent
-metadata.csv ou metadata.jsonl). Trois feuilles : toutes les phrases, celles à vérifier, et les
+metadata.csv ou metadata.jsonl). Trois feuilles : toutes les phrases, celles à corriger, et les
 mots que les règles d'écriture ont changés.
 """
 
@@ -18,15 +18,15 @@ def write_table(rows: list[dict[str, Any]], path: Path, language_name: str) -> N
     columns: list[tuple[str, int, Any]] = [
         ("Phrase", 15, lambda r: r["id_phrase"]),
         ("Voix", 8, lambda r: r["voix"]),
-        ("Français", 45, lambda r: r["francais"]),
+        ("Français", 45, lambda r: r["francais"] or r["question"]),  # réponse libre : la question
         (language_name, 45, lambda r: r["texte"]),
-        ("À vérifier", 38, lambda r: r["a_verifier"]),
+        ("À corriger", 38, lambda r: r["a_verifier"]),
         # Seulement s'il a changé : on voit tout de suite ce que les règles ont fait.
         ("Écrit par l'équipe", 45,
          lambda r: r["texte_equipe"].strip() if r["texte_equipe"] != r["texte"] else ""),
         ("Durée (s)", 10, lambda r: r["duree_s"]),
         ("Partie", 9, lambda r: r["partition"]),
-        ("Fichier", 34, lambda r: r["file_name"]),
+        ("Fichier", 42, lambda r: r["file_name"]),
     ]
     changes = Counter(
         change for row in rows for change in word_changes(row["texte_equipe"], row["texte"])
@@ -64,9 +64,9 @@ def write_table(rows: list[dict[str, Any]], path: Path, language_name: str) -> N
         ]
         sheet("Phrases", titles, lines)
         sheet(
-            "À vérifier", titles, [line for line in lines if line[1] is flagged],
+            "À corriger", titles, [line for line in lines if line[1] is flagged],
             "Pour corriger un de ces textes, dans l'espace équipe : Écoute → Textes validés, puis "
-            "cherchez le numéro de la phrase. La correction sera dans l'export suivant.",
+            "cherchez le numéro de la phrase. Au prochain export, elle sera dans le dossier « pret ».",
         )
         sheet(
             "Mots corrigés", [("Écrit par l'équipe", 32), ("Devient", 32), ("Nombre de fois", 16)],

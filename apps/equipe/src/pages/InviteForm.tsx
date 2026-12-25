@@ -7,7 +7,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { Partage } from '../components/Partage';
-import { groupLink, groupMessage, personalLink, personalMessage } from '../lib/liens';
+import { groupLink, groupMessage, personalLink, personalMessage, readGoal } from '../lib/liens';
 import { errorText, useTeam } from '../lib/team';
 
 type Mode = 'groupe' | 'personnel';
@@ -53,6 +53,7 @@ export function InviteForm({ onCreated }: { onCreated?: () => void }) {
   const [mode, setMode] = useState<Mode>('groupe');
   const [label, setLabel] = useState('');
   const [quota, setQuota] = useState('');
+  const [goal, setGoal] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<Created | null>(null);
@@ -66,12 +67,17 @@ export function InviteForm({ onCreated }: { onCreated?: () => void }) {
       setError('Le nombre de phrases doit être un entier entre 1 et 5000 (ou vide).');
       return;
     }
+    const goalCount = readGoal(goal);
+    if (goalCount === undefined) return setError(errorText({ message: 'objectif_invalide' }));
     setBusy(true);
     setError(null);
     const args = { p_label: label.trim(), p_language: langue.code, p_quota: count };
     const common = { mode, label: label.trim(), count: count ?? texts.byDefault };
     if (mode === 'groupe') {
-      const { data, error: rpcError } = await client.rpc('create_group_link', args);
+      const { data, error: rpcError } = await client.rpc('create_group_link', {
+        ...args,
+        p_goal: goalCount,
+      });
       setBusy(false);
       if (rpcError) return setError(errorText(rpcError));
       const link = groupLink((data as { code: string }).code);
@@ -92,6 +98,7 @@ export function InviteForm({ onCreated }: { onCreated?: () => void }) {
     }
     setLabel('');
     setQuota('');
+    setGoal('');
     onCreated?.();
   }
 
@@ -143,6 +150,21 @@ export function InviteForm({ onCreated }: { onCreated?: () => void }) {
             onChange={(e) => setQuota(e.target.value)}
           />
         </div>
+        {mode === 'groupe' && (
+          <div>
+            <label htmlFor="objectif">Objectif du groupe, en phrases (facultatif)</label>
+            <input
+              id="objectif"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={1_000_000}
+              placeholder="Ex. : 500"
+              value={goal}
+              onChange={(e) => setGoal(e.target.value)}
+            />
+          </div>
+        )}
         <button type="submit" disabled={busy || !label.trim()}>
           {busy ? 'Création…' : 'Créer le lien'}
         </button>

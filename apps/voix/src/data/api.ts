@@ -1,6 +1,8 @@
 // Client de l'API des voix. Le jeton d'invitation part dans l'en-tête Authorization,
 // jamais dans l'adresse (il ne doit apparaître dans aucun journal).
 
+import { PUBLIC_LANGUAGE } from './session';
+
 export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8787';
 
 /** Réponse d'erreur de l'API : `code` est un code court (ex. `lien_expire`). */
@@ -62,7 +64,7 @@ export function createApi(token: string, baseUrl = API_URL): Api {
  */
 export async function selfRegister(
   groupCode: string | null,
-  language = 'dje',
+  language = PUBLIC_LANGUAGE,
   baseUrl = API_URL,
 ): Promise<string> {
   const response = await fetch(`${baseUrl}/inscription`, {

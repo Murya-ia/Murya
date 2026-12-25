@@ -50,6 +50,9 @@ const ACTIONS: Record<string, string> = {
   lien_groupe_cree: 'Lien de groupe créé',
   lien_groupe_ferme: 'Lien de groupe fermé',
   lien_groupe_rouvert: 'Lien de groupe rouvert',
+  objectif_groupe: 'Objectif d’un groupe changé',
+  parler_librement: '« Parler librement » réglé',
+  image_question: 'Image d’une question changée',
 };
 
 /** Détail court et lisible selon l'action. */
@@ -76,6 +79,14 @@ function detail(entry: Entry): string {
       return String(d.fichier ?? '');
     case 'lien_groupe_cree':
       return d.phrases ? `${d.phrases} phrases par série` : '';
+    case 'objectif_groupe':
+      return d.objectif ? `${d.objectif} phrases` : 'objectif enlevé';
+    case 'parler_librement':
+      return d.par_serie
+        ? `${d.par_serie} question(s) par série · accord confirmé par le juriste`
+        : 'éteint';
+    case 'image_question':
+      return d.presente ? 'image posée' : 'image enlevée';
     default:
       return '';
   }

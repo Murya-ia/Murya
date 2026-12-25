@@ -3,9 +3,10 @@
 // flèche droite = Passer. Le responsable qualité a aussi la file des « Doutes », celle de la
 // « Double écoute » (spec §5.5), à l'aveugle, et les « Textes validés », à corriger après coup.
 
-import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
-import type { DecidedWord } from '@murya/commun';
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
+import { correctOrthography, type DecidedWord } from '@murya/commun';
 import { AudioPlayer, type PlayerControl } from '../components/AudioPlayer';
+import { ImageQuestion } from '../components/ImageQuestion';
 import { TexteForm } from '../components/TexteForm';
 import { useDecidedWords } from '../lib/motsDecides';
 import { errorText, useTeam } from '../lib/team';
@@ -35,9 +36,13 @@ interface Item {
     texte: string;
     traduction: string | null;
     mots: number;
-    mode?: 'lecture' | 'traduction_orale';
+    mode?: 'lecture' | 'traduction_orale' | 'libre';
+    /** Question avec une image : son numéro, pour l'afficher. */
+    id_image?: number | null;
   };
   voix: string;
+  /** Texte proposé par une IA (worker/murya_worker/brouillon.py), à corriger. */
+  brouillon?: string | null;
   avis: { decision: string; motif: string | null; commentaire: string | null }[];
   double_ecoute?: boolean;
 }
@@ -81,6 +86,7 @@ const REASONS: Record<string, string> = {
   coupe: 'Coupé',
   mauvaise_phrase: 'Mauvaise phrase',
   rire_toux: 'Rire / toux',
+  infos_personnelles: 'Nom, numéro ou adresse dit dans l’audio',
   autre: 'Autre',
 };
 
@@ -172,10 +178,8 @@ function FileEcoute({
     } else {
       const claimed = data as Item | null;
       setItem(claimed);
-      // Prompt oral : le texte montré est le français ; la transcription zarma part de zéro.
-      setCorrected(
-        claimed?.phrase.mode === 'traduction_orale' ? '' : (claimed?.phrase.texte ?? ''),
-      );
+      // Le texte montré est en français : la transcription part de zéro.
+      setCorrected(claimed && !toTranscribe(claimed) ? claimed.phrase.texte : '');
     }
   }, [client, langue.code, mode, skipped]);
 
@@ -223,6 +227,21 @@ function FileEcoute({
     void claim();
   }, [item, client, claim, mode, skipped]);
 
+  // Proposition de l'IA, déjà remise selon nos règles d'écriture.
+  const proposal = useMemo(() => {
+    if (!item?.brouillon || !toTranscribe(item)) return null;
+    const french = item.phrase.mode === 'libre' ? null : item.phrase.texte;
+    return correctOrthography(item.brouillon, langue.code, { decisions, french }).texte;
+  }, [item, langue.code, decisions]);
+
+  function saveText(text: string) {
+    const question =
+      'Vous n’avez rien changé au texte proposé par l’IA, et elle se trompe souvent. ' +
+      'Avez-vous écouté l’audio jusqu’au bout, et dit-il exactement cela ?';
+    if (proposal && text === proposal && !confirm(question)) return;
+    void submit('corrige', text);
+  }
+
   // « Validé » part tout de suite ; les autres décisions demandent un complément.
   const choose = useCallback(
     (decision: Decision) => {
@@ -241,8 +260,7 @@ function FileEcoute({
       if (event.key === ' ') {
         event.preventDefault();
         player.current?.toggle();
-      } else if (event.key === '1')
-        choose(item.phrase.mode === 'traduction_orale' ? 'corrige' : 'valide');
+      } else if (event.key === '1') choose(toTranscribe(item) ? 'corrige' : 'valide');
       else if (event.key === '2') choose('corrige');
       else if (event.key === '3') choose('rejete');
       else if (event.key.toLowerCase() === 'd' && canDoubt(item)) choose('doute');
@@ -316,18 +334,17 @@ function FileEcoute({
             </span>
           </div>
 
-          {item.phrase.mode === 'traduction_orale' && (
+          {toTranscribe(item) && (
             <p className="etape alerte">
-              Prompt oral · à transcrire en {langue.name_fr.toLowerCase()}
+              {item.phrase.mode === 'libre' ? 'Réponse libre' : 'Phrase dite à l’oral'} · à
+              transcrire en {langue.name_fr.toLowerCase()}
             </p>
           )}
-          <p
-            className="texte-attendu"
-            lang={item.phrase.mode === 'traduction_orale' ? 'fr' : langue.code}
-          >
+          <p className="texte-attendu" lang={toTranscribe(item) ? 'fr' : langue.code}>
             {item.phrase.texte}
           </p>
-          {item.phrase.mode !== 'traduction_orale' && item.phrase.traduction && (
+          {item.phrase.id_image && <ImageQuestion sentenceId={item.phrase.id_image} />}
+          {!toTranscribe(item) && item.phrase.traduction && (
             <p className="aide">{item.phrase.traduction}</p>
           )}
 
@@ -347,7 +364,7 @@ function FileEcoute({
           )}
 
           <div className="decisions">
-            {item.phrase.mode === 'traduction_orale' ? (
+            {toTranscribe(item) ? (
               <button onClick={() => choose('corrige')} disabled={busy}>
                 Transcrire <kbd>1</kbd>
               </button>
@@ -378,10 +395,32 @@ function FileEcoute({
             </button>
           </div>
 
+          {pending === 'corrige' && proposal && (
+            <div className="proposition-ia">
+              <p className="aide">
+                <strong>Proposition de l’IA</strong> · elle se trompe souvent : écoutez, puis
+                corrigez chaque mot.
+              </p>
+              <p lang={langue.code} className="texte-valide">
+                {proposal}
+              </p>
+              {corrected !== proposal && (
+                <button
+                  className="petit secondaire"
+                  onClick={() => {
+                    setCorrected(proposal);
+                    textArea.current?.focus();
+                  }}
+                >
+                  Partir de ce texte
+                </button>
+              )}
+            </div>
+          )}
           {pending === 'corrige' && (
             <TexteForm
               label={
-                item.phrase.mode === 'traduction_orale'
+                toTranscribe(item)
                   ? `Transcription : écrivez en ${langue.name_fr.toLowerCase()} exactement ce qui est dit`
                   : 'Texte exactement comme il est dit dans l’audio'
               }
@@ -392,12 +431,10 @@ function FileEcoute({
               }
               decisions={decisions}
               saveLabel={
-                item.phrase.mode === 'traduction_orale'
-                  ? 'Enregistrer la transcription'
-                  : 'Enregistrer la correction'
+                toTranscribe(item) ? 'Enregistrer la transcription' : 'Enregistrer la correction'
               }
               busy={busy}
-              onSave={(text) => void submit('corrige', text)}
+              onSave={saveText}
               inputRef={textArea}
             />
           )}
@@ -432,6 +469,11 @@ function FileEcoute({
   );
 }
 
+/** Phrase montrée en français (à dire, ou question) : l'équipe écrit ce qu'elle entend. */
+function toTranscribe(item: Item): boolean {
+  return item.phrase.mode === 'traduction_orale' || item.phrase.mode === 'libre';
+}
+
 /** « Doute » : seulement en première écoute (pas sur un doute, ni en double écoute). */
 function canDoubt(item: Item): boolean {
   return item.statut !== 'doute' && !item.double_ecoute;
@@ -463,9 +505,11 @@ function fr(n: number, digits: number): string {
 function Indicators({ item }: { item: Item }) {
   const m = item.mesures_navigateur ?? {};
   const seconds = (item.duree_ms ?? 0) / 1000;
-  const wordsPerSecond = seconds > 0 ? item.phrase.mots / seconds : null;
+  // Une réponse libre est plus longue, et n'a pas de texte auquel comparer la vitesse.
+  const free = item.phrase.mode === 'libre';
+  const wordsPerSecond = seconds > 0 && !free ? item.phrase.mots / seconds : null;
   const facts: [string, string, boolean][] = [
-    ['Durée', `${fr(seconds, 1)} s`, seconds < 1 || seconds > 20],
+    ['Durée', `${fr(seconds, 1)} s`, seconds < 1 || seconds > (free ? 36 : 20)],
     ['Voix', m.voix_dbfs !== undefined ? `${m.voix_dbfs} dB` : '—', false],
     [
       'Écart avec le bruit',
@@ -484,7 +528,9 @@ function Indicators({ item }: { item: Item }) {
       `${m.silence_avant_ms ?? '—'} / ${m.silence_apres_ms ?? '—'} ms`,
       false,
     ],
-    ['Mots par seconde (approx.)', wordsPerSecond ? fr(wordsPerSecond, 1) : '—', false],
+    ...(wordsPerSecond
+      ? [['Mots par seconde (approx.)', fr(wordsPerSecond, 1), false] as [string, string, boolean]]
+      : []),
   ];
   // Replié par défaut : on voit d'un coup d'œil si le son pose problème, le détail sur demande.
   const warning =

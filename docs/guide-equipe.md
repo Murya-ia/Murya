@@ -70,7 +70,9 @@ avant d'enregistrer.
 1. Page **Voix**, bouton **« + Inviter »**. **« Lien de groupe »** est déjà choisi.
 2. Tapez le nom du groupe (« Classe de Niamey » ; vous seul et les admins le voyez). Le nombre
    de phrases est facultatif : vide, chaque personne reçoit des séries de **20 phrases**.
-3. **« Créer le lien »**, puis **« Envoyer sur WhatsApp »** (le message est prêt) ou
+3. L'**objectif du groupe** est facultatif aussi : c'est le nombre de phrases que tout le groupe
+   veut atteindre ensemble (« 500 »). Vous pouvez le fixer plus tard, dans l'onglet « Liens ».
+4. **« Créer le lien »**, puis **« Envoyer sur WhatsApp »** (le message est prêt) ou
    **« Copier le lien »**.
 
 Chaque personne qui touche ce lien a sa propre participation : elle choisit la langue de
@@ -78,6 +80,13 @@ l'écran, donne son accord, répond à quelques questions, regarde le tutoriel, 
 de suite sa première série. En haut de l'écran, elle voit toujours combien de phrases il lui reste.
 À la fin d'une série, elle peut s'arrêter ou toucher **« Encore »** pour en recevoir une autre,
 autant de fois qu'elle veut.
+
+**L'objectif du groupe.** S'il y en a un, elle voit aussi à la fin de sa série où en est tout le
+groupe : « Votre groupe a enregistré 240 phrases sur 500 ». Le nom que vous avez donné au lien
+n'est jamais affiché.
+
+**« Inviter un proche ».** À la fin d'une série, elle peut envoyer une invitation sur WhatsApp en
+un geste. C'est le lien du groupe qui part (ou l'adresse publique), jamais son lien personnel.
 
 **Le micro.** Au premier appui sur le bouton d'enregistrement, le téléphone demande la permission
 d'utiliser le micro : il faut choisir **« Autoriser »**. Si la personne a refusé, l'application lui
@@ -91,7 +100,7 @@ lien personnel sur WhatsApp. Ce lien-là est à elle seule : il ne se partage pa
 
 Pour chaque lien de groupe : combien de personnes ont donné leur accord, combien ont enregistré,
 combien de phrases, et la date du dernier audio. On peut copier le lien, le renvoyer sur
-WhatsApp, le **fermer** ou le **rouvrir**. Un lien fermé n'accepte plus de nouvelles personnes ;
+WhatsApp, le **fermer** ou le **rouvrir**, et **fixer ou changer son objectif**. Un lien fermé n'accepte plus de nouvelles personnes ;
 celles qui ont commencé continuent. Les admins y voient aussi le **lien public**.
 
 La page **Écoute** ne vous propose jamais de valider les audios des personnes venues par **votre**
@@ -172,8 +181,22 @@ Les indicateurs au-dessus des boutons (durée, volume, saturation, bruit) aident
 audio marqué **« Suspect »** mérite une écoute attentive. Cette page ne vous propose jamais les
 audios de vos propres recrues : un autre membre les vérifie.
 
-**Prompt oral** : la phrase affichée est en français, et la personne l'a dite dans sa langue. Le
-bouton **« Transcrire »** remplace « Validé » : écrivez exactement ce que vous entendez.
+**Phrase dite à l'oral** : la phrase affichée est en français, et la personne l'a dite dans sa
+langue. Le bouton **« Transcrire »** remplace « Validé » : écrivez exactement ce que vous entendez.
+C'est pareil pour une **réponse libre** (voir « Parler librement » plus bas) : la question est
+affichée, avec son image s'il y en a une. Si la personne dit un nom de famille, un numéro ou une
+adresse, choisissez **« Rejeté »** → « Nom, numéro ou adresse dit dans l'audio ».
+
+### L'aide à l'écriture
+
+Quand vous cliquez sur « Transcrire », une IA vous **propose un premier texte**. « Partir de ce
+texte » le met dans la case : il ne reste qu'à corriger.
+
+- Elle **se trompe souvent** : en zarma, environ une lettre sur quatre. Écoutez toujours l'audio en
+  entier et corrigez chaque mot. Si le texte est trop faux, écrivez le vôtre, c'est plus rapide.
+- Sa proposition n'est **jamais** un texte validé : seul ce que vous enregistrez compte.
+- Elle passe deux fois par heure : un audio tout neuf n'a pas encore de proposition.
+- C'est **gratuit**, et les voix ne sont envoyées à aucune autre entreprise.
 
 ### La bonne écriture, proposée toute seule
 
@@ -212,6 +235,25 @@ En bas de la page, **l'écriture de la langue** :
   façons. Tapez la **bonne écriture**, puis les **écritures à remplacer**, séparées par des
   virgules. Murya les remplace ensuite partout : à l'écoute et dans les prochains exports.
 
+### Parler librement (admins)
+
+À la fin de chaque série, la personne répond à une question, ou décrit une image, avec ses propres
+mots (35 secondes au plus). L'IA apprend ainsi comment les gens parlent vraiment. Les réponses
+s'ajoutent aux phrases, elles ne les remplacent pas, et la personne peut passer la question.
+
+**C'est éteint au départ.** Avant de l'allumer, demandez à votre juriste si l'accord signé par les
+participants couvre bien la parole libre. Ensuite :
+
+1. **Importez des questions** : 30 sont prêtes dans
+   [questions-parler-librement.csv](questions-parler-librement.csv), pour toutes les langues.
+2. Pour faire décrire une image, cliquez sur **« Ajouter une image »** à côté de la question. Prenez
+   une photo à vous, ou libre de droits, sans visage reconnaissable. Les personnes inscrites en
+   « accord oral », qui lisent peu, ne reçoivent que des questions avec image.
+3. Dans la carte **« Parler librement »**, choisissez combien de questions ajouter à chaque série,
+   cochez la case du juriste, puis **« Allumer »**. « Éteindre » arrête tout de suite.
+
+Chaque question est posée à 30 personnes au plus : chacune répond autrement.
+
 ## Exports (admins)
 
 **Ce sont ces fichiers qui servent à entraîner l'IA.** Chaque export est une version numérotée
@@ -223,7 +265,8 @@ En bas de la page, **l'écriture de la langue** :
    l'entraînement.
 2. **Nouvel export** : choisissez le type (voix variées ou voix principale), puis **« Lancer
    l'export »**. Il est prêt en 15 à 30 minutes ; la page se met à jour seule.
-3. **Versions** : téléchargez l'**archive** (audios et textes), le tableau **Excel** pour relire,
+3. **Versions** : « 420 prêts pour l'IA · 12 à corriger » dit où vous en êtes. Téléchargez
+   l'**archive** (audios et textes), le tableau **Excel** pour relire,
    ou la **fiche** de la version. Le lien Hugging Face ouvre le dépôt privé, que le programme
    d'entraînement lit directement. Aucun nom ni contact n'est jamais dans un export.
 
@@ -232,13 +275,20 @@ L'export **arrange les données** pour l'entraînement, sans rien changer dans M
 - le **volume** des enregistrements trop faibles est monté ;
 - les **textes** sont écrits dans la bonne orthographe (règles d'écriture et mots décidés) ; ce
   que l'équipe avait écrit reste dans la colonne `texte_equipe` ;
-- la **phrase française** est mise à côté du texte ;
-- un texte douteux est marqué « **à vérifier** » : mot français, chiffre, texte beaucoup trop
-  court ou trop long pour son audio…
+- la **phrase française** est mise à côté du texte (pour une réponse libre : la question, dans la
+  colonne `question`) ;
+- les audios sont **triés** (voir le tableau).
 
-Le fichier Excel a trois feuilles : **Phrases** (tout), **À vérifier** et **Mots corrigés** (ce que
-Murya a remplacé, et combien de fois). Une faute ? Corrigez-la dans **Écoute → Textes validés** ou
-décidez du mot dans **Phrases → Mots décidés**, puis relancez un export.
+| Dossier de l'archive | Ce qu'il contient                                                        | Que faire ?                     |
+| -------------------- | ------------------------------------------------------------------------ | ------------------------------- |
+| `pret`               | les audios prêts, avec leur texte                                        | rien : on entraîne l'IA avec    |
+| `a_corriger`         | un texte douteux : mot français, chiffre, trop court ou trop long…       | le corriger, relancer un export |
+| `en_double`          | les anciennes phrases d'essai, au-delà de trois voix pour la même phrase | rien                            |
+
+Le fichier Excel a trois feuilles : **Phrases** (tout), **À corriger** (avec la raison) et **Mots
+corrigés** (ce que Murya a remplacé, et combien de fois). Une faute ? Corrigez-la dans **Écoute →
+Textes validés** ou décidez du mot dans **Phrases → Mots décidés**, puis relancez un export :
+l'audio passe dans `pret`.
 
 ## Membres (admins) : gérer l'équipe soi-même
 

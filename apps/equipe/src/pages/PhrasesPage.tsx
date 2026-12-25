@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { csvToObjects, orthographyAlerts, parseCsv } from '@murya/commun';
 import { errorText, useTeam } from '../lib/team';
+import { ImageForm, ParlerLibrement } from './ParlerLibrement';
 import { ReglesEcriture } from './ReglesEcriture';
 
 interface SentenceRow {
@@ -15,7 +16,8 @@ interface SentenceRow {
   theme: string | null;
   active: boolean;
   is_test: boolean;
-  collection_mode: 'lecture' | 'traduction_orale';
+  collection_mode: 'lecture' | 'traduction_orale' | 'libre';
+  image_key: string | null;
   version: number;
   validated_reads: number;
   pending_reads: number;
@@ -31,6 +33,7 @@ export function PhrasesPage() {
   const [onlyFlagged, setOnlyFlagged] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [deleteResult, setDeleteResult] = useState<string | null>(null);
+  const [imageOf, setImageOf] = useState<SentenceRow | null>(null);
 
   const load = useCallback(async () => {
     const all: SentenceRow[] = [];
@@ -38,7 +41,7 @@ export function PhrasesPage() {
       const { data, error: loadError } = await client
         .from('sentences')
         .select(
-          'id, code, text, translation_fr, theme, active, is_test, collection_mode, version, validated_reads, pending_reads',
+          'id, code, text, translation_fr, theme, active, is_test, collection_mode, image_key, version, validated_reads, pending_reads',
         )
         .eq('language_code', langue.code)
         .order('code')
@@ -113,18 +116,20 @@ export function PhrasesPage() {
   }
 
   const stats = useMemo(() => {
-    const list = (sentences ?? []).filter((s) => s.active && !s.is_test);
+    const active = (sentences ?? []).filter((s) => s.active && !s.is_test);
+    const list = active.filter((s) => s.collection_mode !== 'libre');
     const byReads = [0, 1, 2, 3].map(
       (n) =>
         list.filter((s) => (n === 3 ? s.validated_reads >= 3 : s.validated_reads === n)).length,
     );
-    return { total: list.length, byReads };
+    return { total: list.length, byReads, questions: active.length - list.length };
   }, [sentences]);
 
   return (
     <>
       <h1>Phrases</h1>
       {has('admin') && <CsvImport onImported={() => void load()} />}
+      {has('admin') && sentences && <ParlerLibrement questions={stats.questions} />}
       {error && <p className="message erreur">{error}</p>}
 
       <section className="carte">
@@ -187,10 +192,18 @@ export function PhrasesPage() {
                       {s.collection_mode === 'traduction_orale' && (
                         <span className="pastille-discrete">prompt oral</span>
                       )}
+                      {s.collection_mode === 'libre' && (
+                        <span className="pastille-discrete">parole libre</span>
+                      )}
                       {s.version > 1 && <span className="pastille-discrete">v{s.version}</span>}
                     </td>
-                    <td lang={s.collection_mode === 'traduction_orale' ? 'fr' : langue.code}>
+                    <td lang={s.collection_mode === 'lecture' ? langue.code : 'fr'}>
                       {s.text}
+                      {s.collection_mode === 'libre' && (has('admin') || s.image_key) && (
+                        <button className="petit lien image-lien" onClick={() => setImageOf(s)}>
+                          {s.image_key ? 'Voir l’image' : 'Ajouter une image'}
+                        </button>
+                      )}
                     </td>
                     <td className="aide">{s.translation_fr}</td>
                     <td>
@@ -222,6 +235,13 @@ export function PhrasesPage() {
         )}
       </section>
 
+      {imageOf && (
+        <ImageForm
+          sentence={imageOf}
+          onClose={() => setImageOf(null)}
+          onChanged={() => void load()}
+        />
+      )}
       <ReglesEcriture />
     </>
   );
@@ -252,8 +272,12 @@ function CsvImport({ onImported }: { onImported: () => void }) {
     setError(null);
     setFileName(file.name);
     const objects = csvToObjects(parseCsv(await file.text()));
-    const missing = ['id', column, 'statut'].filter(
-      (k) => objects.length > 0 && !(k in objects[0]!),
+    // Un fichier de textes à dire (« mode » et « francais ») peut se passer de la colonne de la
+    // langue : le même sert alors pour toutes les langues.
+    const first = objects[0] ?? {};
+    const spokenOnly = 'mode' in first && 'francais' in first;
+    const missing = ['id', ...(spokenOnly ? [] : [column]), 'statut'].filter(
+      (k) => objects.length > 0 && !(k in first),
     );
     if (missing.length > 0) {
       setRows(null);
@@ -299,7 +323,9 @@ function CsvImport({ onImported }: { onImported: () => void }) {
         <strong>oral</strong> pour un prompt oral (la personne voit le <strong>français</strong> et
         le dit en {langue.name_fr.toLowerCase()} à voix haute — l'équipe transcrit ensuite à
         l'écoute). Pour un prompt oral, le texte montré vient de la colonne{' '}
-        <strong>francais</strong> ; la colonne {column} reste vide.
+        <strong>francais</strong> ; la colonne {column} reste vide. Mettez <strong>libre</strong>{' '}
+        pour une question de « Parler librement » : la question s’écrit dans la colonne{' '}
+        <strong>francais</strong>.
       </p>
       <input
         type="file"

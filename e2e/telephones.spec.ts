@@ -354,3 +354,21 @@ test('tous les écrans tiennent sur tous les téléphones', async ({ page }) => 
   await expect(page.getByRole('button', { name: 'Réécouter' })).toBeVisible();
   await checkScreen(page, '7-resultat');
 });
+
+test('la question libre et l’écran de fin tiennent aussi sur tous les téléphones', async ({
+  page,
+}) => {
+  const ready = { consent: { consentement_id: 1 }, profile: {}, tutorial: true };
+  Object.assign(await fakeServer(page, { question: true }), ready);
+  await page.goto(`/i/${TOKEN}`);
+  await page.getByRole('button', { name: 'Français' }).click();
+  await expect(page.getByRole('img', { name: 'Image à décrire' })).toBeVisible();
+  await checkScreen(page, '8-question');
+
+  await page.unrouteAll();
+  const finished = await fakeServer(page, { open: true });
+  Object.assign(finished, ready, { confirmed: [{ phrase_id: 201 }, { phrase_id: 202 }] });
+  await page.reload();
+  await expect(page.getByRole('link', { name: 'Inviter sur WhatsApp' })).toBeVisible();
+  await checkScreen(page, '9-fin');
+});

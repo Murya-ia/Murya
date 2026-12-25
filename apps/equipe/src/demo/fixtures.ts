@@ -64,6 +64,24 @@ const SENTENCES = Array.from({ length: 40 }, (_, i) => ({
   version: i === 9 ? 2 : 1,
   validated_reads: i < 5 ? 0 : [0, 1, 1, 2, 3, 0, 2][i % 7]!,
   pending_reads: i % 5 === 0 ? 1 : 0,
+  collection_mode: 'lecture',
+  image_key: null as string | null,
+}));
+
+const QUESTIONS = [
+  ['Racontez ce que vous avez fait hier, du matin au soir.', null],
+  ['Que voyez-vous sur cette image ? Racontez ce que font les gens.', 'questions/42.jpg'],
+].map(([text, image_key], i) => ({
+  ...SENTENCES[10]!,
+  id: 41 + i,
+  code: `Q000${i + 1}`,
+  text: text!,
+  translation_fr: null,
+  theme: 'parole libre',
+  validated_reads: 4 - i,
+  pending_reads: i,
+  collection_mode: 'libre',
+  image_key: image_key ?? null,
 }));
 
 const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
@@ -104,6 +122,7 @@ const GROUP_LINKS = [
   ...link,
   id: `grp-${i}`,
   phrases_par_serie: i === 1 ? 50 : null,
+  objectif: i === 0 ? 1000 : null,
   recruteur: i === 1 ? 'Mariama' : 'Awa',
   cree_le: day(-i * 5 - 1),
   ferme_le: i === 2 ? day(-8) : null,
@@ -179,8 +198,11 @@ const EXPORTS = [
     finished_at: day(-7),
     stats: {
       ...part(5210, 6.42, 31),
-      train: part(4688, 5.79, 28),
-      test: part(522, 0.63, 3),
+      pret: part(5061, 6.24, 31),
+      a_corriger: part(84, 0.1, 22),
+      en_double: part(65, 0.08, 25),
+      train: part(4551, 5.62, 28),
+      test: part(510, 0.62, 3),
       archive_octets: 742_000_000,
       textes: { arranges: 3120, a_verifier: 84 },
       fichiers: ['README.md', 'metadata.csv', 'metadata.jsonl', 'phrases.xlsx', 'archive.zip'],
@@ -310,7 +332,8 @@ const TABLES: Record<string, unknown[]> = {
   ],
   speakers: VOICES.filter((v) => v.speaker).map((v) => v.speaker),
   sentence_flags: [{ sentence_id: 8 }, { sentence_id: 8 }, { sentence_id: 21 }],
-  sentences: SENTENCES,
+  sentences: [...QUESTIONS, ...SENTENCES],
+  settings: [{ scope: '*', value: 0 }],
   orthography_decisions: [
     {
       id: 1,
@@ -421,6 +444,8 @@ function reviewItem(mode: string): Record<string, unknown> {
   const sentence = SENTENCES[5 + (claims % 30)]!;
   // Un audio sur deux est un prompt oral : la phrase est en français, l'équipe transcrit.
   const oral = claims % 2 === 0;
+  // Un sur trois est une réponse libre, à une question ou à une image.
+  if (claims % 3 === 2) return freeAnswer(mode);
   return {
     id: `rec-${claims}`,
     statut: mode === 'doute' ? 'doute' : 'a_verifier',
@@ -457,6 +482,38 @@ function reviewItem(mode: string): Record<string, unknown> {
       mode === 'doute'
         ? [{ decision: 'doute', motif: null, commentaire: 'Un mot semble différent à la fin.' }]
         : [],
+    ...(oral ? { brouillon: 'niamey habou ga fey hala susubay' } : {}),
+    ...(mode === 'double' ? { double_ecoute: true } : {}),
+  };
+}
+
+function freeAnswer(mode: string): Record<string, unknown> {
+  return {
+    id: `rec-${claims}`,
+    statut: mode === 'doute' ? 'doute' : 'a_verifier',
+    type: 'varie',
+    prise: 1,
+    duree_ms: 24_300,
+    suspect: false,
+    verifications_serveur: {
+      format: { frequence: 16000, canaux: 1, bits: 16, ok: true },
+      rsb_db: 23.1,
+      mots_par_seconde: null,
+      alertes: [],
+    },
+    mesures_navigateur: { voix_dbfs: -23, bruit_dbfs: -54, saturation: 0 },
+    reserve_jusqua: day(5 / 1440),
+    phrase: {
+      code: 'Q0002',
+      texte: 'Que voyez-vous sur cette image ? Racontez ce que font les gens.',
+      traduction: null,
+      mots: 12,
+      mode: 'libre',
+      id_image: 42,
+    },
+    voix: `V0${10 + (claims % 20)}`,
+    avis: [],
+    brouillon: 'ay go ga di boro boobo habu ra i go ga neera i go ga day',
     ...(mode === 'double' ? { double_ecoute: true } : {}),
   };
 }

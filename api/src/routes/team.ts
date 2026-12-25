@@ -178,6 +178,77 @@ team.get('/accord-audio/:version/:langue/:type', async (c) => {
   return c.json({ url: await presignUrl(c.env, 'GET', key, LISTEN_URL_SECONDS) });
 });
 
+/** Image d'une question « Parler librement » : déjà réduite par l'espace équipe (environ 150 Ko). */
+const MAX_IMAGE_BYTES = 2_000_000;
+const IMAGE_EXTENSIONS: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+};
+
+const questionId = (value: unknown): number | null => {
+  const id = Number(value);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+};
+
+/** Pose ou remplace l'image d'une question (admins). */
+team.post('/question-image/:id', async (c) => {
+  if (Number(c.req.header('Content-Length') ?? 0) > MAX_IMAGE_BYTES + 100_000) {
+    return c.json({ erreur: 'image_trop_grosse' }, 413);
+  }
+  if (!(await rpcAsUser<boolean>(c.env, c.get('jwt'), 'is_admin', {}))) {
+    return c.json({ erreur: 'acces_refuse' }, 403);
+  }
+  const id = questionId(c.req.param('id'));
+  const form = await c.req.formData().catch(() => null);
+  const file = form?.get('fichier');
+  if (!id || !(file instanceof File)) return c.json({ erreur: 'requete_invalide' }, 400);
+  const extension = IMAGE_EXTENSIONS[file.type];
+  if (!extension) return c.json({ erreur: 'pas_une_image' }, 400);
+  if (file.size > MAX_IMAGE_BYTES) return c.json({ erreur: 'image_trop_grosse' }, 413);
+
+  const key = `questions/${id}-${crypto.randomUUID()}.${extension}`;
+  await c.env.AUDIO.put(key, await file.arrayBuffer(), {
+    httpMetadata: { contentType: file.type },
+  });
+  let previous: string | null;
+  try {
+    previous = await setQuestionImage(c.env, c.get('jwt'), id, key);
+  } catch (error) {
+    await c.env.AUDIO.delete(key);
+    throw error;
+  }
+  if (previous) await c.env.AUDIO.delete(previous);
+  return c.json({ ok: true });
+});
+
+team.post('/question-image/:id/retirer', async (c) => {
+  const id = questionId(c.req.param('id'));
+  if (!id) return c.json({ erreur: 'requete_invalide' }, 400);
+  const previous = await setQuestionImage(c.env, c.get('jwt'), id, null);
+  if (previous) await c.env.AUDIO.delete(previous);
+  return c.json({ ok: true });
+});
+
+/** Adresse de l'image d'une question (15 min), pour l'équipe. */
+team.get('/question-image/:id', async (c) => {
+  const id = questionId(c.req.param('id'));
+  if (!id) return c.json({ erreur: 'requete_invalide' }, 400);
+  const key = await rpcAsUser<string | null>(c.env, c.get('jwt'), 'question_image_key', {
+    p_sentence_id: id,
+  });
+  if (!key) return c.json({ erreur: 'introuvable' }, 404);
+  return c.json({ url: await presignUrl(c.env, 'GET', key, LISTEN_URL_SECONDS) });
+});
+
+/** Renvoie la clé de l'image remplacée, à effacer. */
+function setQuestionImage(env: Env, jwt: string, id: number, key: string | null) {
+  return rpcAsUser<string | null>(env, jwt, 'set_question_image', {
+    p_sentence_id: id,
+    p_key: key,
+  });
+}
+
 /**
  * Retrait d'une voix (spec §5.8), par un admin qui retape le numéro de la voix pour confirmer.
  * La base vérifie les droits et efface tout de son côté ; l'API efface ensuite les fichiers.
