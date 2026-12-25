@@ -50,6 +50,7 @@ const ACTIONS: Record<string, string> = {
   lien_groupe_cree: 'Lien de groupe créé',
   lien_groupe_ferme: 'Lien de groupe fermé',
   lien_groupe_rouvert: 'Lien de groupe rouvert',
+  objectif_groupe: 'Objectif d’un groupe changé',
 };
 
 /** Détail court et lisible selon l'action. */
@@ -76,6 +77,8 @@ function detail(entry: Entry): string {
       return String(d.fichier ?? '');
     case 'lien_groupe_cree':
       return d.phrases ? `${d.phrases} phrases par série` : '';
+    case 'objectif_groupe':
+      return d.objectif ? `${d.objectif} phrases` : 'objectif enlevé';
     default:
       return '';
   }

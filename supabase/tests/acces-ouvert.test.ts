@@ -23,6 +23,7 @@ interface Step {
   serie: number;
   total: number;
   encore: number;
+  groupe?: { code: string; ouvert: boolean; objectif: number | null; phrases: number } | null;
 }
 
 async function one<T>(sql: string, params: unknown[] = []): Promise<T> {
@@ -212,6 +213,61 @@ describe('liens de groupe', () => {
         [link.code],
       ),
     ).toEqual(['lien_groupe_cree', 'lien_groupe_ferme']);
+  });
+
+  it('à la fin d’une série, la voix voit l’avancée de son groupe, jamais son nom interne', async () => {
+    const link = await as<{ id: string; code: string }>(
+      awa,
+      'create_group_link',
+      'Classe secrète',
+      'dje',
+      2,
+      500,
+    );
+    const first = await newVoice(link.code);
+    const second = await newVoice(link.code);
+    await finishSeries(first);
+    await record(second, (await sentences(second)).phrases[0]!.id);
+    const end = await sentences(first);
+    expect(end.groupe).toEqual({ code: link.code, ouvert: true, objectif: 500, phrases: 3 });
+    expect(JSON.stringify(end)).not.toContain('secrète');
+
+    await as(awa, 'close_group_link', link.id);
+    expect((await sentences(first)).groupe).toMatchObject({ ouvert: false });
+    // Sans lien de groupe : rien à montrer.
+    const alone = await newVoice();
+    await finishSeries(alone);
+    expect((await sentences(alone)).groupe).toBeNull();
+  });
+
+  it('l’objectif se fixe, se change et s’enlève, par son recruteur ou un admin', async () => {
+    const link = await groupLink(awa, null, 'Objectif');
+    const goal = () =>
+      one<number | null>(`select to_jsonb(goal) as r from public.group_links where id = $1`, [
+        link.id,
+      ]);
+    expect(await goal()).toBeNull();
+    await as(awa, 'set_group_goal', link.id, 200);
+    await as(admin, 'set_group_goal', link.id, 300);
+    await as(admin, 'set_group_goal', link.id, 300); // sans changement : rien au journal
+    expect(await goal()).toBe(300);
+    await expect(as(bachir, 'set_group_goal', link.id, 100)).rejects.toThrow('acces_refuse');
+    await expect(as(verifier, 'set_group_goal', link.id, 100)).rejects.toThrow('acces_refuse');
+    for (const absurd of [0, 1_000_001]) {
+      await expect(as(awa, 'set_group_goal', link.id, absurd)).rejects.toThrow('objectif_invalide');
+      await expect(as(awa, 'create_group_link', 'X', 'dje', null, absurd)).rejects.toThrow(
+        'objectif_invalide',
+      );
+    }
+    await as(awa, 'set_group_goal', link.id, null);
+    expect(await goal()).toBeNull();
+    expect(
+      await one<number>(
+        `select count(*)::int as r from public.audit_log
+         where target_id = $1 and action = 'objectif_groupe'`,
+        [link.code],
+      ),
+    ).toBe(3);
   });
 });
 
@@ -603,6 +659,7 @@ describe('droits', () => {
       `select acces.count_available('dje', null, 1)`,
       `select acces.pending_place(gen_random_uuid(), 1)`,
       `select acces.open_collection(gen_random_uuid())`,
+      `select acces.group_progress(gen_random_uuid())`,
     ];
     for (const sql of calls) {
       await asUser(db, admin, async () => {

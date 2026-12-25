@@ -70,7 +70,9 @@ avant d'enregistrer.
 1. Page **Voix**, bouton **« + Inviter »**. **« Lien de groupe »** est déjà choisi.
 2. Tapez le nom du groupe (« Classe de Niamey » ; vous seul et les admins le voyez). Le nombre
    de phrases est facultatif : vide, chaque personne reçoit des séries de **20 phrases**.
-3. **« Créer le lien »**, puis **« Envoyer sur WhatsApp »** (le message est prêt) ou
+3. L'**objectif du groupe** est facultatif aussi : c'est le nombre de phrases que tout le groupe
+   veut atteindre ensemble (« 500 »). Vous pouvez le fixer plus tard, dans l'onglet « Liens ».
+4. **« Créer le lien »**, puis **« Envoyer sur WhatsApp »** (le message est prêt) ou
    **« Copier le lien »**.
 
 Chaque personne qui touche ce lien a sa propre participation : elle choisit la langue de
@@ -78,6 +80,13 @@ l'écran, donne son accord, répond à quelques questions, regarde le tutoriel, 
 de suite sa première série. En haut de l'écran, elle voit toujours combien de phrases il lui reste.
 À la fin d'une série, elle peut s'arrêter ou toucher **« Encore »** pour en recevoir une autre,
 autant de fois qu'elle veut.
+
+**L'objectif du groupe.** S'il y en a un, elle voit aussi à la fin de sa série où en est tout le
+groupe : « Votre groupe a enregistré 240 phrases sur 500 ». Le nom que vous avez donné au lien
+n'est jamais affiché.
+
+**« Inviter un proche ».** À la fin d'une série, elle peut envoyer une invitation sur WhatsApp en
+un geste. C'est le lien du groupe qui part (ou l'adresse publique), jamais son lien personnel.
 
 **Le micro.** Au premier appui sur le bouton d'enregistrement, le téléphone demande la permission
 d'utiliser le micro : il faut choisir **« Autoriser »**. Si la personne a refusé, l'application lui
@@ -91,7 +100,7 @@ lien personnel sur WhatsApp. Ce lien-là est à elle seule : il ne se partage pa
 
 Pour chaque lien de groupe : combien de personnes ont donné leur accord, combien ont enregistré,
 combien de phrases, et la date du dernier audio. On peut copier le lien, le renvoyer sur
-WhatsApp, le **fermer** ou le **rouvrir**. Un lien fermé n'accepte plus de nouvelles personnes ;
+WhatsApp, le **fermer** ou le **rouvrir**, et **fixer ou changer son objectif**. Un lien fermé n'accepte plus de nouvelles personnes ;
 celles qui ont commencé continuent. Les admins y voient aussi le **lien public**.
 
 La page **Écoute** ne vous propose jamais de valider les audios des personnes venues par **votre**

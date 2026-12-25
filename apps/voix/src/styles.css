@@ -526,6 +526,16 @@ button.lien {
   border-radius: 999px;
 }
 
+/* L'avancée du groupe, à la fin d'une série. */
+.groupe {
+  width: 100%;
+  text-align: center;
+}
+
+.groupe p {
+  margin: 0;
+}
+
 /* La phrase en très gros (spec §3.6), dans une carte blanche. */
 .phrase {
   font-size: 1.75rem;

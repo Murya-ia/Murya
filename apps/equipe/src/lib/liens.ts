@@ -11,6 +11,13 @@ export const PUBLIC_LANGUAGE = 'dje';
 export const personalLink = (token: string) => `${PUBLIC_LINK}/i/${token}`;
 export const groupLink = (code: string) => `${PUBLIC_LINK}/g/${code}`;
 
+/** Objectif tapé dans un champ : null s'il est vide, undefined s'il n'est pas valable. */
+export function readGoal(typed: string): number | null | undefined {
+  if (typed.trim() === '') return null;
+  const goal = Number(typed);
+  return Number.isInteger(goal) && goal >= 1 && goal <= 1_000_000 ? goal : undefined;
+}
+
 /** Message pour un groupe WhatsApp, une classe, une association (ou avec le lien public). */
 export function groupMessage(link: string, language: Language): string {
   return (

@@ -94,6 +94,17 @@ export async function fakeServer(page: Page, options: { open?: boolean } = {}): 
         serie: current,
         total: recorded.size,
         encore: current < SERIES.length ? 2 : 0,
+        // Les autres personnes du groupe ont déjà dit 238 phrases.
+        ...(done
+          ? {
+              groupe: {
+                code: 'k7mpq2x',
+                ouvert: true,
+                objectif: 242,
+                phrases: 238 + recorded.size,
+              },
+            }
+          : {}),
       };
     };
 

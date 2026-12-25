@@ -104,6 +104,7 @@ const GROUP_LINKS = [
   ...link,
   id: `grp-${i}`,
   phrases_par_serie: i === 1 ? 50 : null,
+  objectif: i === 0 ? 1000 : null,
   recruteur: i === 1 ? 'Mariama' : 'Awa',
   cree_le: day(-i * 5 - 1),
   ferme_le: i === 2 ? day(-8) : null,

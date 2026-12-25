@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { recordedCount, type Sentences } from './session';
+import { invitePath, recordedCount, type Sentences } from './session';
 
 const lot = (total: number | undefined, done: boolean[]): Sentences => ({
   etape: 'lot',
@@ -11,6 +11,22 @@ const lot = (total: number | undefined, done: boolean[]): Sentences => ({
     version: 1,
     enregistree,
   })),
+});
+
+describe('invitePath', () => {
+  const group = { code: 'k7mpq2x', ouvert: true, objectif: null, phrases: 3 };
+
+  it('partage le lien du groupe tant qu’il est ouvert, sinon l’adresse publique', () => {
+    expect(invitePath(group, 'dje')).toBe('/g/k7mpq2x');
+    expect(invitePath({ ...group, ouvert: false }, 'dje')).toBe('/');
+    expect(invitePath(null, 'dje')).toBe('/');
+  });
+
+  it('ne propose rien dans une langue que l’adresse publique n’enregistre pas', () => {
+    expect(invitePath(group, 'kby')).toBe('/g/k7mpq2x');
+    expect(invitePath(null, 'kby')).toBeNull();
+    expect(invitePath(undefined, 'ttq')).toBeNull();
+  });
 });
 
 describe('recordedCount', () => {

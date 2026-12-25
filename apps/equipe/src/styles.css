@@ -1458,6 +1458,36 @@ progress {
   }
 }
 
+/* Objectif d'un groupe (onglet « Liens »). */
+.objectif {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 130px;
+}
+
+.objectif progress {
+  width: 120px;
+  height: 6px;
+}
+
+.objectif input {
+  width: 120px;
+}
+
+.objectif button.lien {
+  padding-left: 0;
+  padding-right: 0;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .tableau.empile .objectif {
+    align-items: flex-end;
+  }
+}
+
 /* ------------------------------------------------------------------ Voix principale (J5) */
 
 .avancement-principale {

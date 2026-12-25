@@ -49,6 +49,16 @@ export interface Sentence {
   sautee?: boolean;
 }
 
+/** Le groupe d'une voix venue par un lien de groupe. */
+export interface Group {
+  code: string;
+  /** Un lien fermé n'accepte plus de nouvelles personnes : on ne le partage plus. */
+  ouvert: boolean;
+  /** Objectif fixé par l'équipe, en phrases ; null : pas d'objectif. */
+  objectif: number | null;
+  phrases: number;
+}
+
 export interface Sentences {
   /** `verification` : voix principale, séance finie, en attente de la vérification de l'équipe. */
   etape: 'lot' | 'verification' | 'sans_modele' | 'fin';
@@ -60,9 +70,14 @@ export interface Sentences {
   total?: number;
   /** Taille de la série suivante ; 0 : toutes les phrases ont assez de voix. */
   encore?: number;
+  /** À la fin d'une série : l'avancée du groupe ; null si la voix n'est pas venue par un groupe. */
+  groupe?: Group | null;
   /** Voix principale : séance en cours et audio de référence (adresse signée, 1 h). */
   seance?: { numero: number; reference_url?: string };
 }
+
+/** Langue de l'inscription libre (sans lien de groupe). */
+export const PUBLIC_LANGUAGE = 'dje';
 
 const KEYS = {
   token: 'murya-jeton',
@@ -156,6 +171,15 @@ export function remainingCount(data: Sentences | null, onPhone: Set<number>): nu
     .filter((p) => !p.enregistree && !p.sautee && !onPhone.has(p.id))
     .map((p) => p.id);
   return new Set(ids).size;
+}
+
+/**
+ * Adresse à partager à un proche : le lien du groupe s'il est ouvert, sinon l'adresse publique.
+ * Celle-ci enregistre une seule langue : pour les autres, null, il n'y a rien à partager.
+ */
+export function invitePath(group: Group | null | undefined, language: string): string | null {
+  if (group?.ouvert) return `/g/${group.code}`;
+  return language === PUBLIC_LANGUAGE ? '/' : null;
 }
 
 /** Une coupure réseau (fetch impossible) se reconnaît à une TypeError. */

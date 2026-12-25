@@ -1,11 +1,12 @@
 // Onglet « Liens » de la page Voix : le lien public et les liens de groupe, avec ce que chacun a
 // apporté (personnes, phrases). On les copie, on les partage, on les ferme ou on les rouvre.
+// Un groupe peut avoir un objectif, que les participants voient avancer à la fin d'une série.
 // Un lien fermé n'accepte plus de nouvelles personnes ; celles qui ont commencé continuent.
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Partage } from '../components/Partage';
 import { Squelette } from '../components/Squelette';
-import { groupLink, groupMessage, PUBLIC_LANGUAGE, PUBLIC_LINK } from '../lib/liens';
+import { groupLink, groupMessage, PUBLIC_LANGUAGE, PUBLIC_LINK, readGoal } from '../lib/liens';
 import { useMemoire } from '../lib/memoire';
 import { errorText, languageName, useTeam } from '../lib/team';
 
@@ -24,6 +25,8 @@ interface GroupLink extends Counts {
   libelle: string;
   /** Vide : le réglage par défaut. */
   phrases_par_serie: number | null;
+  /** Objectif du groupe, en phrases, montré aux participants à la fin d'une série. */
+  objectif: number | null;
   recruteur: string;
   cree_le: string;
   ferme_le: string | null;
@@ -65,6 +68,17 @@ export function LiensVoix({ version }: { version: number }) {
     });
     if (rpcError) setError(errorText(rpcError));
     else void load();
+  }
+
+  /** Renvoie un message d'erreur, ou null si c'est fait. */
+  async function setGoal(link: GroupLink, goal: number | null): Promise<string | null> {
+    const { error: rpcError } = await client.rpc('set_group_goal', {
+      p_id: link.id,
+      p_goal: goal,
+    });
+    if (rpcError) return errorText(rpcError);
+    await load();
+    return null;
   }
 
   return (
@@ -123,7 +137,9 @@ export function LiensVoix({ version }: { version: number }) {
                     </td>
                     <td data-label="Personnes">{nb(link.inscrits)}</td>
                     <td data-label="Ont enregistré">{nb(link.actifs)}</td>
-                    <td data-label="Phrases">{nb(link.phrases)}</td>
+                    <td data-label="Phrases">
+                      <Goal link={link} save={(goal) => setGoal(link, goal)} />
+                    </td>
                     <td data-label="Dernier audio">
                       {link.dernier_audio ? day(link.dernier_audio) : '—'}
                     </td>
@@ -186,6 +202,69 @@ function PublicLink({ counts }: { counts: Counts }) {
         </div>
       </div>
     </section>
+  );
+}
+
+/** « 702 sur 1 000 », sa barre, et de quoi fixer ou changer l'objectif du groupe. */
+function Goal({
+  link,
+  save,
+}: {
+  link: GroupLink;
+  save: (goal: number | null) => Promise<string | null>;
+}) {
+  const [typed, setTyped] = useState<string | null>(null); // null : on ne modifie pas
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    const goal = readGoal(typed ?? '');
+    const failure =
+      goal === undefined ? errorText({ message: 'objectif_invalide' }) : await save(goal);
+    setError(failure);
+    if (!failure) setTyped(null);
+  }
+
+  if (typed !== null) {
+    return (
+      <form className="objectif" onSubmit={(e) => void submit(e)}>
+        <input
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={1_000_000}
+          autoFocus
+          aria-label={`Objectif de « ${link.libelle} », en phrases`}
+          placeholder="Aucun"
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+        />
+        <button className="petit" type="submit">
+          OK
+        </button>
+        {error && <small className="erreur-export">{error}</small>}
+      </form>
+    );
+  }
+  return (
+    <div className="objectif">
+      <span>
+        <strong>{nb(link.phrases)}</strong>
+        {link.objectif && ` sur ${nb(link.objectif)}`}
+      </span>
+      {link.objectif && (
+        <progress
+          value={Math.min(link.phrases, link.objectif)}
+          max={link.objectif}
+          aria-label={`Avancée de « ${link.libelle} »`}
+        />
+      )}
+      {!link.ferme_le && (
+        <button className="petit lien" onClick={() => setTyped(String(link.objectif ?? ''))}>
+          {link.objectif ? 'Changer l’objectif' : 'Fixer un objectif'}
+        </button>
+      )}
+    </div>
   );
 }
 
