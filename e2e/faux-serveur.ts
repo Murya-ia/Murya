@@ -11,6 +11,19 @@ const LOT_SENTENCES = Array.from({ length: 12 }, (_, i) => ({
   version: 1,
 }));
 
+/** « Parler librement » : une question avec une image à décrire. */
+const QUESTION = {
+  id: 901,
+  code: 'Q901',
+  texte: 'Que voyez-vous sur cette image ? Racontez ce que font les gens.',
+  version: 1,
+  mode: 'libre',
+  image: true,
+  duree_max_s: 35,
+};
+const IMAGE = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="700">
+  <rect width="1000" height="700" fill="#E3B27C"/><circle cx="500" cy="350" r="200" fill="#113D2F"/></svg>`;
+
 /** Accès ouvert : séries de deux phrases, pour un essai court. */
 const SERIES = [
   [201, 202],
@@ -35,7 +48,10 @@ export interface Server {
   authorizations: Set<string>;
 }
 
-export async function fakeServer(page: Page, options: { open?: boolean } = {}): Promise<Server> {
+export async function fakeServer(
+  page: Page,
+  options: { open?: boolean; question?: boolean } = {},
+): Promise<Server> {
   const server: Server = {
     series: options.open ? { current: 1 } : null,
     registrations: [],
@@ -56,7 +72,10 @@ export async function fakeServer(page: Page, options: { open?: boolean } = {}): 
       body: JSON.stringify(body),
     });
 
-  await page.route('https://r2.essai/**', async (route) => {
+  await page.route('https://r2.essai/questions/**', (route) =>
+    route.fulfill({ status: 200, contentType: 'image/svg+xml', body: IMAGE }),
+  );
+  await page.route('https://r2.essai/dje/**', async (route) => {
     if (route.request().method() === 'PUT') {
       server.deposits.push(route.request().url());
       server.files.push(route.request().postDataBuffer() ?? Buffer.alloc(0));
@@ -163,8 +182,13 @@ export async function fakeServer(page: Page, options: { open?: boolean } = {}): 
         return json(route, {
           etape: 'lot',
           a_refaire: [],
-          phrases: LOT_SENTENCES.map((s) => ({ ...s, enregistree: recorded.has(s.id) })),
+          phrases: [...(options.question ? [QUESTION] : []), ...LOT_SENTENCES].map((s) => ({
+            ...s,
+            enregistree: recorded.has(s.id),
+          })),
         });
+      case '/voix/image/901':
+        return json(route, { url: 'https://r2.essai/questions/901.svg' });
       case '/voix/envoi/preparer':
         return json(route, {
           url: `https://r2.essai/dje/varie/V042/${String(body?.id)}.wav`,

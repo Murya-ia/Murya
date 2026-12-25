@@ -238,6 +238,18 @@ voice.get('/modele/:sentenceId', async (c) => {
   return c.json({ url: await presignUrl(c.env, 'GET', key, LISTEN_URL_SECONDS) });
 });
 
+/** « Parler librement » : adresse de l'image d'une question. */
+voice.get('/image/:sentenceId', async (c) => {
+  const sentenceId = Number(c.req.param('sentenceId'));
+  if (!Number.isSafeInteger(sentenceId) || sentenceId <= 0) throw new BadRequest();
+  const key = await rpc<string | null>(c.env, 'voice_image_key', {
+    p_token_hash: c.get('tokenHash'),
+    p_sentence_id: sentenceId,
+  });
+  if (!key) return c.json({ erreur: 'introuvable' }, 404);
+  return c.json({ url: await presignUrl(c.env, 'GET', key, LISTEN_URL_SECONDS) });
+});
+
 voice.post('/sauter', async (c) => {
   const body = await readBody(c.req.raw);
   await rpc(c.env, 'voice_skip_sentence', {

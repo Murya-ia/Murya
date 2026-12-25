@@ -6,7 +6,7 @@
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
   Permissions-Policy: microphone=(self), camera=(), geolocation=()
-  Content-Security-Policy: default-src 'self'; connect-src 'self' https:; media-src 'self' blob: https:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'
+  Content-Security-Policy: default-src 'self'; connect-src 'self' https:; media-src 'self' blob: https:; img-src 'self' data: blob: https://*.r2.cloudflarestorage.com; style-src 'self' 'unsafe-inline'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'
 
 # Le service worker doit toujours être relu, sinon les mises à jour n'arrivent pas.
 /sw.js

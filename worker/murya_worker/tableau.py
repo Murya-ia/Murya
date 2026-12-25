@@ -18,7 +18,7 @@ def write_table(rows: list[dict[str, Any]], path: Path, language_name: str) -> N
     columns: list[tuple[str, int, Any]] = [
         ("Phrase", 15, lambda r: r["id_phrase"]),
         ("Voix", 8, lambda r: r["voix"]),
-        ("Français", 45, lambda r: r["francais"]),
+        ("Français", 45, lambda r: r["francais"] or r["question"]),  # réponse libre : la question
         (language_name, 45, lambda r: r["texte"]),
         ("À corriger", 38, lambda r: r["a_verifier"]),
         # Seulement s'il a changé : on voit tout de suite ce que les règles ont fait.

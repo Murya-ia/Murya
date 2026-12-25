@@ -254,6 +254,67 @@ describe("audios de l'accord", () => {
   });
 });
 
+describe('images des questions « Parler librement »', () => {
+  const send = (bucket: ReturnType<typeof fakeBucket>, type = 'image/jpeg', size = 50) => {
+    const form = new FormData();
+    form.set('fichier', new File([new Uint8Array(size)], 'marche.jpg', { type }));
+    return app.request(
+      '/equipe/question-image/9',
+      { method: 'POST', body: form, headers: { Authorization: 'Bearer jeton' } },
+      testEnv({ AUDIO: bucket as unknown as R2Bucket }),
+    );
+  };
+
+  it('range l’image, la déclare à la base, puis efface celle qu’elle remplace', async () => {
+    const bucket = fakeBucket({ 'questions/9-ancienne.jpg': new Uint8Array(4) });
+    replies.set_question_image = { body: 'questions/9-ancienne.jpg' };
+    expect((await send(bucket)).status).toBe(200);
+    const [key, ...others] = Object.keys(bucket.files);
+    expect(others).toEqual([]);
+    expect(key).toMatch(/^questions\/9-[0-9a-f-]+\.jpg$/);
+    expect(calls[1]).toMatchObject({
+      fn: 'set_question_image',
+      args: { p_sentence_id: 9, p_key: key },
+    });
+  });
+
+  it('refuse un non-admin, un fichier qui n’est pas une image, ou trop gros', async () => {
+    const bucket = spiedBucket();
+    expect((await send(bucket, 'image/svg+xml')).status).toBe(400);
+    expect((await send(bucket, 'image/png', 2_000_001)).status).toBe(413);
+    replies.is_admin = { body: false };
+    expect((await send(bucket)).status).toBe(403);
+    expect(bucket.writes).toEqual([]);
+  });
+
+  it('ne garde pas l’image si la base refuse', async () => {
+    const bucket = fakeBucket();
+    replies.set_question_image = {
+      status: 400,
+      body: { code: 'P0001', message: 'phrase_inconnue' },
+    };
+    expect((await send(bucket)).status).toBe(400);
+    expect(bucket.files).toEqual({});
+  });
+
+  it('enlève l’image, et donne son adresse signée à l’équipe', async () => {
+    const bucket = fakeBucket({ 'questions/9-x.jpg': new Uint8Array(4) });
+    replies.set_question_image = { body: 'questions/9-x.jpg' };
+    const res = await app.request(
+      '/equipe/question-image/9/retirer',
+      { method: 'POST', headers: { Authorization: 'Bearer jeton' } },
+      testEnv({ AUDIO: bucket as unknown as R2Bucket }),
+    );
+    expect(res.status).toBe(200);
+    expect(calls[0]!.args).toEqual({ p_sentence_id: 9, p_key: null });
+    expect(bucket.files).toEqual({});
+
+    replies.question_image_key = { body: 'questions/9-x.jpg' };
+    const { url } = (await (await get('/equipe/question-image/9')).json()) as { url: string };
+    expect(new URL(url).pathname).toBe('/murya-audio-staging/questions/9-x.jpg');
+  });
+});
+
 describe("retrait d'une voix (spec §5.8)", () => {
   const SPEAKER = '7b6a5c4d-3e2f-4a1b-9c8d-aabbccddeeff';
   const withdrawal = {

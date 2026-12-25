@@ -211,6 +211,39 @@ test('lien de groupe : participer sans compte, finir une série, en refaire une'
   expect(server.confirmed.map((c) => c.phrase_id)).toEqual([201, 202, 203, 204]);
 });
 
+test('parler librement : une question, une image, et une réponse plus longue', async ({ page }) => {
+  const server = await fakeServer(page, { question: true });
+  Object.assign(server, { consent: { consentement_id: 1 }, profile: {}, tutorial: true });
+  await page.goto(`/i/${TOKEN}`);
+  await page.getByRole('button', { name: 'Français' }).click();
+
+  await expect(page.getByRole('heading', { name: 'À vous de parler !' })).toBeVisible();
+  await expect(page.getByText('Répondez en zarma, avec vos mots')).toBeVisible();
+  const image = page.getByRole('img', { name: 'Image à décrire' });
+  await expect(image).toBeVisible();
+  await expect
+    .poll(() => image.evaluate((e) => (e as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+  await expect(page.getByRole('button', { name: 'Passer cette question' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Touchez pour enregistrer' }).click();
+  await expect(page.getByText(/Parlez maintenant… [2-9] \/ 35 s/)).toBeVisible({
+    timeout: 15_000,
+  });
+  await page.getByRole('button', { name: 'Parlez maintenant…' }).click();
+  await page
+    .getByRole('button', { name: 'Valider', exact: true })
+    .or(page.getByRole('button', { name: 'Valider quand même' }))
+    .click();
+  await expect.poll(() => server.confirmed.map((c) => c.phrase_id)).toEqual([901]);
+
+  // Puis les phrases, comme d'habitude.
+  await expect(page.getByText('Phrase du lot numéro 1.')).toBeVisible();
+  await expect(image).toHaveCount(0);
+  await page.getByRole('button', { name: 'Touchez pour enregistrer' }).click();
+  await expect(page.getByText(/Parlez maintenant… [0-9] \/ 20 s/)).toBeVisible();
+});
+
 test("nouvelle version de l'accord : on la relit tout de suite, et rien n'est perdu", async ({
   page,
 }) => {

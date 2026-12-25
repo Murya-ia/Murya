@@ -1,7 +1,7 @@
 // Écran d'enregistrement (spec §3.6), utilisé pour une série et pour les phrases à refaire.
 //   - en haut, toujours visible : combien de phrases il reste ;
 //   - la phrase en très gros, un gros bouton Enregistrer / Stop, une barre de niveau ;
-//   - arrêt automatique à 20 s ;
+//   - arrêt automatique à 20 s (plus tard pour « Parler librement ») ;
 //   - après Stop : Réécouter, Recommencer, Valider ; vérifications instantanées (§6.1) ;
 //   - Valider range l'audio dans le téléphone et passe tout de suite à la phrase suivante :
 //     l'envoi se fait en arrière-plan (file d'envoi) ;
@@ -31,6 +31,7 @@ import type { Api } from '../data/api';
 import type { UploadQueue } from '../data/queue';
 import { isOffline, type Sentence, type Session } from '../data/session';
 import { useT, type TextKey } from '../i18n/i18n';
+import { inLanguage } from '../i18n/langues';
 import { hostApp, iphoneBrowser, isChrome, phoneKind } from '../phone';
 import { Icon } from '../ui/icons';
 import { KeepPlaceToggle } from '../ui/KeepPlace';
@@ -38,6 +39,7 @@ import { LevelMeter, type ShowLevel } from '../ui/LevelMeter';
 import { Mascotte } from '../ui/Mascotte';
 import { ModelButton } from '../ui/ModelButton';
 import { OpenElsewhere } from '../ui/OpenElsewhere';
+import { QuestionImage } from '../ui/QuestionImage';
 import { Remaining } from '../ui/Remaining';
 
 /** Fréquence des voix variées (spec §4.1). La voix principale garde celle du téléphone (§4.2). */
@@ -90,7 +92,6 @@ export function RecordScreen({
   onFinished: () => void;
 }) {
   const t = useT();
-  const maxSeconds = settings.duree_max_s ?? 20;
   const pauseEvery = settings.pause_toutes ?? 50;
   const thresholds = settings.verifications ?? DEFAULT_CLIENT_CHECKS;
 
@@ -107,6 +108,7 @@ export function RecordScreen({
     // queuePending : la file d'envoi se recharge depuis le téléphone après le premier affichage.
   }, [sentences, localDone, queue, token, queuePending]);
   const current = useMemo(() => sentences.find((s) => !done.has(s.id)), [sentences, done]);
+  const maxSeconds = current?.duree_max_s ?? settings.duree_max_s ?? 20;
 
   const [phase, setPhase] = useState<Phase>('pret');
   const [take, setTake] = useState<Take | null>(null);
@@ -324,13 +326,17 @@ export function RecordScreen({
   const position = done.size + 1;
   const canOverride =
     (take?.problems.length ?? 0) > 0 && failedAttempts >= ATTEMPTS_BEFORE_OVERRIDE;
-  // Prompt oral : la phrase montrée est en français, la personne la dit en zarma à voix haute.
+  // Prompt oral : la phrase montrée est en français, la personne la dit dans sa langue.
   const isPrompt = current.mode === 'traduction_orale';
-  const consigne: TextKey = isPrompt
-    ? 'traduction.consigne'
-    : repetition
-      ? 'repetition.consigne'
-      : 'enregistrement.lisez';
+  // Parler librement : une question (ou une image), et la personne répond avec ses mots.
+  const isFree = current.mode === 'libre';
+  const consigne: TextKey = isFree
+    ? 'libre.consigne'
+    : isPrompt
+      ? 'traduction.consigne'
+      : repetition
+        ? 'repetition.consigne'
+        : 'enregistrement.lisez';
 
   return (
     <main className="page ecran-enregistrement">
@@ -347,15 +353,18 @@ export function RecordScreen({
         <progress max={sentences.length} value={position - 1} />
       </div>
 
-      <p className="aide">{t(consigne)}</p>
+      {isFree && <h1 className="titre-libre">{t('libre.titre')}</h1>}
+      <p className="aide">{t(consigne, { langue: inLanguage(voiceLanguage) })}</p>
+      {isFree && current.image && <QuestionImage api={api} sentenceId={current.id} />}
       <p
-        className={`phrase${isPrompt ? ' prompt-oral' : ''}`}
-        lang={isPrompt ? 'fr' : voiceLanguage}
+        className={`phrase${isPrompt ? ' prompt-oral' : ''}${isFree ? ' question' : ''}`}
+        lang={isPrompt || isFree ? 'fr' : voiceLanguage}
       >
         {current.texte}
       </p>
       {isPrompt && <p className="aide traduire-rappel">{t('traduction.rappel')}</p>}
-      {repetition && !isPrompt && <ModelButton api={api} sentenceId={current.id} />}
+      {isFree && <p className="aide traduire-rappel">{t('libre.rappel')}</p>}
+      {repetition && !isPrompt && !isFree && <ModelButton api={api} sentenceId={current.id} />}
 
       <LevelMeter ref={meter} active={phase === 'enregistrement'} />
 
@@ -438,7 +447,7 @@ export function RecordScreen({
 
       {mode === 'lot' && phase !== 'enregistrement' && (
         <button className="lien" onClick={() => void skip()}>
-          {t('enregistrement.ne_peux_pas_lire')}
+          {t(isFree ? 'libre.passer' : 'enregistrement.ne_peux_pas_lire')}
         </button>
       )}
       {phase !== 'enregistrement' && <KeepPlaceToggle token={token} />}

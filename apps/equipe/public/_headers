@@ -5,4 +5,4 @@
   X-Content-Type-Options: nosniff
   X-Robots-Tag: noindex
   Permissions-Policy: microphone=(), camera=(), geolocation=()
-  Content-Security-Policy: default-src 'self'; connect-src 'self' https: wss://*.supabase.co; media-src 'self' blob: https:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'
+  Content-Security-Policy: default-src 'self'; connect-src 'self' https: wss://*.supabase.co; media-src 'self' blob: https:; img-src 'self' data: blob: https://*.r2.cloudflarestorage.com; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'

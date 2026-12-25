@@ -43,7 +43,8 @@ from .tableau import write_table
 COLUMNS = {
     "file_name": "le fichier audio, avec son dossier",
     "texte": "ce qui est dit, écrit selon les règles : c'est le texte à apprendre",
-    "francais": "la phrase française",
+    "francais": "la phrase française (vide pour une réponse libre)",
+    "question": "la question posée, pour une réponse libre",
     "id_phrase": "numéro de la phrase",
     "voix": "numéro de la voix",
     "sexe": "sexe de la personne",
@@ -52,8 +53,8 @@ COLUMNS = {
     "langue_maternelle": "sa langue maternelle",
     "duree_s": "durée en secondes",
     "partition": "`train` (apprendre) ou `test` (noter)",
-    "mode": "`traduction_orale` (le français dit dans la langue), `lecture`, ou `repetition` "
-            "(phrase écoutée puis répétée)",
+    "mode": "`traduction_orale` (le français dit dans la langue), `libre` (réponse à une question, "
+            "avec ses propres mots), `lecture`, ou `repetition` (phrase écoutée puis répétée)",
     "essai": "`oui` pour les phrases d'essai, les mêmes pour toutes les voix",
     "a_verifier": "ce qu'une personne doit corriger (toujours vide dans `pret/`)",
     "texte_equipe": "le texte tel que l'équipe l'a écrit",
@@ -133,6 +134,7 @@ def download_audios(job: dict[str, Any], store: Store, root: Path) -> list[dict[
             "file_name": name,
             "texte": text,
             "francais": french,
+            "question": audio.get("question") or "",
             "id_phrase": audio["phrase"],
             "voix": audio["voix"],
             "sexe": audio.get("sexe") or "",

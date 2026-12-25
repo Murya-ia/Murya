@@ -134,6 +134,16 @@ def test_arrange_les_textes_et_garde_ceux_de_l_equipe(tmp_path: Path) -> None:
     assert "2 texte(s) sur 2" in exports.get("dje/varie/v001/README.md").decode()
 
 
+def test_reponse_libre_exportee_avec_sa_question(tmp_path: Path) -> None:
+    audios = [{**audio("V001", "Q0001", "train", "ay koy habou ra"), "mode": "libre",
+               "francais": None, "question": "Racontez votre journée."}]
+    source, exports = stores(tmp_path, audios)
+    build_export(job(audios), source, exports, tmp_path / "travail")
+    row = json.loads(exports.get("dje/varie/v001/metadata.jsonl"))
+    assert (row["mode"], row["francais"], row["question"]) == ("libre", "", "Racontez votre journée.")
+    assert row["texte"] == "Ay koy habu ra"  # pas de français à suivre pour la ponctuation
+
+
 def test_trie_ce_qui_est_pret_et_ce_qui_est_a_corriger(tmp_path: Path) -> None:
     essai = {"essai": True}
     audios = [

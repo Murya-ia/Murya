@@ -43,8 +43,15 @@ export interface Sentence {
   code: string;
   texte: string;
   version: number;
-  /** 'traduction_orale' : `texte` est un prompt FRANÇAIS à dire en zarma à voix haute. */
-  mode?: 'lecture' | 'traduction_orale';
+  /**
+   * 'traduction_orale' : `texte` est en français, à dire dans la langue de la voix.
+   * 'libre' : `texte` est une question ; la personne répond avec ses propres mots.
+   */
+  mode?: 'lecture' | 'traduction_orale' | 'libre';
+  /** Question avec une image à regarder. */
+  image?: boolean;
+  /** Durée la plus longue, si elle n'est pas celle des autres phrases (réponse libre). */
+  duree_max_s?: number | null;
   enregistree?: boolean;
   sautee?: boolean;
 }
