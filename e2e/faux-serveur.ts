@@ -227,3 +227,10 @@ export async function recordSentence(page: Page) {
   }
   throw new Error('enregistrement refusé à chaque essai');
 }
+
+/** Première arrivée par un lien personnel : la page de bienvenue, en français. */
+export async function welcome(page: Page) {
+  await expect(page.getByRole('heading', { name: 'Bienvenue sur Murya' })).toBeVisible();
+  await page.getByRole('radio', { name: 'Français' }).check();
+  await page.getByRole('button', { name: 'Continuer' }).click();
+}

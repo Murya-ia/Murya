@@ -26,8 +26,15 @@ import { Banner } from './ui/Banner';
 import { ErrorMessage } from './ui/ErrorMessage';
 import { useScrollToTop } from './ui/useScrollToTop';
 
-export function VoiceApp({ token }: { token: string }) {
-  const [chosen, setChosen] = useState<UiLanguage | null>(readLanguage);
+export function VoiceApp({
+  token,
+  language: justChosen,
+}: {
+  token: string;
+  /** Langue choisie à l'instant sur l'accueil : on ne la redemande pas. */
+  language: UiLanguage | null;
+}) {
+  const [chosen, setChosen] = useState(() => justChosen ?? readLanguage());
   const api = useMemo(() => createApi(token), [token]);
   const [session, setSession] = useState<Session | null>(() => cache.session());
   const [error, setError] = useState<unknown>(null);

@@ -25,6 +25,11 @@ export type TextKey = keyof typeof fr;
 
 const DICTIONARIES: Record<UiLanguage, Partial<Record<TextKey, string>>> = { dje, fr };
 
+/** Faux tant que l'équipe n'a rien traduit : tout s'affiche encore en français. */
+export function isTranslated(language: UiLanguage): boolean {
+  return Object.keys(DICTIONARIES[language]).length > 0;
+}
+
 export function translate(
   language: UiLanguage,
   key: TextKey,

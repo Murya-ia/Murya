@@ -10,8 +10,10 @@
   "commun.telephone_plein": "Votre téléphone est plein : gardez cette page ouverte jusqu'à la fin de l'envoi.",
   "commun.envoi_bloque": "Phrases qui n'ont pas pu être envoyées : {n}.",
 
-  "langue.titre": "Choisissez votre langue",
+  "langue.titre": "Choisissez la langue des textes",
+  "langue.bientot": "Les textes en zarma arrivent bientôt. Pour le moment, ils s'affichent en français.",
 
+  "accueil.bienvenue": "Bienvenue sur Murya",
   "accueil.devise": "Votre langue. Votre voix. Votre intelligence.",
   "accueil.explication": "Vous dites de petites phrases dans votre langue. Votre voix aide l'IA à comprendre nos langues.",
   "accueil.participer": "Participer maintenant",

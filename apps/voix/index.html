@@ -12,45 +12,140 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <title>Murya</title>
-    <!-- Avant l'appli : on voit tout de suite que ça charge. Si rien ne vient (navigateur trop
-         ancien, réseau coupé), un conseil apparaît, sans aucun code. -->
+    <!-- Écran d'ouverture : le logo s'anime (sans aucun code) pendant que l'appli arrive ; retiré
+         par ui/Ouverture.tsx. Si rien ne vient (navigateur trop ancien, réseau coupé), un conseil
+         apparaît au bout de 12 s. -->
     <style>
-      .demarrage {
-        padding: 30vh 24px 0;
+      .ouverture {
+        position: fixed;
+        left: 0;
+        right: 0;
+        top: 0;
+        bottom: 0;
+        z-index: 100;
+        padding: 36vh 24px 0;
         text-align: center;
         font:
           18px/1.4 system-ui,
           Roboto,
           sans-serif;
-        color: #0b6b30;
+        color: #0b7a34;
+        background: #fff;
+        background: radial-gradient(120% 75% at 50% 42%, #fff 35%, #eef7f1 100%);
+        transition: opacity 0.35s ease;
       }
-      .demarrage strong {
-        font-size: 32px;
+      .ouverture-fin {
+        opacity: 0;
+        pointer-events: none;
       }
-      .demarrage .secours {
-        color: #5f5f5a;
+      .ouverture svg {
+        display: block;
+        width: 100%;
+        max-width: 280px;
+        margin: 0 auto 28px;
+        overflow: visible;
+      }
+      .ouverture path {
+        fill: currentColor;
+        fill-rule: evenodd;
+        transform-origin: 49px 343px;
+        animation: onde 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+      }
+      .ouverture .nom {
+        transform-origin: 0 102px;
+        animation-name: nom;
+        animation-delay: 0.42s;
+      }
+      .ouverture i {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        margin: 0 4px;
+        border-radius: 50%;
+        background: #0b7a34;
+        animation: saut 1s ease-in-out infinite;
+      }
+      .ouverture i:nth-child(2) {
+        background: #e86a10;
+        animation-delay: 0.15s;
+      }
+      .ouverture i:nth-child(3) {
+        animation-delay: 0.3s;
+      }
+      .ouverture .secours {
+        margin-top: 28px;
+        color: #56616b;
         opacity: 0;
         animation: secours 0.3s 12s forwards;
+      }
+      @keyframes onde {
+        from {
+          opacity: 0;
+          transform: scale(0.6);
+        }
+      }
+      @keyframes nom {
+        from {
+          opacity: 0;
+          transform: translateX(-60px);
+        }
+      }
+      @keyframes saut {
+        50% {
+          transform: translateY(-8px);
+        }
       }
       @keyframes secours {
         to {
           opacity: 1;
         }
       }
+      @media (prefers-reduced-motion: reduce) {
+        .ouverture path,
+        .ouverture i {
+          animation: none;
+        }
+      }
     </style>
   </head>
   <body>
-    <div id="app">
-      <div class="demarrage">
-        <strong>murya</strong>
-        <p>Chargement…</p>
-        <p class="secours">
-          Rien ne s'affiche ? Vérifiez votre réseau, ou ouvrez ce lien avec Chrome (Android) ou
-          Safari (iPhone).
-        </p>
-      </div>
+    <div id="app"></div>
+    <div id="ouverture" class="ouverture">
+      <svg viewBox="0 0 1645 489" role="img" aria-label="Murya">
+        <path
+          d="M49 393C43 393 36 390 31 386C28 384 22 378 20 375C13 367 7 354 4 342C1 332 0 326 0 316C0 302 2 293 7 282C11 272 16 266 24 260C29 256 34 254 39 253C51 249 62 253 73 264C82 273 89 285 94 299C98 310 99 317 99 328C99 336 98 341 97 348C93 362 88 372 79 382C71 390 60 395 49 393Z"
+        />
+        <path
+          style="animation-delay: 0.1s"
+          d="M122 447C113 446 106 441 103 434C101 428 101 423 104 417C105 415 106 414 112 408C122 398 126 391 132 380C138 367 142 352 143 334C143 329 142 318 141 310C136 282 122 254 102 234C95 228 87 222 78 216C72 213 69 210 68 208C64 202 64 194 68 189C72 183 78 179 88 177C103 174 120 176 138 182C152 187 168 196 179 206C183 210 192 218 195 222C203 231 211 245 216 254C228 280 232 305 229 332C227 362 215 390 195 412C186 422 174 432 163 438C148 445 134 448 122 447Z"
+        />
+        <path
+          style="animation-delay: 0.2s"
+          d="M218 480C212 478 207 474 204 469C203 465 202 463 202 459C203 456 203 455 203 453C205 449 207 447 214 441C219 436 227 428 232 422C238 416 246 405 252 395C255 390 262 376 264 371C270 356 273 343 275 327C278 311 277 288 274 271C271 260 268 248 264 239C263 234 257 222 254 217C245 202 232 184 219 173C204 158 190 149 170 140C163 137 150 134 141 132C129 130 124 127 121 122C118 118 117 112 118 108C120 102 125 96 131 93C136 91 147 88 157 86C165 85 184 85 193 87C205 88 213 90 222 93C247 101 269 113 290 131C298 138 311 151 317 159C323 168 329 176 333 184C336 189 341 199 343 203C346 211 347 214 349 219C358 245 361 267 361 292C361 309 359 322 355 337C350 361 339 386 325 407C316 419 309 428 299 438C289 448 280 456 268 463C256 471 242 478 232 480C228 481 222 481 218 480Z"
+        />
+        <path
+          style="animation-delay: 0.3s"
+          d="M336 488C333 487 330 485 327 482C322 478 320 473 320 467C320 462 321 459 323 455L324 452L334 442C351 425 360 414 371 397C375 391 375 390 380 383C382 378 389 365 391 361C396 349 401 334 404 320C406 315 406 314 407 307C411 285 412 261 410 239C406 208 397 179 382 152C369 128 353 109 332 92C319 81 305 71 291 65C270 55 251 50 229 49C220 48 218 48 214 46C212 44 209 42 208 39C203 30 209 17 222 8C230 3 240 1 255 0C274 0 300 3 322 10C332 13 344 17 354 22C368 28 385 39 399 50C406 55 410 58 417 64C447 92 468 123 483 160C489 175 493 189 496 205C498 218 499 227 500 241C501 250 501 252 500 261C499 286 496 307 488 331C485 340 483 346 478 359C475 364 469 378 465 383C462 388 455 399 453 402C435 427 416 447 394 464C377 477 359 487 349 488C345 489 339 489 336 488Z"
+        />
+        <g transform="translate(623 110) scale(1.318)">
+          <path
+            class="nom"
+            d="M541 204C540 204 538 204 536 203C529 202 521 200 513 197C505 193 499 188 493 182C490 178 487 174 486 172C484 167 484 163 485 159C486 156 486 156 488 153C492 147 503 145 510 148C513 149 514 150 517 155C521 159 524 162 529 165C533 167 536 168 541 169C550 170 558 168 565 162C570 159 573 154 575 147C575 144 575 143 576 138C576 133 576 132 575 132C575 132 573 132 570 134C564 137 558 139 551 139C542 140 533 139 524 136C521 135 513 131 510 130C504 126 497 119 494 114C489 107 485 98 483 90C482 82 482 82 481 48C481 13 481 13 483 9C484 7 487 4 490 3C493 2 495 2 502 2C508 2 510 2 513 3C516 5 519 9 520 12C520 14 520 20 520 43C520 75 520 80 522 84C523 89 525 92 528 96C531 99 533 100 536 101C540 102 543 103 547 103C552 103 555 102 559 100C568 96 573 88 574 77C575 75 575 61 575 44C575 21 575 14 575 13C576 7 581 3 587 2C590 1 602 2 604 2C610 4 612 7 614 12C614 14 614 22 614 78C614 145 614 144 613 152C610 164 604 176 595 185C584 194 570 201 556 203C552 204 543 204 541 204ZM751 140C746 139 742 136 740 130C740 129 739 128 739 128C739 127 738 128 735 130C718 140 696 143 675 136C653 129 635 112 629 92C622 68 627 43 644 24C651 16 662 9 673 5C683 2 691 0 702 1C714 1 722 3 733 8C754 19 769 37 774 60C774 63 775 67 775 69C775 71 775 83 775 101C775 132 775 131 773 134C772 136 770 138 767 139C766 140 765 140 760 140C756 140 753 140 751 140ZM12 139C9 139 6 137 4 135C2 133 0 130 0 127C0 125 0 59 0 55C1 45 4 38 9 29C15 20 23 13 34 8C38 6 41 5 47 3C55 1 57 1 66 1C78 1 85 2 94 6C100 8 103 10 109 14C110 15 111 16 111 16C112 16 113 15 115 13C121 9 125 7 131 5C139 2 145 1 154 1C172 0 187 5 200 15C203 17 208 22 210 25C214 30 218 39 220 47C222 54 222 54 222 91C222 124 222 126 221 129C221 130 220 132 220 132C218 136 214 139 209 139C206 140 196 140 193 139C188 138 183 133 182 127C182 126 182 114 182 94C182 62 182 59 180 54C179 49 175 43 172 41C170 39 165 37 163 37C160 36 155 36 152 36C141 39 133 48 132 60C132 62 132 76 132 95C132 125 132 127 131 129C129 134 125 138 119 139C116 140 106 140 103 139C98 138 94 134 92 129C92 127 92 127 91 92C91 53 91 56 88 50C86 46 86 46 83 43C81 40 80 40 77 38C74 37 71 36 66 36C54 36 45 44 42 56C41 60 41 65 41 96C41 124 41 127 40 129C38 134 36 137 30 139C28 140 15 140 12 139ZM297 139C285 139 271 134 262 128C252 120 246 113 241 103C238 97 236 92 235 86L234 81L234 50C234 32 234 17 234 15C234 9 237 5 243 3C245 2 245 2 253 2C257 2 261 2 263 2C267 3 271 5 273 9C275 12 275 10 275 46C275 84 275 82 278 87C282 97 290 102 301 103C306 104 313 102 317 100C323 96 328 89 329 81C330 78 330 76 330 47C330 14 330 13 332 10C333 6 337 3 342 2C344 2 357 1 360 2C364 3 368 5 370 9C372 13 372 12 372 49C372 82 372 82 371 86C370 92 368 97 367 102C359 118 346 130 328 136C319 139 309 140 297 139ZM399 139C395 139 390 136 388 132C386 128 386 130 386 87C387 48 387 47 387 44C390 30 397 18 408 11C415 6 423 4 434 2C438 1 453 0 457 1C460 1 464 3 466 5C469 8 470 12 470 18C470 25 469 29 466 32C463 35 461 35 453 36C446 36 443 37 439 39C434 41 429 47 427 54L427 56L426 92L426 127L425 129C424 134 421 137 416 139C414 139 413 139 408 140C404 140 400 139 399 139ZM705 103C718 101 729 91 732 79C732 78 732 75 733 73C734 60 728 48 717 41C709 36 696 34 686 38C683 40 679 42 675 46C671 50 669 54 667 62C666 64 666 65 666 70C666 76 666 79 668 84C670 89 675 94 680 98C683 100 689 102 693 103C696 103 702 103 705 103Z"
+          />
+        </g>
+      </svg>
+      <div aria-hidden="true"><i></i><i></i><i></i></div>
+      <p class="secours">
+        Rien ne s'affiche ? Vérifiez votre réseau, ou ouvrez ce lien avec Chrome (Android) ou Safari
+        (iPhone).
+      </p>
     </div>
     <noscript>
+      <style>
+        .ouverture {
+          display: none;
+        }
+      </style>
       <p style="padding: 0 24px; text-align: center">
         Pour enregistrer votre voix, ouvrez ce lien avec Chrome (Android) ou Safari (iPhone).
       </p>

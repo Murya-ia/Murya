@@ -1,34 +1,41 @@
 import { useState } from 'react';
 import { ApiError, selfRegister } from './data/api';
-import { readLanguage } from './data/session';
-import { LanguageProvider, useT } from './i18n/i18n';
+import { PUBLIC_LANGUAGE, readLanguage, saveLanguage } from './data/session';
+import { LanguageProvider, uiLanguagesFor, useT, type UiLanguage } from './i18n/i18n';
 import { MessageScreen } from './screens/MessageScreen';
-import { Decor } from './ui/Decor';
+import { Bienvenue } from './ui/Bienvenue';
 import { ErrorMessage } from './ui/ErrorMessage';
 import { Icon } from './ui/icons';
-import { Pastille, Tuile } from './ui/Pastille';
+import { Tuile } from './ui/Pastille';
 import { useScrollToTop } from './ui/useScrollToTop';
 
 interface HomeProps {
   /** Code du lien de groupe ouvert (`/g/<code>`), sinon null : inscription libre. */
   groupCode: string | null;
-  onRegistered: (token: string) => void;
+  onRegistered: (token: string, language: UiLanguage) => void;
 }
 
 /**
- * Accueil d'une personne qui n'a pas encore de participation sur ce téléphone : elle commence
- * tout de suite, sans compte. (La langue de la collecte est le zarma en ce moment ; un lien de
- * groupe donne la sienne.)
+ * Accueil d'une personne qui n'a pas encore de participation sur ce téléphone : elle choisit la
+ * langue des textes et commence tout de suite, sans compte. (La langue de la collecte est le zarma
+ * en ce moment ; un lien de groupe donne la sienne. Si les textes n'existent pas dans la langue
+ * choisie pour cette voix-là, elle aura le français : voir VoiceApp.)
  */
 export function Home(props: HomeProps) {
+  const [language, setLanguage] = useState<UiLanguage>(() => readLanguage() ?? 'fr');
   return (
-    <LanguageProvider language={readLanguage() ?? 'fr'}>
-      <Welcome {...props} />
+    <LanguageProvider language={language}>
+      <Welcome {...props} language={language} onLanguage={setLanguage} />
     </LanguageProvider>
   );
 }
 
-function Welcome({ groupCode, onRegistered }: HomeProps) {
+function Welcome({
+  groupCode,
+  onRegistered,
+  language,
+  onLanguage,
+}: HomeProps & { language: UiLanguage; onLanguage: (language: UiLanguage) => void }) {
   const t = useT();
   const [group, setGroup] = useState(groupCode);
   const [busy, setBusy] = useState(false);
@@ -40,7 +47,9 @@ function Welcome({ groupCode, onRegistered }: HomeProps) {
     setBusy(true);
     setError(null);
     try {
-      onRegistered(await selfRegister(group));
+      const token = await selfRegister(group);
+      saveLanguage(language);
+      onRegistered(token, language);
     } catch (e) {
       // Lien de groupe fermé ou mal recopié : on le dit, et le bouton inscrit librement.
       if (e instanceof ApiError && ['groupe_inconnu', 'groupe_ferme'].includes(e.code)) {
@@ -60,26 +69,17 @@ function Welcome({ groupCode, onRegistered }: HomeProps) {
     );
   }
 
-  // La devise : de courtes phrases, la dernière mise en valeur.
-  const devise = t('accueil.devise').split('. ');
   return (
-    <main className="accueil">
-      <Decor />
-      <div className="panneau">
-        <h1 className="devise">
-          {devise.map((part, i) => (
-            <span key={part} className={i === devise.length - 1 ? 'fort' : ''}>
-              {i === devise.length - 1 ? part : `${part}. `}
-            </span>
-          ))}
-        </h1>
-        <p>{t('accueil.explication')}</p>
-        <ErrorMessage error={error} />
-        <button className="principal" onClick={() => void participate()} disabled={busy}>
-          {t(busy ? 'enregistrement.traitement' : 'accueil.participer')} <Pastille icone="micro" />
-        </button>
-        <p className="aide centre-texte">{t('accueil.facile')}</p>
-
+    <Bienvenue
+      langues={uiLanguagesFor(PUBLIC_LANGUAGE)}
+      langue={language}
+      onLangue={onLanguage}
+      bouton={t('accueil.participer')}
+      onContinue={() => void participate()}
+      occupe={busy}
+      message={<ErrorMessage error={error} />}
+    >
+      <section className="suite">
         <h2 className="surtitre">{t('accueil.comment')}</h2>
         <ol className="fil">
           <li>
@@ -100,7 +100,8 @@ function Welcome({ groupCode, onRegistered }: HomeProps) {
         <p className="note">
           <Icon name="place" /> <span>{t('accueil.deja_commence')}</span>
         </p>
-      </div>
-    </main>
+        <p className="devise">{t('accueil.devise')}</p>
+      </section>
+    </Bienvenue>
   );
 }

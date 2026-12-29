@@ -1,6 +1,8 @@
 // Écran simple : la gazelle dans sa scène, un message, éventuellement un bouton (erreurs, fin,
-// attente). Sans rien d'autre qu'un message, c'est un chargement : quelques points qui sautent.
+// attente). Sans rien d'autre qu'un message, c'est un chargement : le logo et
+// quelques points qui sautent, comme à l'ouverture (index.html).
 
+import { Logo } from '@murya/commun/logo';
 import type { ReactNode } from 'react';
 import { Pastille } from '../ui/Pastille';
 import type { IconName } from '../ui/icons';
@@ -30,6 +32,7 @@ export function MessageScreen({
   if (!mascotte && !title && !action) {
     return (
       <main className="page centre-vertical attente">
+        <Logo size={56} />
         <span className="points" aria-hidden="true">
           <span />
           <span />

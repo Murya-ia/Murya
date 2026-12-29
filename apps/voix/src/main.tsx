@@ -4,14 +4,18 @@ import '@murya/commun/theme.css';
 import './styles.css';
 import { App } from './App';
 import { ErrorBoundary } from './ui/ErrorBoundary';
+import { Ouverture } from './ui/Ouverture';
 import { startPressFeedback } from './ui/press';
 
 startPressFeedback();
 
 createRoot(document.getElementById('app')!).render(
-  <ErrorBoundary>
-    <App />
-  </ErrorBoundary>,
+  <>
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
+    <Ouverture />
+  </>,
 );
 
 // Service worker : garde l'interface en cache pour ouvrir l'app sans réseau (seulement en ligne,

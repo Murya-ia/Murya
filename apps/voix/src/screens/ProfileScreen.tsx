@@ -3,9 +3,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { Api } from '../data/api';
 import { useT, type TextKey } from '../i18n/i18n';
+import { Choix } from '../ui/Choix';
 import { EnTete } from '../ui/EnTete';
 import { ErrorMessage } from '../ui/ErrorMessage';
-import { Icon, type IconName } from '../ui/icons';
+import type { IconName } from '../ui/icons';
 import { Pastille } from '../ui/Pastille';
 
 const GENDERS = ['femme', 'homme', 'non_precise'] as const;
@@ -96,7 +97,7 @@ export function ProfileScreen({ api, onDone }: { api: Api; onDone: () => void })
       <EnTete titre={t('fiche.titre')} etape={2} />
       <p>{t('fiche.intro')}</p>
       <form className="formulaire" onSubmit={(e) => void submit(e)}>
-        <Choices
+        <Choix
           name="sexe"
           title={t('fiche.sexe')}
           options={GENDERS.map((g) => ({
@@ -107,7 +108,7 @@ export function ProfileScreen({ api, onDone }: { api: Api; onDone: () => void })
           value={gender}
           onChange={setGender}
         />
-        <Choices
+        <Choix
           name="age"
           title={t('fiche.age')}
           options={AGES.map((a) => ({ value: a, label: t(`fiche.age.${a}` as TextKey) }))}
@@ -159,43 +160,5 @@ export function ProfileScreen({ api, onDone }: { api: Api; onDone: () => void })
         </button>
       </form>
     </main>
-  );
-}
-
-/** Une question à un seul choix, en grandes tuiles faciles à toucher. */
-function Choices({
-  name,
-  title,
-  options,
-  value,
-  onChange,
-}: {
-  name: string;
-  title: string;
-  options: { value: string; label: string; icon?: IconName }[];
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <fieldset className="choix-boutons">
-      <legend>{title}</legend>
-      <div className="choix-liste">
-        {options.map((option) => (
-          <label key={option.value} className={value === option.value ? 'choisi' : ''}>
-            <input
-              type="radio"
-              name={name}
-              checked={value === option.value}
-              onChange={() => onChange(option.value)}
-            />
-            {option.icon && <Icon name={option.icon} size={26} />}
-            {option.label}
-            <span className="coche">
-              <Icon name="valider" size={16} />
-            </span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
   );
 }

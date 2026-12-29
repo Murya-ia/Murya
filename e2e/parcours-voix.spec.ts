@@ -3,7 +3,7 @@
 // Puis l'accès ouvert : lien de groupe → participation créée → série → « Encore ».
 
 import { expect, test, type Page } from '@playwright/test';
-import { fakeServer, recordSentence, TOKEN } from './faux-serveur';
+import { fakeServer, recordSentence, TOKEN, welcome } from './faux-serveur';
 
 /** Note chaque son joué : sa force (crête, de 0 à 1) et s'il est allé jusqu'au bout. */
 async function watchPlayback(page: Page) {
@@ -36,7 +36,7 @@ test("parcours d'une nouvelle voix, du lien jusqu'à ses premières phrases", as
 
   // Le jeton quitte aussitôt la barre d'adresse.
   await expect(page).toHaveURL('/');
-  await page.getByRole('button', { name: 'Français' }).click();
+  await welcome(page);
 
   // Accord : bouton désactivé tant que tout n'est pas coché et le nom rempli.
   await expect(page.getByRole('heading', { name: 'Votre accord' })).toBeVisible();
@@ -93,7 +93,7 @@ test('réécouter sa phrase : on l’entend, on peut l’arrêter, puis valider'
   Object.assign(server, { consent: { consentement_id: 1 }, profile: {}, tutorial: true });
   await watchPlayback(page);
   await page.goto(`/i/${TOKEN}`);
-  await page.getByRole('button', { name: 'Français' }).click();
+  await welcome(page);
 
   await page.getByRole('button', { name: 'Touchez pour enregistrer' }).click();
   await expect(page.getByText(/Parlez maintenant… [2-9] \//)).toBeVisible({ timeout: 15_000 });
@@ -141,8 +141,12 @@ test('lien de groupe : participer sans compte, finir une série, en refaire une'
 }) => {
   const server = await fakeServer(page, { open: true });
   await page.goto('/g/k7mpq2x');
+  // La langue des textes se choisit sur la page de bienvenue : on ne la redemande pas ensuite.
+  await expect(page.getByRole('radio', { name: 'Français' })).toBeChecked();
+  await page.getByRole('radio', { name: 'Zarma' }).check();
+  await expect(page.getByText(/Les textes en zarma arrivent bientôt/)).toBeVisible();
+  await page.getByRole('radio', { name: 'Français' }).check();
   await page.getByRole('button', { name: 'Participer maintenant' }).click();
-  await page.getByRole('button', { name: 'Français' }).click();
   await expect(page).toHaveURL('/');
   expect(server.registrations).toEqual([{ groupe: 'k7mpq2x' }]);
 
@@ -217,7 +221,7 @@ test('parler librement : une question, une image, et une réponse plus longue', 
   const server = await fakeServer(page, { question: true });
   Object.assign(server, { consent: { consentement_id: 1 }, profile: {}, tutorial: true });
   await page.goto(`/i/${TOKEN}`);
-  await page.getByRole('button', { name: 'Français' }).click();
+  await welcome(page);
 
   await expect(page.getByRole('heading', { name: 'À vous de parler !' })).toBeVisible();
   await expect(page.getByText('Répondez en zarma, avec vos mots')).toBeVisible();
@@ -253,7 +257,7 @@ test("nouvelle version de l'accord : on la relit tout de suite, et rien n'est pe
   // Une voix qui a déjà tout rempli, et qui est en train d'enregistrer.
   Object.assign(server, { consent: { consentement_id: 1 }, profile: {}, tutorial: true });
   await page.goto(`/i/${TOKEN}`);
-  await page.getByRole('button', { name: 'Français' }).click();
+  await welcome(page);
   await expect(page.getByText('Phrase de série 201.')).toBeVisible();
 
   // L'accord change pendant la série : le serveur refuse l'audio, l'écran de l'accord s'ouvre.
@@ -294,6 +298,6 @@ test('lien de groupe fermé : on le dit, et on peut participer quand même', asy
   await participate.click();
   await expect(page.getByText('Ce lien de groupe est fermé.')).toBeVisible();
   await participate.click();
-  await expect(page.getByRole('button', { name: 'Français' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Votre accord' })).toBeVisible();
   expect(server.registrations).toEqual([{ groupe: 'ferme22' }, { langue: 'dje' }]);
 });

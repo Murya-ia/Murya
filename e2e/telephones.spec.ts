@@ -4,7 +4,7 @@
 // mise en ligne, pas celle du développement.
 
 import { expect, test, type Page } from '@playwright/test';
-import { fakeServer, recordSentence, TOKEN, type Server } from './faux-serveur';
+import { fakeServer, recordSentence, TOKEN, welcome, type Server } from './faux-serveur';
 
 /** Une voix qui a déjà tout rempli : elle arrive directement sur ses phrases. */
 async function readyToRecord(page: Page): Promise<Server> {
@@ -15,7 +15,7 @@ async function readyToRecord(page: Page): Promise<Server> {
 
 async function openSentences(page: Page) {
   await page.goto(`/i/${TOKEN}`);
-  await page.getByRole('button', { name: 'Français' }).click();
+  await welcome(page);
   await expect(page.getByText('Phrase du lot numéro 1.')).toBeVisible();
 }
 
@@ -333,12 +333,11 @@ test('tous les écrans tiennent sur tous les téléphones', async ({ page }) => 
   await fakeServer(page, { open: true });
   await page.goto('/g/k7mpq2x');
   await expect(page.getByRole('button', { name: 'Participer maintenant' })).toBeVisible();
+  // La photo arrive en fondu, un peu agrandie : on attend qu'elle soit posée.
+  await expect(page.locator('.photo img')).toHaveCSS('transform', 'none');
+  await expect(page.locator('.photo img')).toHaveCSS('opacity', '1');
   await checkScreen(page, '1-accueil');
   await page.getByRole('button', { name: 'Participer maintenant' }).click();
-  await expect(page.getByRole('button', { name: 'Français' })).toBeVisible();
-  await checkScreen(page, '2-langue');
-  await page.getByRole('button', { name: 'Français' }).click();
-
   await expect(page.getByRole('heading', { name: 'Votre accord' })).toBeVisible();
   await checkScreen(page, '3-accord');
   for (const box of await page.getByRole('checkbox').all()) await box.check();
@@ -386,7 +385,7 @@ test('la question libre et l’écran de fin tiennent aussi sur tous les télép
   const ready = { consent: { consentement_id: 1 }, profile: {}, tutorial: true };
   Object.assign(await fakeServer(page, { question: true }), ready);
   await page.goto(`/i/${TOKEN}`);
-  await page.getByRole('button', { name: 'Français' }).click();
+  await welcome(page);
   await expect(page.getByRole('img', { name: 'Image à décrire' })).toBeVisible();
   await checkScreen(page, '8-question');
 
