@@ -42,7 +42,7 @@ self.addEventListener('fetch', (event) => {
       Promise.race([
         fetch(request),
         new Promise((_, reject) => setTimeout(reject, NETWORK_TIMEOUT_MS)),
-      ]).catch(() => caches.match('/index.html').then((hit) => hit || fetch(request))),
+      ]).catch(() => caches.match('/').then((hit) => hit || fetch(request))),
     );
     return;
   }

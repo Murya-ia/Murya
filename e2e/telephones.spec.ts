@@ -4,6 +4,10 @@
 // mise en ligne, pas celle du développement.
 
 import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { extname, join } from 'node:path';
 import { fakeServer, recordSentence, TOKEN, welcome, type Server } from './faux-serveur';
 
 /** Une voix qui a déjà tout rempli : elle arrive directement sur ses phrases. */
@@ -233,6 +237,61 @@ test.describe('lien touché dans Facebook', () => {
     await checkScreen(page, '9-facebook');
     await page.getByRole('button', { name: 'Continuer ici quand même' }).click();
     await expect(page.getByRole('button', { name: 'Participer maintenant' })).toBeVisible();
+  });
+});
+
+// ------------------------------------------------------------------ sans réseau, ou presque
+
+test.describe('une personne déjà venue', () => {
+  test.use({ serviceWorkers: 'allow' });
+
+  test('le site s’ouvre sans réseau, et sans attendre un réseau trop lent', async ({ page }) => {
+    // Le site construit, servi comme chez Cloudflare : « /index.html » renvoie vers « / », et
+    // toute adresse inconnue donne la page. `slow` : la page met une minute à venir.
+    const root = join('node_modules', '.cache', 'voix-essai');
+    let slow = false;
+    const server = createServer((request, response) => {
+      const path = request.url!.split('?')[0]!;
+      if (path === '/index.html') {
+        response.writeHead(307, { Location: '/' }).end();
+        return;
+      }
+      const file = extname(path) ? path : '/index.html';
+      const type = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html' };
+      const send = () =>
+        response
+          .writeHead(200, {
+            'Content-Type': type[extname(file) as keyof typeof type] ?? 'application/octet-stream',
+            'Cache-Control': 'no-store', // seule la copie de l'app compte, pas celle du navigateur
+          })
+          .end(readFileSync(join(root, file)));
+      if (slow && file === '/index.html') setTimeout(send, 60_000).unref();
+      else send();
+    });
+    await new Promise<void>((resolve) => server.listen(0, 'localhost', resolve));
+    const home = `http://localhost:${(server.address() as AddressInfo).port}/`;
+    const participate = page.getByRole('button', { name: 'Participer maintenant' });
+    /** La page est là, avec sa mise en page (sans elle, les choix ne sont pas arrondis). */
+    const expectHome = async () => {
+      await expect(participate).toBeVisible({ timeout: 15_000 });
+      await expect(participate).toHaveCSS('border-top-left-radius', '999px');
+    };
+    try {
+      await page.goto(home);
+      await expectHome();
+      await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+
+      slow = true;
+      await page.goto(`${home}g/k7mpq2x`, { waitUntil: 'commit' });
+      await expectHome();
+
+      await page.context().setOffline(true);
+      await page.goto(home, { waitUntil: 'commit' });
+      await expectHome();
+    } finally {
+      server.closeAllConnections();
+      server.close();
+    }
   });
 });
 
