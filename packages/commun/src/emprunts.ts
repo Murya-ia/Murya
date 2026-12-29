@@ -28,8 +28,10 @@ interface FrenchWord {
 type BySound = Map<string, FrenchWord[]>;
 
 interface Source {
-  /** Les mots français dont le son peut commencer comme celui-ci. */
-  sounds: (key: string) => BySound;
+  /** Les mots français qui ont exactement ce son. */
+  exact: (key: string) => FrenchWord[];
+  /** Ceux qui l'ont à une lettre près. */
+  close: (key: string) => FrenchWord[];
   /** Lettres qu'un son doit avoir pour que le même son ne soit pas un hasard. */
   same: number;
   /** Pareil, à une lettre près. */
@@ -73,6 +75,35 @@ function bySound(words: string[], withArticle: boolean): BySound {
   return sounds;
 }
 
+const consonants = (key: string) => key.replace(/[aeiouw]/g, '');
+
+/** Une liste courte : prête en une fois, et cherchée aussi à une lettre près. */
+function shortList(words: string[], withArticle: boolean): Pick<Source, 'exact' | 'close'> {
+  const sounds = bySound(words, withArticle);
+  // Rangés par première lettre et longueur : deux sons proches ont presque les mêmes.
+  const shapes = new Map<string, string[]>();
+  for (const key of sounds.keys()) {
+    const shape = key[0]! + key.length;
+    const list = shapes.get(shape);
+    if (list) list.push(key);
+    else shapes.set(shape, [key]);
+  }
+  return {
+    exact: (key) => sounds.get(key) ?? [],
+    close: (key) =>
+      [-1, 0, 1]
+        .flatMap((more) => shapes.get(key[0]! + (key.length + more)) ?? [])
+        .filter(
+          (other) =>
+            other !== key &&
+            distance(key, other, 1) === 1 &&
+            // Dans un mot court, une consonne changée donne un tout autre mot.
+            (key.length >= 8 || consonants(key) === consonants(other)),
+        )
+        .flatMap((other) => sounds.get(other)!),
+  };
+}
+
 /** Les sons « k », « s », « z », « g » s'écrivent les uns comme les autres (« c », « g »…), et les
  *  voyelles aussi (« oi » se dit « wa »). */
 const firstSound = (word: string) =>
@@ -82,8 +113,8 @@ const firstSound = (word: string) =>
     .replace(/[cçkqsgjz]/, 'k')
     .replace(/[^bdfklmnprtvx]/, 'a');
 
-/** Une longue liste, préparée par morceaux : un téléphone modeste n'a pas à tout lire d'un coup. */
-function inParts(words: string[]): Source['sounds'] {
+/** Une longue liste : préparée par morceaux, un téléphone modeste n'a pas à tout lire d'un coup. */
+function longList(words: string[]): Pick<Source, 'exact' | 'close'> {
   const parts = new Map<string, string[]>();
   for (const word of words) {
     const list = parts.get(firstSound(word));
@@ -91,16 +122,16 @@ function inParts(words: string[]): Source['sounds'] {
     else parts.set(firstSound(word), [word]);
   }
   const ready = new Map<string, BySound>();
-  return (key) => {
-    const part = firstSound(key);
-    if (!ready.has(part)) ready.set(part, bySound(parts.get(part) ?? [], false));
-    return ready.get(part)!;
+  return {
+    exact: (key) => {
+      const part = firstSound(key);
+      if (!ready.has(part)) ready.set(part, bySound(parts.get(part) ?? [], false));
+      return ready.get(part)!.get(key) ?? [];
+    },
+    // 26 000 mots : une lettre d'écart y serait presque toujours un hasard.
+    close: () => [],
   };
 }
-const whole = (words: string[], withArticle: boolean): Source['sounds'] => {
-  const sounds = bySound(words, withArticle);
-  return () => sounds;
-};
 
 /** Préparées au premier besoin, une seule fois. */
 let lists: Source[] | null = null;
@@ -108,10 +139,9 @@ function frenchLists(): Source[] {
   if (!lists) {
     const { noms, autres, courants } = frenchWordLists();
     lists = [
-      { sounds: whole(noms, true), same: 4, near: 6, modified: 4 },
-      { sounds: whole(autres, false), same: 4, near: 6, modified: Infinity },
-      // 26 000 mots : une lettre d'écart y serait presque toujours un hasard.
-      { sounds: inParts(courants), same: 6, near: Infinity, modified: 7 },
+      { ...shortList(noms, true), same: 4, near: 6, modified: 4 },
+      { ...shortList(autres, false), same: 4, near: 6, modified: Infinity },
+      { ...longList(courants), same: 6, near: Infinity, modified: 7 },
     ];
   }
   return lists;
@@ -121,13 +151,12 @@ function frenchLists(): Source[] {
 const ENDINGS = ['', ...new Set([...rulesFile.langues.dje.terminaisons, 'i', 'u', 'e'])].sort(
   (a, b) => a.length - b.length,
 );
-const consonants = (key: string) => key.replace(/[aeiouw]/g, '');
-
 /** Un « h » s'entend en zarma, pas en français : « hinka » ne peut pas être « unique ». */
 const HEARD_H = /(^|[aeiouy])h/;
 
 /** Les façons de lire un mot écrit par l'équipe : à la zarma (« kart »), à la française (« cart »),
- *  avec « en » pour « in » (« maten », matin), et sans la voyelle que la langue glisse avant un « r » ou un « l » (« sikar », sucre). */
+ *  avec « en » pour « in » (« maten », matin), et sans la voyelle que la langue glisse avant un
+ *  « r » ou un « l » (« sikar », sucre). */
 function readings(stem: string, bare: boolean): string[] {
   const local = readLocal(stem);
   const keys = [local, local.replace(/en(?![aeiou])/g, 'in'), ...readFrench(stem)];
@@ -145,14 +174,14 @@ export function hearFrench(word: string, sentence: string[] = []): Heard[] {
   const lower = word.toLowerCase().normalize('NFC');
   if (lower.startsWith('ŋ')) return []; // aucun mot français
   const sources = [
-    { sounds: whole(sentence, true), same: 3, near: 4, modified: 3 },
+    { ...shortList(sentence, true), same: 3, near: 4, modified: 3 },
     ...frenchLists(),
   ];
   const found: (Heard & { note: number })[] = [];
   ENDINGS.forEach((end, order) => {
     if (!lower.endsWith(end) || lower.length - end.length < 3) return;
     for (const key of readings(lower.slice(0, lower.length - end.length), end === '')) {
-      sources.forEach(({ sounds, same, near, modified }, rank) => {
+      sources.forEach(({ exact, close, same, near, modified }, rank) => {
         const keep = (words: FrenchWord[], gap: number) =>
           words.forEach((w, i) => {
             if (HEARD_H.test(lower) && !w.mot.includes('h')) return;
@@ -160,13 +189,8 @@ export function hearFrench(word: string, sentence: string[] = []): Heard[] {
             found.push({ mot: w.mot, modifie: end !== '', ecriture: withEnding(w, end), note });
           });
         if (end && key.length < modified) return;
-        if (key.length >= same) keep(sounds(key).get(key) ?? [], 0);
-        if (key.length < near) return;
-        for (const [other, words] of sounds(key)) {
-          if (other[0] !== key[0] || other === key || distance(key, other, 1) > 1) continue;
-          if (key.length < 8 && consonants(key) !== consonants(other)) continue;
-          keep(words, NEAR);
-        }
+        if (key.length >= same) keep(exact(key), 0);
+        if (key.length >= near) keep(close(key), NEAR);
       });
     }
   });
