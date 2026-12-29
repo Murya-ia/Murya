@@ -113,7 +113,7 @@ def test_arrange_les_textes_et_garde_ceux_de_l_equipe(tmp_path: Path) -> None:
     audios = [
         {**audio("V001", "0001", "train", "ay ga koy  habou\r\nra"), "francais": "Je vais au marché.",
          "mode": "traduction_orale", "essai": True},
-        {**audio("V001", "0002", "train", "machine wo ga boori"), "francais": "Cette machine est belle."},
+        {**audio("V001", "0002", "train", "kaéro wo ga boori"), "francais": "Cette machine est belle."},
     ]
     source, exports = stores(tmp_path, audios)
     data = job(audios)
@@ -127,11 +127,77 @@ def test_arrange_les_textes_et_garde_ceux_de_l_equipe(tmp_path: Path) -> None:
     assert first["texte_equipe"] == "ay ga koy  habou\r\nra"
     assert (first["francais"], first["mode"], first["essai"]) == ("Je vais au marché.", "traduction_orale", "oui")
     assert first["a_verifier"] == ""
-    assert second["texte"] == "Machine wo ga bori."  # mot décidé par l'équipe
-    assert second["a_verifier"] == "mots à vérifier : machine"
+    assert second["texte"] == "Kaéro wo ga bori."  # mot décidé par l'équipe
+    assert second["a_verifier"] == "mots à vérifier : kaéro"
     assert second["essai"] == "non"
     assert stats["textes"] == {"arranges": 2, "a_verifier": 1} and stats["essais"] == 1
     assert "2 texte(s) sur 2" in exports.get("dje/varie/v001/README.md").decode()
+
+
+def test_un_texte_melange_est_pret_et_garde_ses_mots_francais(tmp_path: Path) -> None:
+    """Le mélange zarma-français est normal : rien n'est remplacé, rien n'est mis de côté."""
+    audios = [
+        audio("V001", "0001", "train", "ay voisin kaa, fenêtre di do"),
+        {**audio("V001", "0002", "train", "voisino téléphone wo kang"), "francais": "Le portable est tombé."},
+        audio("V002", "0003", "test", "[fr]tour[/fr] wo no [rire] kang"),
+        audio("V002", "0004", "test", "ay kaa [inaudible] ra habu"),
+    ]
+    source, exports = stores(tmp_path, audios)
+    stats, _, _ = build_export(job(audios), source, exports, tmp_path / "travail")
+    rows = [json.loads(line) for line in exports.get("dje/varie/v001/metadata.jsonl").decode().splitlines()]
+    assert [(r["texte"], r["texte_balises"]) for r in rows] == [
+        ("Ay voisin kaa, fenêtre di do", "Ay voisin kaa, fenêtre di do"),
+        ("Voisino téléphone wo kaŋ.", "Voisino téléphone wo kaŋ."),
+        ("Tour wo no kaŋ", "[fr]Tour[/fr] wo no [rire] kaŋ"),
+    ]
+    assert rows[2]["texte_equipe"] == "[fr]tour[/fr] wo no [rire] kang"
+    assert (stats["pret"]["audios"], stats["a_corriger"]["audios"]) == (3, 1)  # l'inaudible, à part
+
+    book = load_workbook(io.BytesIO(exports.get("dje/varie/v001/phrases.xlsx")))
+    line = [row for row in book["Phrases"].iter_rows(values_only=True) if row[0] == "0003"][0]
+    assert line[3] == "Tour wo no kaŋ" and line[6] == "[fr]Tour[/fr] wo no [rire] kaŋ"
+    words = [row[:2] for row in book["Mots corrigés"].iter_rows(min_row=3, values_only=True)]
+    assert words == [("kang", "kaŋ")]
+
+
+def test_le_dictionnaire_de_l_equipe_est_dans_l_export(tmp_path: Path) -> None:
+    audios = [
+        audio("V001", "0001", "train", "zankey go kuizino ra, hari kulu si no"),
+        audio("V002", "0002", "train", "cuisino ga boori, voisin kaa [fr]Voisin[/fr] do"),
+    ]
+    source, exports = stores(tmp_path, audios)
+    data = job(audios)
+    word = lambda spelling, note, *variants: {  # noqa: E731
+        "word": spelling, "chosen_spelling": spelling, "rejected_variants": list(variants), "note": note,
+    }
+    data["mots_decides"] = [
+        word("zankey", "En français : enfants · vu à Boukoki"),
+        word("cuisino", "Mot français modifié : cuisine", "kwizino", "kuizino"),
+        word("voisin", "Mot français"),
+        word("hari kulu", None, "harikulu"),
+        word("Ousmane", "Nom propre"),
+    ]
+    build_export(data, source, exports, tmp_path / "travail")
+    with zipfile.ZipFile(tmp_path / "exports" / "dje/varie/v001/archive.zip") as archive:
+        rows = list(csv.DictReader(archive.read("dictionnaire.csv").decode().splitlines()))
+    assert [tuple(row.values()) for row in rows] == [
+        ("cuisino", "cuisine", "mot français modifié", "kuizino, kwizino", "2", ""),
+        ("hari kulu", "", "mot de la langue", "harikulu", "1", ""),
+        ("Ousmane", "", "nom propre", "", "0", ""),
+        ("voisin", "voisin", "mot français", "", "2", ""),
+        ("zankey", "enfants", "mot de la langue", "", "1", "vu à Boukoki"),
+    ]
+    readme = exports.get("dje/varie/v001/README.md").decode()
+    assert "`dictionnaire.csv` : le dictionnaire de l'équipe, 5 mot(s)" in readme
+    book = load_workbook(io.BytesIO(exports.get("dje/varie/v001/phrases.xlsx")))
+    lines = list(book["Dictionnaire"].iter_rows(min_row=3, values_only=True))
+    assert lines[0] == ("cuisino", "cuisine", "mot français modifié", "kuizino, kwizino", 2, None)
+
+    # La base pas encore à jour ne donne pas la note : le mot y est, sans rien inventer.
+    data["mots_decides"] = [{"word": "habu", "chosen_spelling": "habu", "rejected_variants": ["habou"]}]
+    build_export({**data, "version": 2}, source, exports, tmp_path / "travail2")
+    with zipfile.ZipFile(tmp_path / "exports" / "dje/varie/v002/archive.zip") as archive:
+        assert archive.read("dictionnaire.csv").decode().splitlines()[1] == "habu,,,habou,0,"
 
 
 def test_reponse_libre_exportee_avec_sa_question(tmp_path: Path) -> None:
@@ -227,7 +293,7 @@ def test_ecrit_un_tableau_excel_lisible(tmp_path: Path) -> None:
     audios = [
         {**audio("V001", "0001", "train", "ay ga koy habou"), "francais": "Je vais au marché."},
         {**audio("V001", "0002", "train", "habou wo ga beeri."), "francais": "Ce marché est grand."},
-        audio("V002", "0003", "train", "=1+1 machine"),
+        audio("V002", "0003", "train", "=1+1 kaéro"),
     ]
     audios[2]["francais"] = "Une machine."
     source, exports = stores(tmp_path, audios)
@@ -242,7 +308,7 @@ def test_ecrit_un_tableau_excel_lisible(tmp_path: Path) -> None:
     assert phrases[1][:6] == (
         "0001", "V001", "Je vais au marché.", "Ay ga koy habu.", None, "ay ga koy habou",
     )
-    assert phrases[3][5] == "=1+1 machine"  # un texte, jamais une formule
+    assert phrases[3][5] == "=1+1 kaéro"  # un texte, jamais une formule
     assert book["Phrases"]["F4"].data_type == "s"
 
     flagged = list(book["À corriger"].iter_rows(min_row=3, values_only=True))

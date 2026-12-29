@@ -117,15 +117,17 @@ Lettres à copier-coller :
 - On écrit les mots **séparément**, sans les contractions de l'oral (`a no a se`), sauf
   l'apostrophe devant un pronom complément : `Ay kond'a lokkol`.
 - **`ng` devant une voyelle est correct** (`zangu`, cent) ; à la fin d'une syllabe, c'est `ŋ`.
-- Quand l'équipe hésite sur un mot, le responsable qualité tranche et l'ajoute à la liste
-  **Mots décidés** (espace équipe → Phrases). Murya l'applique ensuite partout.
+- Quand l'équipe hésite sur un mot, le responsable qualité tranche. Le mot s'ajoute à la liste
+  **Mots décidés** (espace équipe → Phrases), ou directement en transcrivant. Murya l'applique
+  ensuite partout.
 
 Vous n'avez pas à tout retenir : la page **Phrases** montre toutes les **règles d'écriture** que
 Murya connaît, et permet de les essayer avec une phrase.
 
 L'import affiche une **alerte** (sans bloquer) pour tout ce que ces règles changeraient (« tch »,
 « ou », accents, « ng » en fin de syllabe, mots collés…), et pour ce qu'une personne doit regarder :
-chiffres, mots qui ressemblent à du français, signes inattendus.
+chiffres, mots inconnus, signes inattendus. Un mot français (« voisin », « porte ») n'est pas une faute :
+il ne donne pas d'alerte.
 
 ## 5. Importer dans l'espace équipe (admins)
 

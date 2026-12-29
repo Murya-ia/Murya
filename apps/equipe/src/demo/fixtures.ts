@@ -340,11 +340,24 @@ const TABLES: Record<string, unknown[]> = {
       word: 'ŋwa',
       chosen_spelling: 'ŋwa',
       rejected_variants: ['ngwa'],
-      note: 'Arrêté de 1999',
+      note: 'En français : manger · Arrêté de 1999',
       decided_at: day(-3),
+    },
+    {
+      id: 2,
+      word: 'telefon',
+      chosen_spelling: 'telefon',
+      rejected_variants: ['telefone'],
+      note: 'Mot français modifié : téléphone',
+      decided_at: day(-1),
     },
   ],
 };
+
+/** Un mot ajouté au dictionnaire pendant la démonstration. */
+export function addRow(table: string, row: Record<string, unknown>) {
+  if (table === 'orthography_decisions') TABLES[table]!.push({ id: Date.now(), ...row });
+}
 
 /** Heures par semaine : une campagne qui monte en puissance sur 12 semaines. */
 function weeks(): Dashboard['par_semaine'] {
@@ -425,7 +438,7 @@ export function tableRows(table: string): unknown[] {
 const VALIDATED = [
   ['S0009', 'V011', 'Ay ga koy habu.', 'Je vais au marché.'],
   ['S0014', 'V008', 'irma tchi ngwari hanno', 'Mangeons bien.'],
-  ['S0021', 'V012', 'ay ga ba ay ma dey machine', 'Je veux acheter une machine.'],
+  ['S0021', 'V012', 'ay ga ba ay ma dey [fr]machine[/fr] kang', 'Je veux acheter une machine.'],
 ].map(([phrase, voix, texte, francais], i) => ({
   id: `valide-${i}`,
   phrase,

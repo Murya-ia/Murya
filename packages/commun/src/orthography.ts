@@ -9,7 +9,14 @@
 //
 // Dans l'espace équipe, la correction est PROPOSÉE à la personne qui écoute. À l'export, elle est
 // appliquée, et le texte écrit par l'équipe reste à côté.
+//
+// Les gens mélangent leur langue et le français : ce n'est pas une faute. Un mot français reste
+// exactement comme l'équipe l'a écrit, qu'il soit marqué [fr]…[/fr], dans la phrase française, ou
+// dans les listes mots-francais.json (faite à la main) et mots-francais-courants.json.
 
+import { FRENCH_MARK, FRENCH_TAG, SOUND_MARK } from './marques';
+import commonFrench from './mots-francais-courants.json';
+import frenchFile from './mots-francais.json';
 import rulesFile from './orthographe.json';
 
 interface Rule {
@@ -24,6 +31,9 @@ interface LanguageRules {
   alphabet?: string;
   gardes?: string[];
   a_relire?: string;
+  semble_francais?: string;
+  mots_confirmes?: string[];
+  terminaisons?: string[];
   regles: Rule[];
 }
 
@@ -35,14 +45,18 @@ export interface DecidedWord {
   word?: string | null;
   chosen_spelling: string;
   rejected_variants?: string[] | null;
+  /** « Mot français », « Mot français modifié : cuisine »… (voir origine.ts) */
+  note?: string | null;
 }
 
 export interface CorrectedText {
   texte: string;
   /** Ce qui a été corrigé (« on_ecrit » des règles qui ont servi), dans l'ordre. */
   regles: string[];
-  /** Ce qu'une personne doit regarder : mot français ?, chiffre, signe inattendu. */
+  /** Ce qu'une personne doit regarder : mot inconnu, chiffre, signe inattendu. */
   a_verifier: string[];
+  /** Mots français reconnus, pas encore marqués [fr], tels qu'ils sont écrits. */
+  francais: string[];
 }
 
 const DECIDED = "mots décidés par l'équipe";
@@ -157,11 +171,62 @@ function decidedWords(
 }
 
 /** Le mot en minuscules et sans accents, pour comparer (« Réseau » = « reseau »). */
-const simple = (word: string) =>
+export const simple = (word: string) =>
   word
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
+
+const FRENCH_ENDINGS: string[] = frenchFile.verbes_en_er;
+let frenchWords: Map<string, string[]> | null = null;
+
+/** Les mots des deux listes : sans accents → comment ils s'écrivent (« peche » → « pêche »…). */
+export function frenchForms(): Map<string, string[]> {
+  if (!frenchWords) {
+    frenchWords = new Map();
+    for (const text of [...Object.values<string>(frenchFile.mots), commonFrench.mots]) {
+      for (const word of text.split(' ')) {
+        const forms = frenchWords.get(simple(word));
+        if (!forms) frenchWords.set(simple(word), [word]);
+        else if (!forms.includes(word)) forms.push(word);
+      }
+    }
+  }
+  return frenchWords;
+}
+
+/** « Voisins », « demandé » : le mot de la liste, son pluriel, ou une forme de son verbe. */
+function inFrenchList(word: string): boolean {
+  const words = frenchForms();
+  if (words.has(word)) return true;
+  if (word.length > 4 && /[sx]$/.test(word) && words.has(word.slice(0, -1))) return true;
+  return FRENCH_ENDINGS.some(
+    (end) =>
+      word.endsWith(end) &&
+      word.length - end.length >= 4 &&
+      words.has(`${word.slice(0, -end.length)}er`),
+  );
+}
+
+const CONFIRMED = new Set<string>(
+  Object.values(LANGUAGES).flatMap((rules) => rules?.mots_confirmes ?? []),
+);
+
+/** Longueur du mot français au début de ce mot, 0 sinon : 6 pour « voisino » (« voisin », et la
+ *  terminaison zarma « o », qui suit les règles). `sentence` : les mots de la phrase française. */
+export function frenchPart(word: string, sentence: string[], endings: string[]): number {
+  const bare = simple(word);
+  if (CONFIRMED.has(word.toLowerCase())) return 0; // « dine » est zarma, pas « dîne »
+  if (inFrenchList(bare)) return word.length;
+  for (const end of endings) {
+    if (!word.toLowerCase().endsWith(end)) continue;
+    const stem = simple(word.slice(0, -end.length));
+    if (stem.length >= 5 && (inFrenchList(stem) || inFrenchList(`${stem}e`))) {
+      return word.length - end.length;
+    }
+  }
+  return sentence.some((w) => bare.startsWith(w)) ? word.length : 0;
+}
 
 /** Règles de lettres, dans l'ordre du fichier : texte corrigé, et règles qui ont servi. */
 function letterRules(text: string, rules: Rule[]): { s: string; used: string[] } {
@@ -180,24 +245,32 @@ function letterRules(text: string, rules: Rule[]): { s: string; used: string[] }
 
 /**
  * Remet un texte selon les règles de sa langue et les mots décidés par l'équipe.
- * `french` : la phrase française, si on l'a. Elle sert à reconnaître les mots français restés
- * dans le texte (gardés, à vérifier), les sigles, et à mettre la ponctuation de fin.
+ * `french` : la phrase française, si on l'a. Elle aide à reconnaître les mots français dits dans
+ * la langue (gardés tels quels), les sigles, et à mettre la ponctuation de fin.
  */
 export function correctOrthography(
   text: string,
   language = 'dje',
   { decisions = [], french }: { decisions?: DecidedWord[]; french?: string | null } = {},
 ): CorrectedText {
-  if (!CAN_CORRECT) return { texte: text, regles: [], a_verifier: [] };
+  if (!CAN_CORRECT) return { texte: text, regles: [], a_verifier: [], francais: [] };
   const rules = LANGUAGES[language];
   const letters = rules?.regles ?? [];
   const odd = rules?.a_relire;
+  const looksFrench = rules?.semble_francais;
   const sentence = cleanText(french ?? '');
-  const frenchWords = findAll('{L}+', sentence);
+  const sentenceWords = findAll('{L}+', sentence);
   const aside = new Aside();
   let decided = false;
   const toCheck: string[] = [];
+  const recognized: string[] = [];
   let s = cleanText(text);
+
+  // 0. Ce que l'équipe a marqué : un mot [fr]…[/fr] ne change jamais, même pas par un mot décidé.
+  s = s
+    .replace(regex(FRENCH_TAG), (_, slash: string) => `[${slash}fr]`)
+    .replace(regex(FRENCH_MARK), (_, word: string) => (word ? aside.put(`[fr]${word}[/fr]`) : ''))
+    .replace(regex(SOUND_MARK), (_, name: string) => aside.put(`[${name.toLowerCase()}]`));
 
   // 1. Mots décidés par l'équipe : la bonne écriture, à l'abri des règles de lettres.
   const team = decidedWords(decisions);
@@ -210,23 +283,30 @@ export function correctOrthography(
   if (team) s = s.replace(team.pattern, decide);
 
   // 2. Noms gardés tels quels ; mots TOUT EN MAJUSCULES (un sigle de la phrase française reste,
-  //    le reste passe en minuscules) ; mots français de la phrase : gardés, à vérifier.
+  //    le reste passe en minuscules) ; mots français : gardés tels quels. Un mot inconnu qui a
+  //    l'air français reste aussi comme il est, et une personne le regarde.
   for (const name of rules?.gardes ?? []) {
     s = s.replace(regex(`(?<!{L})${name}(?!{L})`), () => aside.put(name));
   }
   const shouting = s === s.toUpperCase();
   const acronyms = new Set(
-    frenchWords.filter((w) => w.length > 1 && w === w.toUpperCase() && w !== w.toLowerCase()),
+    sentenceWords.filter((w) => w.length > 1 && w === w.toUpperCase() && w !== w.toLowerCase()),
   );
-  const borrowed = unique(frenchWords.filter((w) => w.length >= 4).map(simple));
+  const borrowed = unique(sentenceWords.filter((w) => w.length >= 4).map(simple));
   s = s.replace(regex('{L}+'), (found) => {
     let word = found;
     if (word === word.toUpperCase() && word !== word.toLowerCase()) {
       if (acronyms.has(word)) return aside.put(word);
       if (word.length > 1 || shouting) word = word.toLowerCase();
     }
-    if (odd && borrowed.some((w) => simple(word).startsWith(w))) {
-      if (has(odd, word) || letterRules(word, letters).used.length > 0) {
+    if (letters.length === 0) return word;
+    const length = frenchPart(word, borrowed, rules?.terminaisons ?? []);
+    if (length > 0) {
+      recognized.push(word);
+      return aside.put(word.slice(0, length)) + word.slice(length);
+    }
+    if (looksFrench && has(looksFrench, word)) {
+      if ((odd && has(odd, word)) || letterRules(word, letters).used.length > 0) {
         toCheck.push(word);
         return aside.put(word);
       }
@@ -260,16 +340,26 @@ export function correctOrthography(
   s = aside
     .restore(s)
     .replace(
-      regex(String.raw`(^|[?!] |[^.]\. )([\u0022'(\u00ab]?)({L})({L}*)`),
+      regex(
+        String.raw`(^|[?!](?:\[/fr\])? |[^.]\.(?:\[/fr\])? )` +
+          String.raw`((?:\[[a-z]+\] )*[\u0022'(\u00ab]?(?:\[fr\])?)({L})({L}*)`,
+      ),
       (match: string, before: string, quote: string, first: string, end: string) =>
         end === end.toLowerCase() ? before + quote + first.toUpperCase() + end : match,
     );
   const last = sentence.slice(-1);
   if (s && ['.', '?', '!'].includes(last)) {
     s = s.replace(regex(String.raw`[ ,;:\-]+$`), '');
-    if (!has(String.raw`[.?!\u2026][\u0022')\u00bb]*$`, s)) s += last;
+    if (!has(String.raw`[.?!\u2026](?:[\u0022')\u00bb]| ?\[/?[a-z]+\])*$`, s)) s += last;
   }
-  return { texte: s, regles: used, a_verifier: checks };
+  // Un mot très court (« ou », « pas ») ne prouve rien : on ne propose pas de le marquer.
+  const shown = unique(recognized.filter((word) => word.length >= 4));
+  return { texte: s, regles: used, a_verifier: checks, francais: shown };
+}
+
+/** Le texte sans [fr], [/fr], [bruit], [rire] ni [inaudible]. */
+export function withoutMarks(text: string): string {
+  return cleanText(text.replace(regex(FRENCH_TAG), '').replace(regex(SOUND_MARK), ' '));
 }
 
 /** Règles d'une langue, pour les montrer à l'équipe, avec un exemple corrigé. */

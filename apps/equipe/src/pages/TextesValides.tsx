@@ -2,9 +2,11 @@
 // corriger son texte. L'audio ne change pas ; la correction part dans l'export suivant.
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { correctOrthography, type DecidedWord } from '@murya/commun';
+import { correctOrthography } from '@murya/commun';
 import { AudioPlayer } from '../components/AudioPlayer';
 import { TexteForm } from '../components/TexteForm';
+import { TexteMarque } from '../components/TexteMarque';
+import type { Decision } from '../lib/motsDecides';
 import { errorText, useTeam } from '../lib/team';
 
 interface ValidatedText {
@@ -20,7 +22,13 @@ interface ValidatedText {
 
 const LIMIT = 50;
 
-export function TextesValides({ decisions }: { decisions: DecidedWord[] }) {
+export function TextesValides({
+  decisions,
+  onDecided,
+}: {
+  decisions: Decision[];
+  onDecided: () => Promise<void>;
+}) {
   const { client, langue } = useTeam();
   const [search, setSearch] = useState('');
   const [rows, setRows] = useState<ValidatedText[] | null>(null);
@@ -125,11 +133,14 @@ export function TextesValides({ decisions }: { decisions: DecidedWord[] }) {
                 {row.francais && <p className="aide">{row.francais}</p>}
                 {row.question && <p className="aide">Question : {row.question}</p>}
                 <p lang={langue.code} className="texte-valide">
-                  {row.texte}
+                  <TexteMarque texte={row.texte} />
                 </p>
                 {!editing && arranged.texte !== row.texte && (
                   <p className="aide">
-                    Dans l’export : <strong lang={langue.code}>{arranged.texte}</strong>
+                    Dans l’export :{' '}
+                    <strong lang={langue.code}>
+                      <TexteMarque texte={arranged.texte} />
+                    </strong>
                   </p>
                 )}
                 {!editing &&
@@ -147,6 +158,7 @@ export function TextesValides({ decisions }: { decisions: DecidedWord[] }) {
                       onChange={(text) => setOpen({ id: row.id, text })}
                       french={row.francais}
                       decisions={decisions}
+                      onDecided={onDecided}
                       saveLabel="Enregistrer"
                       busy={busy}
                       onSave={(text) => void save(row, text)}

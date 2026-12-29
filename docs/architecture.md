@@ -205,6 +205,8 @@ Tous les textes de phrases sont normalisés en Unicode **NFC** (contrôlé par l
 | 25/12/2026 | **Objectif du groupe et invitation** : un lien de groupe peut avoir un objectif en phrases (`group_links.goal`), montré aux participants à la fin d'une série avec l'avancée du groupe ; le nom interne du lien n'est jamais envoyé à l'appli. « Inviter un proche » partage le lien du groupe s'il est ouvert, sinon l'adresse publique — jamais le lien personnel. |
 | 25/12/2026 | **« Parler librement »** : une réponse à une question ou une image, 35 secondes au plus, à la fin d'une série. Éteint tant que le juriste n'a pas confirmé que l'accord couvre la parole libre. Nouveau motif de rejet : nom, numéro ou adresse dit dans l'audio. |
 | 25/12/2026 | **Aide à l'écriture** : essai sur un corpus public (`facebook/omnilingual-asr-corpus`, zarma, 12 audios) avec le modèle CTC 1B : 26,3 % de lettres fausses quand l'audio est coupé en morceaux de 4 à 8 s, 74 % en morceaux de 30 s. D'où la coupe aux silences. La proposition ne remplit pas la case toute seule, et l'enregistrer sans rien changer demande une confirmation : un texte faux validé trop vite abîmerait les données. |
+| 29/12/2026 | **Le mélange avec le français est normal** : un mot français n'est jamais corrigé ni signalé ; marques `[fr]`, `[inaudible]`, `[bruit]`, `[rire]` ; l'export donne le texte avec et sans marques. À l'écoute, Entrée enregistre le texte tapé, plus le texte proposé. |
+| 29/12/2026 | **Dictionnaire commun** fait de recueils libres (licences vérifiées), pour proposer une seule écriture par mot. L'équipe le complète en transcrivant, dans la table des mots décidés qui existait déjà : une seule liste, pas deux. La sorte du mot et son équivalent français sont dans la note, et l'export en fait `dictionnaire.csv`. |
 
 ### Questions encore ouvertes
 
@@ -261,14 +263,63 @@ exactement la même chose :
 Dans l'ordre : nettoyage (espaces, apostrophes, signes invisibles), **mots décidés par l'équipe**
 (table `orthography_decisions`, ils passent avant tout), noms et sigles gardés, règles de lettres,
 majuscules et ponctuation de la phrase française, puis la liste de ce qu'une personne doit
-regarder. Un mot de la phrase française resté dans le texte est gardé et signalé, pas transformé.
+regarder.
+
+**Un mot français n'est pas une faute** (les gens mélangent leur langue et le français) : les règles
+n'y touchent jamais et ne le signalent pas. Il est reconnu de trois façons :
+
+1. l'équipe l'a marqué `[fr]…[/fr]` (`packages/commun/src/marques.ts`) : même un mot décidé ne le
+   change pas ;
+2. il est dans la phrase française affichée ;
+3. il est dans `mots-francais.json` (environ 2 500 mots, choisis à la main) ou
+   `mots-francais-courants.json` (environ 26 600 mots de Lexique, sans ceux qui ressemblent à un mot
+   zarma), avec les pluriels, les formes des verbes en « -er », et les terminaisons zarma
+   (« voisino »).
+
+Un mot inconnu qui a l'air français (`semble_francais` : « v », « x », « ch », « è »…) reste aussi
+comme il est, mais une personne le regarde. À l'export, `texte` n'a pas de marques, `texte_balises`
+les garde (`[fr]`, `[bruit]`, `[rire]`) ; un texte avec `[inaudible]` va dans `a_corriger/`.
+
+**Le dictionnaire** (`packages/commun/src/dictionnaire.ts`, espace équipe seulement) passe après les
+règles, pour que tout le monde écrive le même mot de la même façon :
+
+- mot connu, ou marqué `[fr]` : jamais changé ;
+- même son qu'un seul mot connu, bien plus courant (« kwara » → « kwaara ») : écriture proposée ;
+- dans le doute : jusqu'à trois mots proches, à toucher. Seul le texte proposé par l'IA prend le
+  premier tout seul, car une personne l'écoute et le corrige de toute façon ;
+- l'export n'utilise pas ce dictionnaire : un mot inconnu peut être un vrai mot d'un village. Il
+  applique seulement les règles et les mots décidés.
+
+`scripts/dictionnaire.py` le fabrique à partir de recueils libres. Seuls des mots et leur fréquence
+en sortent, aucune phrase, et aucune donnée de Murya n'y entre :
+
+| Source                                                                                                   | Licence      | Ce qu'on en tire          |
+| -------------------------------------------------------------------------------------------------------- | ------------ | ------------------------- |
+| [OPUS MT560](https://opus.nlpl.eu/MT560), anglais-zarma                                                  | CC BY 4.0    | la référence (5 217 mots) |
+| [Google SMOL](https://huggingface.co/datasets/google/smol), zarma                                        | CC BY 4.0    | autres mots et écritures  |
+| [Meta Omnilingual ASR Corpus](https://huggingface.co/datasets/facebook/omnilingual-asr-corpus), dje_Latn | CC BY 4.0    | zarma parlé, textes seuls |
+| [Lexique 3.83](https://www.lexique.org)                                                                  | CC BY-SA 4.0 | mots français courants    |
+
+La référence vient surtout de textes religieux : beaucoup de mots de la vie courante y manquent.
+L'équipe les ajoute en transcrivant. Écartés : Feriji (usage commercial interdit), dictionnaire
+Soutéba et `27Group/noisy_zarma` (droits ou origine pas clairs).
+
+**Mots décidés** (`orthography_decisions`) : ils passent avant tout, à l'écran comme à l'export, et
+complètent le dictionnaire. La note porte la sorte du mot et ce mot en français (« En français :
+enfants », « Mot français modifié : cuisine », « Mot français », « Nom propre ») :
+`packages/commun/src/origine.ts` l'écrit, `worker/murya_worker/dictionnaire.py` la lit pour faire
+`dictionnaire.csv` dans l'export. Ceux qui écoutent ajoutent et complètent un mot dans leurs
+langues, signé de leur nom ; seuls le responsable qualité et les admins en retirent (migration
+`20261229120000_dictionnaire_equipe.sql`, retour arrière dans `supabase/retours/`). Mettre à jour la
+base **avant** l'espace équipe : sinon, l'ajout d'un mot est refusé aux vérificateurs.
 
 - **Ajouter ou changer une règle** : modifier `orthographe.json`, compléter les exemples dans
   `orthographe.cas.json` (lus par les tests des deux programmes), puis lancer `npm test` et
   `pytest`.
 - **« ng » n'est pas toujours une faute** : l'arrêté écrit « ng » devant une voyelle (`zangu`) et
   « ŋ » à la fin d'une syllabe ou devant une consonne. La règle suit cette différence.
-- **Vérifié** le 23/12/2026 : les deux programmes donnent le même résultat sur 33 938 textes ; sur
+- **Vérifié** le 29/12/2026 : les deux programmes donnent le même résultat sur 26 473 textes, dont
+  20 000 mélanges de zarma, de français et de marques. Le 23/12/2026, sur
   676 523 mots zarma déjà bien écrits (corpus public MT560), les règles n'en changent que 0,07 %,
   surtout des noms bibliques ou étrangers.
 - Kanouri et tamasheq : seulement les lettres qui se ressemblent (« ə » → « ǝ »…). Leurs règles

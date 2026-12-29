@@ -4,11 +4,11 @@
 // « Double écoute » (spec §5.5), à l'aveugle, et les « Textes validés », à corriger après coup.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
-import { correctOrthography, type DecidedWord } from '@murya/commun';
+import { adviseSpelling, correctOrthography } from '@murya/commun';
 import { AudioPlayer, type PlayerControl } from '../components/AudioPlayer';
 import { ImageQuestion } from '../components/ImageQuestion';
 import { TexteForm } from '../components/TexteForm';
-import { useDecidedWords } from '../lib/motsDecides';
+import { useDecidedWords, type Decision as MotDecide } from '../lib/motsDecides';
 import { errorText, useTeam } from '../lib/team';
 import { ownRecruits, type ReviewCounts } from './AccueilPage';
 import { TextesValides } from './TextesValides';
@@ -90,6 +90,9 @@ const REASONS: Record<string, string> = {
   autre: 'Autre',
 };
 
+/** Toujours la même liste vide, le temps que les mots décidés arrivent. */
+const NONE: MotDecide[] = [];
+
 export function EcoutePage() {
   const { has } = useTeam();
   const canArbitrate = has('qualite') || has('admin');
@@ -101,7 +104,7 @@ export function EcoutePage() {
   });
   // Audios passés pendant cette séance : la file ne les repropose pas.
   const skipped = useRef<Record<Queue, string[]>>({ premiere: [], doute: [], double: [] });
-  const decisions = useDecidedWords();
+  const { decisions, reload } = useDecidedWords();
 
   return (
     <>
@@ -122,9 +125,14 @@ export function EcoutePage() {
         </div>
       )}
       {mode === 'valides' ? (
-        <TextesValides decisions={decisions} />
+        <TextesValides decisions={decisions ?? NONE} onDecided={reload} />
       ) : (
-        <FileEcoute mode={mode} skipped={skipped} decisions={decisions} />
+        <FileEcoute
+          mode={mode}
+          skipped={skipped}
+          decisions={decisions ?? NONE}
+          onDecided={reload}
+        />
       )}
     </>
   );
@@ -135,10 +143,12 @@ function FileEcoute({
   mode,
   skipped,
   decisions,
+  onDecided,
 }: {
   mode: Queue;
   skipped: MutableRefObject<Record<Queue, string[]>>;
-  decisions: DecidedWord[];
+  decisions: MotDecide[];
+  onDecided: () => Promise<void>;
 }) {
   const { client, langue } = useTeam();
   const [counts, setCounts] = useState<ReviewCounts | null>(null);
@@ -227,11 +237,12 @@ function FileEcoute({
     void claim();
   }, [item, client, claim, mode, skipped]);
 
-  // Proposition de l'IA, déjà remise selon nos règles d'écriture.
+  // Proposition de l'IA, déjà remise selon nos règles d'écriture et le dictionnaire.
   const proposal = useMemo(() => {
     if (!item?.brouillon || !toTranscribe(item)) return null;
     const french = item.phrase.mode === 'libre' ? null : item.phrase.texte;
-    return correctOrthography(item.brouillon, langue.code, { decisions, french }).texte;
+    const { texte } = correctOrthography(item.brouillon, langue.code, { decisions, french });
+    return adviseSpelling(texte, langue.code, { decisions, french, oser: true }).texte;
   }, [item, langue.code, decisions]);
 
   function saveText(text: string) {
@@ -430,6 +441,7 @@ function FileEcoute({
                 item.phrase.mode === 'traduction_orale' ? item.phrase.texte : item.phrase.traduction
               }
               decisions={decisions}
+              onDecided={onDecided}
               saveLabel={
                 toTranscribe(item) ? 'Enregistrer la transcription' : 'Enregistrer la correction'
               }

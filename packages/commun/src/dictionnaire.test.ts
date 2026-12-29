@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest';
+import { adviseSpelling, guessFrench, isName, replaceWord, sound } from './dictionnaire';
+import { readNote, writeNote, type WordNote } from './origine';
+import { correctOrthography, type DecidedWord } from './orthography';
+
+/** Comme à l'écran : les règles d'écriture, puis le dictionnaire. */
+function advise(text: string, options: { decisions?: DecidedWord[]; oser?: boolean } = {}) {
+  const { texte } = correctOrthography(text, 'dje', options);
+  return adviseSpelling(texte, 'dje', options);
+}
+const unknown = (text: string, decisions?: DecidedWord[]) =>
+  Object.fromEntries(advise(text, { decisions }).inconnus.map((w) => [w.mot, w.propositions]));
+const word = (spelling: string, note: string | null = null, ...variants: string[]) => ({
+  word: spelling,
+  chosen_spelling: spelling,
+  rejected_variants: variants,
+  note,
+});
+
+describe('dictionnaire', () => {
+  it('écrit de la même façon un mot qui se prononce pareil', () => {
+    expect(sound('kwaara')).toBe(sound('kwara'));
+    expect(advise('ay koy kwara ra').texte).toBe('Ay koy kwaara ra');
+    expect(advise('Kwara ga boori').texte).toBe('Kwaara ga boori');
+  });
+
+  it('remet les accents des mots français, sans changer le mot', () => {
+    expect(advise('reseau ga boori').texte).toBe('Réseau ga boori');
+    expect(advise('voisin kaa, porte di do').texte).toBe('Voisin kaa, porte di do');
+  });
+
+  it('dans le doute, montre des choix et ne change rien', () => {
+    expect(advise('ay ga kway').texte).toBe('Ay ga kway');
+    expect(unknown('ay ga kway').kway).toContain('koy');
+    expect(unknown('ay ga haykulu te').haykulu).toEqual(['hay kulu']);
+  });
+
+  it('« dine » est zarma, pas « dîner »', () => {
+    expect(advise('bora dine kaa')).toEqual({ texte: 'Bora dine kaa', inconnus: [], francais: [] });
+  });
+
+  it('ne touche ni un mot marqué, ni un nom propre dans la phrase', () => {
+    expect(advise('ay na [fr]reseau[/fr] di [bruit]').texte).toBe(
+      'Ay na [fr]reseau[/fr] di [bruit]',
+    );
+    const names = advise('ay nda Hadiza koy Kwara');
+    expect(names).toMatchObject({ texte: 'Ay nda Hadiza koy Kwara', inconnus: [] });
+    expect(isName('Ay kaa. Bora koy', 8)).toBe(false);
+    expect(isName('[bruit] Bora koy', 8)).toBe(false);
+  });
+
+  it("dans le texte proposé par l'IA, prend le mot le plus proche", () => {
+    expect(advise('ay ga haykulu te', { oser: true }).texte).toBe('Ay ga hay kulu te');
+  });
+
+  it("n'a rien à dire pour une langue sans dictionnaire", () => {
+    expect(adviseSpelling('kway', 'ttq')).toEqual({ texte: 'kway', inconnus: [], francais: [] });
+  });
+});
+
+describe("les mots ajoutés par l'équipe", () => {
+  it('ne sont plus inconnus, et sont proposés à celui qui les écrit autrement', () => {
+    expect(unknown('zankariya kaa')).toHaveProperty('Zankariya');
+    const team = [word('zankariya')];
+    expect(unknown('zankariya kaa', team)).toEqual({});
+    expect(advise('zankkariya kaa', { decisions: team }).texte).toBe('Zankariya kaa');
+    expect(unknown('zankarya kaa', team).Zankarya![0]).toBe('zankariya');
+  });
+
+  it('un mot français modifié montre le mot d’où il vient', () => {
+    const team = [word('kwizino', writeNote({ sorte: 'modifie', francais: 'cuisine', reste: '' }))];
+    expect(advise('ay go kwizino ra', { decisions: team })).toEqual({
+      texte: 'Ay go kwizino ra',
+      inconnus: [],
+      francais: [{ mot: 'kwizino', origine: 'cuisine' }],
+    });
+    // Sans l'équipe, quand il s'écrit presque comme en français.
+    expect(advise('ay go cuisino ra').francais).toEqual([{ mot: 'cuisino', origine: 'cuisine' }]);
+  });
+
+  it('devine si le mot vient du français', () => {
+    expect(guessFrench('aider')).toEqual({ mot: 'aider', modifie: false });
+    expect(guessFrench('cuisino')).toEqual({ mot: 'cuisine', modifie: true });
+    expect(guessFrench('zankariya')).toBeNull();
+  });
+
+  it('remplace un mot entier, sans toucher aux mots marqués', () => {
+    expect(replaceWord('Kway kway kwaya [fr]kway[/fr]', 'kway', 'koy')).toBe(
+      'Koy koy kwaya [fr]kway[/fr]',
+    );
+  });
+});
+
+// Ces phrases sont lues par l'export (worker/murya_worker/dictionnaire.py et son essai).
+describe('la note d’un mot', () => {
+  const cases: [WordNote, string | null][] = [
+    [{ sorte: 'langue', francais: null, reste: '' }, null],
+    [{ sorte: 'langue', francais: null, reste: 'Arrêté de 1999' }, 'Arrêté de 1999'],
+    [
+      { sorte: 'langue', francais: 'enfants', reste: 'vu à Boukoki' },
+      'En français : enfants · vu à Boukoki',
+    ],
+    [{ sorte: 'francais', francais: null, reste: '' }, 'Mot français'],
+    [{ sorte: 'modifie', francais: 'cuisine', reste: '' }, 'Mot français modifié : cuisine'],
+    [{ sorte: 'nom', francais: null, reste: '' }, 'Nom propre'],
+  ];
+  it.each(cases)('%o ↔ %s', (note, text) => {
+    expect(writeNote(note)).toBe(text);
+    expect(readNote(text)).toEqual(note);
+  });
+});

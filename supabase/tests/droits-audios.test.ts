@@ -247,6 +247,26 @@ describe('mots décidés', () => {
     await expect(decide(quality, 'ttq', 'mot')).rejects.toThrow(/row-level security/);
     await decide(admin, 'ttq', 'mot');
   });
+
+  it('ceux qui écoutent ajoutent et complètent un mot, sans pouvoir en retirer', async () => {
+    await decide(verifier, 'dje', 'zanka');
+    await expect(decide(verifier, 'ttq', 'autre')).rejects.toThrow(/row-level security/);
+    await expect(decide(recruiter, 'dje', 'autre')).rejects.toThrow(/row-level security/);
+    await expect(decide(noRole, 'dje', 'autre')).rejects.toThrow(/row-level security/);
+    const update = `update public.orthography_decisions
+      set note = 'En français : partir', decided_by = auth.uid() where word = 'koy' returning id`;
+    expect(await as(verifier, update)).toHaveLength(1);
+    expect(await as(recruiter, update)).toHaveLength(0);
+    // Personne ne signe à la place d'un autre.
+    await expect(
+      as(verifier, `update public.orthography_decisions set decided_by = $1 where word = 'koy'`, [
+        admin,
+      ]),
+    ).rejects.toThrow(/row-level security/);
+    const remove = `delete from public.orthography_decisions where word = 'koy' returning id`;
+    expect(await as(verifier, remove)).toHaveLength(0);
+    expect(await as(quality, remove)).toHaveLength(1);
+  });
 });
 
 describe('accord oral : contrôle avant d’écrire le fichier', () => {
