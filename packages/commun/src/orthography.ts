@@ -195,6 +195,12 @@ export function frenchForms(): Map<string, string[]> {
   return frenchWords;
 }
 
+/** Les deux listes : les mots choisis à la main d'abord, puis les autres mots courants. */
+export const frenchWordLists = (): string[][] => [
+  Object.values<string>(frenchFile.mots).flatMap((words) => words.split(' ')),
+  commonFrench.mots.split(' '),
+];
+
 /** « Voisins », « demandé » : le mot de la liste, son pluriel, ou une forme de son verbe. */
 function inFrenchList(word: string): boolean {
   const words = frenchForms();
