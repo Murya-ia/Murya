@@ -1,9 +1,10 @@
 // Textes déjà validés (responsable qualité et admins) : retrouver un audio, le réécouter et
 // corriger son texte. L'audio ne change pas ; la correction part dans l'export suivant.
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { correctOrthography } from '@murya/commun';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type FormEvent } from 'react';
+import { adviseText, correctOrthography } from '@murya/commun';
 import { AudioPlayer } from '../components/AudioPlayer';
+import { MotsAAjouter } from '../components/MotsSignales';
 import { TexteForm } from '../components/TexteForm';
 import { TexteMarque } from '../components/TexteMarque';
 import type { Decision } from '../lib/motsDecides';
@@ -25,9 +26,11 @@ const LIMIT = 50;
 export function TextesValides({
   decisions,
   onDecided,
+  onWriting,
 }: {
   decisions: Decision[];
   onDecided: () => Promise<void>;
+  onWriting: (writing: boolean) => void;
 }) {
   const { client, langue } = useTeam();
   const [search, setSearch] = useState('');
@@ -55,6 +58,26 @@ export function TextesValides({
     setOpen(null);
     void load('');
   }, [load]);
+
+  const writing = open !== null;
+  useLayoutEffect(() => {
+    onWriting(writing);
+    return () => onWriting(false);
+  }, [writing, onWriting]);
+
+  // Ce que l'export en fera, et les mots à regarder. Calculé une fois, pas à chaque lettre tapée.
+  const arranged = useMemo(
+    () =>
+      new Map(
+        rows?.map((row) => {
+          const options = { decisions, french: row.francais };
+          const { texte } = correctOrthography(row.texte, langue.code, options);
+          const { inconnus, a_verifier } = adviseText(row.texte, langue.code, options);
+          return [row.id, { texte, inconnus, a_verifier }];
+        }),
+      ),
+    [rows, decisions, langue.code],
+  );
 
   function find(event: FormEvent) {
     event.preventDefault();
@@ -107,10 +130,7 @@ export function TextesValides({
       ) : (
         <ul className="liste-textes">
           {rows.map((row) => {
-            const arranged = correctOrthography(row.texte, langue.code, {
-              decisions,
-              french: row.francais,
-            });
+            const { texte, inconnus, a_verifier } = arranged.get(row.id)!;
             const editing = open?.id === row.id;
             return (
               <li key={row.id}>
@@ -135,20 +155,28 @@ export function TextesValides({
                 <p lang={langue.code} className="texte-valide">
                   <TexteMarque texte={row.texte} />
                 </p>
-                {!editing && arranged.texte !== row.texte && (
+                {!editing && texte !== row.texte && (
                   <p className="aide">
                     Dans l’export :{' '}
                     <strong lang={langue.code}>
-                      <TexteMarque texte={arranged.texte} />
+                      <TexteMarque texte={texte} />
                     </strong>
                   </p>
                 )}
                 {!editing &&
-                  arranged.a_verifier.map((check) => (
+                  a_verifier.map((check) => (
                     <p key={check} className="a-regarder">
                       {check.slice(0, 1).toUpperCase() + check.slice(1)}
                     </p>
                   ))}
+                {!editing && (
+                  <MotsAAjouter
+                    inconnus={inconnus}
+                    french={row.francais}
+                    decisions={decisions}
+                    onDecided={onDecided}
+                  />
+                )}
                 {editing && (
                   <>
                     <AudioPlayer recordingId={row.id} />

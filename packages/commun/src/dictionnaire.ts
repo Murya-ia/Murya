@@ -23,10 +23,12 @@ import { hearFrench, type Heard } from './emprunts';
 import { FRENCH_MARK, SOUND_MARK } from './marques';
 import { readNote } from './origine';
 import {
+  correctOrthography,
   frenchForms,
   frenchPart,
   frenchWordLists,
   simple,
+  splitChecks,
   teamFrench,
   type DecidedWord,
 } from './orthography';
@@ -336,29 +338,74 @@ export function adviseSpelling(
   };
 }
 
-/** De quel mot français ce mot peut venir : « kwizino » → « cuisine », modifié ; « zankariya » →
- *  null. `french` : la phrase française affichée. */
-export function guessFrench(
-  word: string,
-  { decisions = NO_DECISION, french }: { decisions?: DecidedWord[]; french?: string | null } = {},
-): { mot: string; modifie: boolean } | null {
-  const words = wordsWith(decisions, wordsOf('dje')!);
-  const lower = word.toLowerCase();
-  const sentence = sentenceWords(french);
-  const origin = frenchOrigin(lower, words, sentence);
-  if (origin !== undefined) return { mot: origin ?? lower, modifie: origin !== null };
-  if (words.level.has(lower) || words.bySound.has(sound(lower))) return null;
-  const [heard] = hearFrench(lower, sentence);
-  return heard ? { mot: heard.mot, modifie: heard.modifie } : null;
+/**
+ * Tout ce que Murya dit d'un texte : les règles d'écriture, puis le dictionnaire. Un mot que les
+ * règles ne comprennent pas est inconnu lui aussi, même dans une langue sans dictionnaire.
+ */
+export function adviseText(
+  text: string,
+  language: string,
+  options: { decisions?: DecidedWord[]; french?: string | null } = {},
+): SpellingAdvice & { a_verifier: string[] } {
+  const rules = correctOrthography(text, language, options);
+  const advice = adviseSpelling(rules.texte, language, options);
+  const { mots, autres } = splitChecks(rules.a_verifier);
+  const lower = (word: string) => word.toLowerCase();
+  const said = new Set([...advice.inconnus, ...advice.francais].map(({ mot }) => lower(mot)));
+  const left = new Set(lower(advice.texte).match(new RegExp(LETTERS, 'giu')) ?? []);
+  const odd = mots.filter((mot) => !said.has(lower(mot)) && left.has(lower(mot)));
+  return {
+    ...advice,
+    inconnus: [...advice.inconnus, ...odd.map((mot) => ({ mot, propositions: [], francais: [] }))],
+    a_verifier: autres,
+  };
 }
 
-/** Remplace un mot entier partout dans le texte, en gardant sa majuscule, sauf s'il est marqué [fr]. */
-export function replaceWord(text: string, word: string, spelling: string): string {
+/** Ce que Murya sait déjà d'un mot, avant de l'ajouter. */
+export interface WordGuess {
+  /** Le dictionnaire de la langue l'a déjà. */
+  connu: boolean;
+  /** Le mot français d'où il vient, s'il en vient ; `modifie` : il ne s'écrit pas comme lui
+   *  (« cuisino » et « kwizin », de « cuisine »). */
+  francais: { mot: string; modifie: boolean } | null;
+  /** Écrit au son : le même mot, écrit comme en français (« kwizino » : « cuisino »). */
+  entendus: Heard[];
+}
+
+export function guessWord(
+  word: string,
+  language: string,
+  { decisions = NO_DECISION, french }: { decisions?: DecidedWord[]; french?: string | null } = {},
+): WordGuess {
+  const lower = word.trim().toLowerCase();
+  const base = wordsOf(language);
+  if (!base) {
+    const forms = frenchForms().get(simple(lower));
+    const francais = forms ? { mot: forms[0]!, modifie: false } : null;
+    return { connu: false, francais, entendus: [] };
+  }
+  const words = wordsWith(decisions, base);
+  const sentence = sentenceWords(french);
+  const connu = words.level.has(lower);
+  const origin = lower ? frenchOrigin(lower, words, sentence) : undefined;
+  if (origin !== undefined) {
+    return { connu, francais: { mot: origin ?? lower, modifie: origin !== null }, entendus: [] };
+  }
+  // Un mot de la langue au même son passe avant.
+  const heard = words.bySound.has(sound(lower)) ? [] : hearFrench(lower, sentence);
+  const francais = heard[0] ? { mot: heard[0].mot, modifie: true } : null;
+  return { connu, francais, entendus: heard };
+}
+
+/** Remplace un mot entier partout dans le texte, en gardant sa majuscule, sauf s'il est marqué [fr].
+ *  `french` : marque aussi le mot. */
+export function replaceWord(text: string, word: string, spelling: string, french = false): string {
   const pieces = new RegExp(`${FRENCH_MARK}|${SOUND_MARK}|(${LETTERS})`, 'giu');
   return text.replace(pieces, (whole: string, ...groups: unknown[]) => {
     const found = groups.slice(0, -2).at(-1) as string | undefined;
     if (found?.toLowerCase() !== word.toLowerCase()) return whole;
     const upper = found.slice(0, 1) !== found.slice(0, 1).toLowerCase();
-    return upper ? spelling.slice(0, 1).toUpperCase() + spelling.slice(1) : spelling;
+    const written = upper ? spelling.slice(0, 1).toUpperCase() + spelling.slice(1) : spelling;
+    return french ? `[fr]${written}[/fr]` : written;
   });
 }

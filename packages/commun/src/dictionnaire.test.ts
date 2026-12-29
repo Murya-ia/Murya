@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adviseSpelling, guessFrench, isName, replaceWord, sound } from './dictionnaire';
+import { adviseSpelling, adviseText, guessWord, isName, replaceWord, sound } from './dictionnaire';
 import { readNote, writeNote, type WordNote } from './origine';
 import { correctOrthography, type DecidedWord } from './orthography';
 
@@ -133,22 +133,51 @@ describe("les mots ajoutés par l'équipe", () => {
     });
   });
 
-  it('devine si le mot vient du français', () => {
-    expect(guessFrench('kwizino')).toEqual({ mot: 'cuisine', modifie: true });
-    expect(guessFrench('vwazin')).toEqual({ mot: 'voisin', modifie: false });
-    expect(guessFrench('robu', { french: 'Ma robe est rouge.' })).toEqual({
-      mot: 'robe',
-      modifie: true,
+  it('devine d’où vient un mot qu’on ajoute', () => {
+    expect(guessWord('kwizino', 'dje')).toMatchObject({
+      connu: false,
+      francais: { mot: 'cuisine', modifie: true },
+      entendus: [{ ecriture: 'cuisino', modifie: true }],
     });
-    expect(guessFrench('aider')).toEqual({ mot: 'aider', modifie: false });
-    expect(guessFrench('cuisino')).toEqual({ mot: 'cuisine', modifie: true });
-    expect(guessFrench('zankariya')).toBeNull();
+    // Écrit au son : ce n'est pas l'écriture du français, même si le mot est dit tel quel.
+    expect(guessWord('vwazin', 'dje')).toMatchObject({
+      francais: { mot: 'voisin', modifie: true },
+      entendus: [
+        { ecriture: 'voisin', modifie: false },
+        { ecriture: 'voisine', modifie: false },
+      ],
+    });
+    expect(guessWord('aider', 'dje').francais).toEqual({ mot: 'aider', modifie: false });
+    expect(guessWord('cuisino', 'dje').francais).toEqual({ mot: 'cuisine', modifie: true });
+    expect(guessWord('robu', 'dje', { french: 'Ma robe est rouge.' }).francais).toMatchObject({
+      mot: 'robe',
+    });
+    expect(guessWord('kwaara', 'dje')).toEqual({ connu: true, francais: null, entendus: [] });
+    expect(guessWord('zankariya', 'dje').francais).toBeNull();
+    expect(guessWord('', 'dje')).toEqual({ connu: false, francais: null, entendus: [] });
+    expect(guessWord('téléphone', 'ttq').francais).toEqual({ mot: 'téléphone', modifie: false });
   });
 
   it('remplace un mot entier, sans toucher aux mots marqués', () => {
     expect(replaceWord('Kway kway kwaya [fr]kway[/fr]', 'kway', 'koy')).toBe(
       'Koy koy kwaya [fr]kway[/fr]',
     );
+    expect(replaceWord('Kwizino ra', 'kwizino', 'cuisino', true)).toBe('[fr]Cuisino[/fr] ra');
+  });
+});
+
+describe('tout ce que Murya dit d’un texte', () => {
+  it('met ensemble les mots que les règles et le dictionnaire ne connaissent pas', () => {
+    const advice = adviseText('barfoya xavo 12', 'dje');
+    expect(advice.inconnus.map((w) => w.mot)).toEqual(['Barfoya', 'xavo']);
+    expect(advice.a_verifier).toEqual(['chiffres à écrire en lettres : 12']);
+  });
+
+  it('ne signale aucun mot dans une langue sans dictionnaire', () => {
+    expect(adviseText('kə xavo 3', 'kby')).toMatchObject({
+      inconnus: [],
+      a_verifier: ['chiffres à écrire en lettres : 3'],
+    });
   });
 });
 

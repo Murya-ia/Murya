@@ -61,6 +61,7 @@ export interface CorrectedText {
 }
 
 const DECIDED = "mots décidés par l'équipe";
+const TO_CHECK = 'mots à vérifier : ';
 
 /** Les règles ont besoin de « (?<! », inconnu des vieux iPhone (avant iOS 16.4). Là, on ne
  *  propose rien, au lieu de planter ; l'export, lui, arrange tous les textes de toute façon. */
@@ -358,7 +359,7 @@ export function correctOrthography(
   const checks: string[] = [];
   const strange = odd ? findAll('{L}+', s).filter((w) => has(odd, w)) : [];
   if (toCheck.length > 0 || strange.length > 0) {
-    checks.push(`mots à vérifier : ${unique([...toCheck, ...strange]).join(', ')}`);
+    checks.push(TO_CHECK + unique([...toCheck, ...strange]).join(', '));
   }
   const numbers = findAll('[0-9]+', s);
   if (numbers.length > 0) {
@@ -389,6 +390,16 @@ export function correctOrthography(
   // Un mot très court (« ou », « pas ») ne prouve rien : on ne propose pas de le marquer.
   const shown = unique(recognized.filter((word) => word.length >= 4));
   return { texte: s, regles: used, a_verifier: checks, francais: shown };
+}
+
+/** Range les remarques d'un texte : les mots à regarder, un par un, et le reste. */
+export function splitChecks(checks: string[]): { mots: string[]; autres: string[] } {
+  return {
+    mots: checks
+      .filter((check) => check.startsWith(TO_CHECK))
+      .flatMap((check) => check.slice(TO_CHECK.length).split(', ')),
+    autres: checks.filter((check) => !check.startsWith(TO_CHECK)),
+  };
 }
 
 /** Le texte sans [fr], [/fr], [bruit], [rire] ni [inaudible]. */
