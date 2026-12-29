@@ -1296,6 +1296,7 @@ select {
   flex-basis: 100%;
   min-height: 70px;
   font-size: 1.25rem;
+  font-size: min(1.25rem, 8.4vw); /* texte très agrandi : le mot tient quand même */
 }
 
 /* Symbole au-dessus du mot : lisible d'un coup d'œil, et deux par ligne même sur un petit écran. */
@@ -1351,6 +1352,7 @@ select {
 
 .petites-actions > * {
   flex: 1 1 150px;
+  min-width: min-content; /* un mot plus large que le bouton : un bouton par ligne */
   margin: 4px;
 }
 

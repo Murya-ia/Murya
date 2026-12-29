@@ -293,14 +293,22 @@ async function layoutProblems(page: Page): Promise<string[]> {
 
 /** Contrôle l'écran affiché sur toutes les tailles, puis avec le texte agrandi de moitié. */
 async function checkScreen(page: Page, screen: string) {
-  for (const { name, width, height } of SIZES) {
-    await page.setViewportSize({ width, height });
-    expect.soft(await layoutProblems(page), `${screen}, ${name}`).toEqual([]);
+  // Chaque téléphone a sa police : on contrôle celle de la machine, puis une police très large
+  // (Verdana sur Windows, DejaVu sur Linux).
+  for (const police of ['', 'Verdana, "DejaVu Sans", sans-serif']) {
+    const suite = police && ', police large';
+    await page.evaluate((f) => document.documentElement.style.setProperty('--police', f), police);
+    for (const { name, width, height } of SIZES) {
+      await page.setViewportSize({ width, height });
+      expect.soft(await layoutProblems(page), `${screen}, ${name}${suite}`).toEqual([]);
+    }
+    await page.setViewportSize({ width: 360, height: 640 });
+    const taille = police ? '29px' : '27px';
+    await page.evaluate((t) => (document.documentElement.style.fontSize = t), taille);
+    expect.soft(await layoutProblems(page), `${screen}, gros texte${suite}`).toEqual([]);
+    await page.evaluate(() => (document.documentElement.style.fontSize = ''));
   }
-  await page.setViewportSize({ width: 360, height: 640 });
-  await page.evaluate(() => (document.documentElement.style.fontSize = '27px'));
-  expect.soft(await layoutProblems(page), `${screen}, gros texte`).toEqual([]);
-  await page.evaluate(() => (document.documentElement.style.fontSize = ''));
+  await page.evaluate(() => document.documentElement.style.removeProperty('--police'));
   // Navigateur d'avant 2020 : pas de « gap », les marges de secours prennent le relais.
   await page.evaluate(() => {
     document.documentElement.classList.add('sans-gap');
