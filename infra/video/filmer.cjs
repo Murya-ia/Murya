@@ -15,22 +15,49 @@ const FPS = 30;
   // Logo officiel et police Manrope, pris directement dans le projet.
   const ROOT = path.join(DIR, '../..');
   const paths = fs.readFileSync(path.join(ROOT, 'packages/commun/src/logo-paths.ts'), 'utf8');
-  const get = (name) => paths.match(new RegExp(`${name}\s*=\s*'([^']+)'`))[1];
+  const get = (name) => paths.match(new RegExp(`${name}\\s*=\\s*'([^']+)'`))[1];
   const logo = JSON.stringify({
     sv: get('SYMBOL_VIEWBOX'),
     sp: get('SYMBOL_PATH'),
     wv: get('WORDMARK_VIEWBOX'),
     wp: get('WORDMARK_PATH'),
   });
-  fs.copyFileSync(
-    path.join(
-      ROOT,
-      'node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2',
-    ),
-    path.join(DIR, 'manrope.woff2'),
-  );
+  // Copiée une seule fois : plusieurs tournages peuvent ainsi tourner en même temps.
+  const police = path.join(DIR, 'manrope.woff2');
+  if (!fs.existsSync(police))
+    fs.copyFileSync(
+      path.join(
+        ROOT,
+        'node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2',
+      ),
+      police,
+    );
   const durees = fs.readFileSync(path.join(DIR, 'durees.json'), 'utf8');
-  await page.addInitScript(`window.LOGO = ${logo}; window.DUREES = ${durees};`);
+  // La gazelle de l'app, dans les humeurs dont l'animation a besoin.
+  const need = createRequire(path.join(ROOT, 'package.json'));
+  const built = path.join(ROOT, 'node_modules/.cache', `gazelle-${process.pid}.cjs`);
+  await need('esbuild').build({
+    stdin: {
+      contents: `import { renderToStaticMarkup } from 'react-dom/server';
+        import { Mascotte } from './apps/voix/src/ui/Mascotte';
+        const vues = [['salut', 'entier'], ['bravo', 'entier'], ['pret', 'buste'], ['ecoute', 'buste'], ['bravo', 'buste']];
+        export const gazelle = Object.fromEntries(vues.map(([humeur, cadre]) => [
+          humeur + '-' + cadre, renderToStaticMarkup(<Mascotte humeur={humeur} cadre={cadre} />)]));`,
+      resolveDir: ROOT,
+      loader: 'tsx',
+    },
+    bundle: true,
+    format: 'cjs',
+    platform: 'node',
+    jsx: 'automatic',
+    outfile: built,
+    logLevel: 'error',
+  });
+  const gazelle = JSON.stringify(need(built).gazelle);
+  fs.rmSync(built);
+  await page.addInitScript(
+    `window.LOGO = ${logo}; window.DUREES = ${durees}; window.GAZELLE = ${gazelle};`,
+  );
   await page.goto('file:///' + path.join(DIR, 'video.html').replaceAll('\\', '/'));
   await page.evaluate(() => document.fonts.ready);
   const total = await page.evaluate(() => window.TOTAL);

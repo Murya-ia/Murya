@@ -9,16 +9,70 @@
         src: url('manrope.woff2') format('woff2');
         font-weight: 200 800;
       }
+      /* Les titres et boutons ont la police et les couleurs de l'app des voix. */
+      @font-face {
+        font-family: 'Titres';
+        src: url('../../apps/voix/src/titres.woff2') format('woff2');
+        font-weight: 800;
+      }
       :root {
-        --vert: #0f3d2e;
-        --vert-clair: #1f5c47;
-        --vif: #2b7a5c;
-        --ivoire: #f7f4ea;
-        --sable: #efeadb;
-        --noir: #111;
-        --gris: #6b6b64;
-        --rouge: #b3261e;
-        --degrade: linear-gradient(135deg, #2b7a5c 0%, #1f5c47 45%, #0f3d2e 100%);
+        --vert: #0b7a34;
+        --vert-clair: #0f8a3c;
+        --vif: #17944b;
+        --ivoire: #f5f7f5;
+        --noir: #1f2933;
+        --gris: #56616b;
+        --rouge: #c62828;
+        --degrade: linear-gradient(180deg, #17944b 0%, #0b7a34 58%, #096a2c 100%);
+        --orange: linear-gradient(180deg, #ff9640 0%, #e86a10 48%, #b9530a 100%);
+        --stop: linear-gradient(180deg, #ea5a4f 0%, #c62828 55%, #a31d1d 100%);
+        --sahel:
+          radial-gradient(120% 90% at 100% 0%, rgba(232, 106, 16, 0.4), rgba(232, 106, 16, 0) 55%),
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.09' stroke-width='2'%3E%3Cpath d='M0 20 14 6l14 14L42 6l14 14M0 48l14-14 14 14 14-14 14 14'/%3E%3C/g%3E%3C/svg%3E"),
+          linear-gradient(160deg, #0f8a3c 0%, #0b6b30 40%, #063d1c 100%);
+      }
+      .bandeau {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 640px;
+        border-radius: 0 0 90px 90px;
+        background: var(--sahel);
+      }
+      .gazelle {
+        position: absolute;
+        left: 0;
+        right: 0;
+        text-align: center;
+      }
+      .gz-yeux {
+        transform-origin: 120px 121px;
+      }
+      .gz-main {
+        transform-origin: 176px 262px;
+      }
+      /* Le haut de l'écran d'enregistrement, en petit. */
+      .mini {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 132px;
+        padding: 26px 30px;
+        border-radius: 0 0 40px 40px;
+        background: var(--sahel);
+        color: #fff;
+        font:
+          800 30px 'Titres',
+          sans-serif;
+      }
+      .mini i {
+        display: block;
+        height: 16px;
+        margin-top: 22px;
+        border-radius: 16px;
+        background: linear-gradient(90deg, #ffc27a, #ef7320 30%, rgba(255, 255, 255, 0.22) 30%);
       }
       * {
         box-sizing: border-box;
@@ -56,20 +110,21 @@
         position: absolute;
         inset: 0;
         opacity: 0;
+        background: var(--ivoire);
         will-change: opacity, transform;
       }
       .etiquette {
         position: absolute;
         left: 50%;
-        top: 210px;
+        top: 130px;
         transform: translateX(-50%);
         display: inline-flex;
         align-items: center;
         gap: 14px;
         padding: 14px 28px;
         border-radius: 999px;
-        background: #fff;
-        border: 2px solid rgba(17, 17, 17, 0.08);
+        color: #fff;
+        background: rgba(255, 255, 255, 0.18);
         font-size: 34px;
         font-weight: 700;
         white-space: nowrap;
@@ -79,21 +134,24 @@
         width: 14px;
         height: 14px;
         border-radius: 50%;
-        background: var(--vert);
+        background: #ffa65c;
       }
       .titre {
         position: absolute;
         left: 80px;
         right: 80px;
-        top: 300px;
+        top: 230px;
         text-align: center;
+        color: #fff;
+        font-family: 'Titres', sans-serif;
         font-size: 92px;
-        line-height: 1.04;
-        font-weight: 700;
+        line-height: 1.08;
+        font-weight: 800;
         letter-spacing: -0.045em;
       }
       .titre .doux {
-        color: #9a978b;
+        display: inline-block;
+        color: #ffc58f;
       }
       .sous-titre {
         position: absolute;
@@ -105,10 +163,10 @@
         line-height: 1.3;
         font-weight: 600;
         color: var(--noir);
-        background: rgba(255, 255, 255, 0.92);
+        background: #fff;
         border-radius: 36px;
         padding: 30px 40px;
-        box-shadow: 0 30px 60px -40px rgba(15, 61, 46, 0.5);
+        box-shadow: 0 30px 60px -40px rgba(6, 61, 28, 0.5);
       }
       .telephone {
         position: absolute;
@@ -116,11 +174,11 @@
         width: 560px;
         height: 900px;
         margin-left: -280px;
-        top: 600px;
+        top: 500px;
         border-radius: 76px;
         background: var(--noir);
         padding: 22px;
-        box-shadow: 0 60px 120px -60px rgba(15, 61, 46, 0.6);
+        box-shadow: 0 60px 120px -60px rgba(6, 61, 28, 0.6);
       }
       .ecran {
         width: 100%;
@@ -134,26 +192,27 @@
         position: absolute;
         left: 34px;
         right: 34px;
-        top: 150px;
+        top: 268px;
         background: #fff;
         border-radius: 40px;
-        padding: 54px 30px;
+        padding: 40px 30px;
         font-size: 52px;
         line-height: 1.25;
         font-weight: 800;
         text-align: center;
-        border: 2px solid rgba(17, 17, 17, 0.08);
+        border: 2px solid #e1e7e2;
+        box-shadow: 0 24px 44px -26px rgba(16, 40, 24, 0.4);
       }
       .micro {
         position: absolute;
         left: 50%;
-        top: 600px;
-        width: 210px;
-        height: 210px;
-        margin-left: -105px;
+        top: 560px;
+        width: 190px;
+        height: 190px;
+        margin-left: -95px;
         border-radius: 50%;
-        background: var(--degrade);
-        box-shadow: 0 0 0 22px rgba(31, 92, 71, 0.12);
+        background: var(--orange);
+        box-shadow: 0 0 0 20px rgba(232, 106, 16, 0.14);
         display: grid;
         place-items: center;
       }
@@ -162,8 +221,8 @@
         width: 120px;
         height: 120px;
         border-radius: 50%;
-        background: rgba(17, 17, 17, 0.18);
-        border: 6px solid rgba(255, 255, 255, 0.9);
+        background: rgba(6, 61, 28, 0.28);
+        border: 6px solid rgba(255, 255, 255, 0.95);
       }
       .bouton {
         position: absolute;
@@ -175,8 +234,19 @@
         align-items: center;
         justify-content: center;
         gap: 18px;
-        font-size: 38px;
-        font-weight: 700;
+        font:
+          800 38px 'Titres',
+          sans-serif;
+      }
+      .doux-b {
+        flex-direction: column;
+        height: 128px;
+        gap: 6px;
+        border-radius: 36px;
+        border: 2px solid #cfd9d0;
+        background: #fff;
+        color: var(--vert);
+        font-size: 29px;
       }
       .grand-logo {
         position: absolute;
@@ -218,6 +288,23 @@
       const wordmark = (h, color) =>
         `<svg width="${(h * 775) / 204}" height="${h}" viewBox="${LOGO.wv}"><path fill="${color}" fill-rule="evenodd" d="${LOGO.wp}"/></svg>`;
 
+      // La vraie gazelle de l'app (apps/voix/src/ui/Mascotte.tsx), donnée par filmer.cjs.
+      // Chaque copie a ses propres noms de dégradés : sinon, une copie cachée efface les couleurs
+      // des autres.
+      let copies = 0;
+      const gazelle = (humeur, cadre, height, style, id = '') => {
+        const n = ++copies;
+        const svg = window.GAZELLE[`${humeur}-${cadre}`]
+          .replace(/ id="([^"]+)"/g, ` id="$1-${n}"`)
+          .replace(/url\(#([^)]+)\)/g, `url(#$1-${n})`)
+          .replace(/href="#([^"]+)"/g, `href="#$1-${n}"`)
+          .replace('<svg', `<svg style="height:${height}px;width:auto"`);
+        return `<div class="gazelle" id="${id}" style="${style}">${svg}</div>`;
+      };
+      const mini = '<div class="mini">Il vous reste 12 phrases<i></i></div>';
+      const tient = (humeur) => gazelle(humeur, 'buste', 150, 'top:130px') + sabots;
+      const sabots = `<svg width="230" height="40" viewBox="0 0 150 26" style="position:absolute;left:143px;top:250px;z-index:2">${[2, 122].map((x) => `<g transform="translate(${x} 0)"><path d="M1 14C1 5 6 0 13 0S25 5 25 14V19C25 26 1 26 1 19Z" fill="#4A2A17"/><path d="M13 13v11" stroke="#2C170D" stroke-width="2" stroke-linecap="round"/></g>`).join('')}</svg>`;
+
       // Ondes décoratives du fond (rappel du logo), qui respirent doucement.
       const fond = document.getElementById('fond');
       const ondes = [520, 820, 1120, 1420, 1720].map((s) => {
@@ -239,7 +326,7 @@
         s5: 'Touchez le bouton pour enregistrer. Attendez une seconde. Puis lisez la phrase, normalement.',
         s6: 'Quand vous avez fini, touchez encore le bouton. Réécoutez, recommencez, ou validez.',
         s7: 'Pas de réseau ? Pas de souci. Vos enregistrements partent tout seuls quand le réseau revient.',
-        s8: 'Une phrase trop difficile ? Touchez « Je n’arrive pas à lire cette phrase ».',
+        s8: 'Une phrase trop difficile ? Touchez « Je n’arrive pas à lire ».',
         s9: 'Merci pour votre aide. Chaque voix compte.',
       };
       const scenes = [];
@@ -265,10 +352,12 @@
       {
         const p = planOf.s1;
         p.innerHTML = `
-    <div class="grand-logo" id="s1-logo" style="display:flex;flex-direction:column;align-items:center;gap:40px">
-      <div id="s1-sym">${symbol(300, '#0f3d2e')}</div>
-      <div id="s1-mot">${wordmark(120, '#0f3d2e')}</div>
-      <div id="s1-tag" style="font-size:58px;font-weight:700;letter-spacing:-0.03em;text-align:center;white-space:nowrap">Votre langue. <span style="color:#9a978b">Votre voix.</span></div>
+    <img src="../../apps/voix/src/decor.svg" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover" />
+    ${gazelle('salut', 'entier', 860, 'bottom:330px', 's1-gazelle')}
+    <div id="s1-logo" style="position:absolute;left:0;right:0;top:76px;display:flex;flex-direction:column;align-items:center;gap:22px">
+      <div style="display:flex;align-items:center;gap:36px"><div id="s1-sym">${symbol(170, '#fff')}</div>
+      <div id="s1-mot">${wordmark(104, '#fff')}</div></div>
+      <div id="s1-tag" style="font:800 58px Titres;color:#fff;letter-spacing:-0.03em;white-space:nowrap">Votre langue. <span style="color:#ffd9b8">Votre voix.</span></div>
     </div>`;
         caption(p, TEXTS.s1);
       }
@@ -277,33 +366,33 @@
         const p = planOf.s2;
         p.innerHTML = `
     <div class="etiquette">Le principe</div>
-    <div class="titre" style="top:300px">Une phrase. <span class="doux">Votre voix.</span></div>
-    <div class="telephone" id="s2-tel"><div class="ecran">
-      <div style="position:absolute;left:34px;right:34px;top:56px;display:flex;justify-content:space-between;font-size:28px;font-weight:700;color:#6b6b64"><span>Phrase 12 / 150</span><span>V023</span></div>
+    <div class="titre">Une phrase. <span class="doux">Votre voix.</span></div>
+    <div class="telephone" id="s2-tel"><div class="ecran">${mini}${tient('pret')}
       <div class="phrase" id="s2-phrase">Ay ga koy habu suba.</div>
-      <div id="s2-onde" style="position:absolute;left:60px;right:60px;top:520px;height:120px;display:flex;align-items:center;justify-content:center;gap:10px"></div>
+      <div id="s2-onde" style="position:absolute;left:60px;right:60px;top:600px;height:140px;display:flex;align-items:center;justify-content:center;gap:10px"></div>
     </div></div>`;
         const onde = p.querySelector('#s2-onde');
         for (let i = 0; i < 22; i++)
           onde.appendChild(
-            el('<span style="width:12px;border-radius:6px;background:#1f5c47;height:20px"></span>'),
+            el('<span style="width:12px;border-radius:6px;background:#e86a10;height:20px"></span>'),
           );
         caption(p, TEXTS.s2);
       }
       // Scène 3 — endroit calme
       {
         const p = planOf.s3;
-        const tv = `<svg width="200" height="200" viewBox="0 0 100 100"><rect x="12" y="22" width="76" height="52" rx="8" fill="none" stroke="#111" stroke-width="6"/><path d="M38 86h24M50 74v12" stroke="#111" stroke-width="6" stroke-linecap="round"/></svg>`;
-        const moto = `<svg width="200" height="200" viewBox="0 0 100 100"><circle cx="24" cy="68" r="14" fill="none" stroke="#111" stroke-width="6"/><circle cx="78" cy="68" r="14" fill="none" stroke="#111" stroke-width="6"/><path d="M24 68l18-26h22l14 26M52 42l-6-12h-10M64 42l8-10h10" fill="none" stroke="#111" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-        const foule = `<svg width="200" height="200" viewBox="0 0 100 100"><circle cx="30" cy="34" r="10" fill="none" stroke="#111" stroke-width="6"/><circle cx="70" cy="34" r="10" fill="none" stroke="#111" stroke-width="6"/><circle cx="50" cy="28" r="10" fill="none" stroke="#111" stroke-width="6"/><path d="M14 84c2-16 12-24 22-24M86 84c-2-16-12-24-22-24M30 84c2-18 10-26 20-26s18 8 20 26" fill="none" stroke="#111" stroke-width="6" stroke-linecap="round"/></svg>`;
+        const tv = `<svg width="200" height="200" viewBox="0 0 100 100"><rect x="12" y="22" width="76" height="52" rx="8" fill="none" stroke="#1f2933" stroke-width="6"/><path d="M38 86h24M50 74v12" stroke="#1f2933" stroke-width="6" stroke-linecap="round"/></svg>`;
+        const moto = `<svg width="200" height="200" viewBox="0 0 100 100"><circle cx="24" cy="68" r="14" fill="none" stroke="#1f2933" stroke-width="6"/><circle cx="78" cy="68" r="14" fill="none" stroke="#1f2933" stroke-width="6"/><path d="M24 68l18-26h22l14 26M52 42l-6-12h-10M64 42l8-10h10" fill="none" stroke="#1f2933" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        const foule = `<svg width="200" height="200" viewBox="0 0 100 100"><circle cx="30" cy="34" r="10" fill="none" stroke="#1f2933" stroke-width="6"/><circle cx="70" cy="34" r="10" fill="none" stroke="#1f2933" stroke-width="6"/><circle cx="50" cy="28" r="10" fill="none" stroke="#1f2933" stroke-width="6"/><path d="M14 84c2-16 12-24 22-24M86 84c-2-16-12-24-22-24M30 84c2-18 10-26 20-26s18 8 20 26" fill="none" stroke="#1f2933" stroke-width="6" stroke-linecap="round"/></svg>`;
         p.innerHTML = `
     <div class="etiquette">Conseil 1</div>
     <div class="titre">Un endroit <span class="doux">calme.</span></div>
-    <div id="s3-icones" style="position:absolute;left:0;right:0;top:700px;display:flex;justify-content:center;gap:40px">
-      ${[tv, moto, foule].map((svg, i) => `<div class="s3-ic" style="position:relative;width:280px;height:280px;border-radius:60px;background:#fff;display:grid;place-items:center;border:2px solid rgba(17,17,17,.08)">${svg}<svg class="s3-barre" width="280" height="280" viewBox="0 0 280 280" style="position:absolute;inset:0"><path d="M50 50L230 230" stroke="#b3261e" stroke-width="18" stroke-linecap="round" stroke-dasharray="260" stroke-dashoffset="260"/></svg></div>`).join('')}
+    <div id="s3-icones" style="position:absolute;left:0;right:0;top:720px;display:flex;justify-content:center;gap:40px">
+      ${[tv, moto, foule].map((svg, i) => `<div class="s3-ic" style="position:relative;width:280px;height:280px;border-radius:60px;background:#fff;display:grid;place-items:center;border:2px solid #e1e7e2">${svg}<svg class="s3-barre" width="280" height="280" viewBox="0 0 280 280" style="position:absolute;inset:0"><path d="M50 50L230 230" stroke="#c62828" stroke-width="18" stroke-linecap="round" stroke-dasharray="260" stroke-dashoffset="260"/></svg></div>`).join('')}
     </div>
-    <div id="s3-ok" style="position:absolute;left:50%;top:1110px;transform:translateX(-50%);display:flex;align-items:center;gap:24px;padding:30px 54px;border-radius:999px;background:var(--degrade);color:#fff;font-size:52px;font-weight:700;white-space:nowrap">
-      <svg width="60" height="60" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Calme, c'est mieux</div>`;
+    <div id="s3-ok" style="position:absolute;left:50%;top:1050px;transform:translateX(-50%);display:flex;align-items:center;gap:24px;padding:30px 54px;border-radius:999px;background:var(--degrade);color:#fff;font-size:52px;font-weight:700;white-space:nowrap">
+      <svg width="60" height="60" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Calme, c'est mieux</div>
+    ${gazelle('ecoute', 'buste', 330, 'bottom:345px')}`;
         caption(p, TEXTS.s3);
       }
       // Scène 4 — distance
@@ -313,14 +402,14 @@
     <div class="etiquette">Conseil 2</div>
     <div class="titre">À une main <span class="doux">de la bouche.</span></div>
     <svg id="s4-visage" width="420" height="560" viewBox="0 0 210 280" style="position:absolute;left:110px;top:680px">
-      <path d="M150 40c-46-24-120 0-120 78 0 40 18 66 30 80 6 8 4 30-6 48h96c-4-14-6-26 0-32 16 0 26-8 26-24v-20l14-6c4-2 4-6 2-10l-14-26c0-48-8-74-28-88z" fill="#0f3d2e"/>
-      <path d="M176 154c-8 4-16 4-22 0" stroke="#f7f4ea" stroke-width="6" stroke-linecap="round" fill="none"/>
+      <path d="M150 40c-46-24-120 0-120 78 0 40 18 66 30 80 6 8 4 30-6 48h96c-4-14-6-26 0-32 16 0 26-8 26-24v-20l14-6c4-2 4-6 2-10l-14-26c0-48-8-74-28-88z" fill="#0b7a34"/>
+      <path d="M176 154c-8 4-16 4-22 0" stroke="#f5f7f5" stroke-width="6" stroke-linecap="round" fill="none"/>
     </svg>
-    <div id="s4-tel" style="position:absolute;left:720px;top:780px;width:200px;height:380px;border-radius:44px;background:#111;padding:12px"><div style="width:100%;height:100%;border-radius:34px;background:#f7f4ea;display:grid;place-items:center"><div style="width:90px;height:90px;border-radius:50%;background:var(--degrade)"></div></div></div>
+    <div id="s4-tel" style="position:absolute;left:720px;top:780px;width:200px;height:380px;border-radius:44px;background:#1f2933;padding:12px"><div style="width:100%;height:100%;border-radius:34px;background:#f5f7f5;display:grid;place-items:center"><div style="width:90px;height:90px;border-radius:50%;background:var(--orange)"></div></div></div>
     <div id="s4-fleche" style="position:absolute;left:520px;top:950px;width:180px;height:40px">
-      <svg width="180" height="40" viewBox="0 0 180 40"><path d="M10 20h160M150 6l20 14-20 14M30 6L10 20l20 14" fill="none" stroke="#2b7a5c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg width="180" height="40" viewBox="0 0 180 40"><path d="M10 20h160M150 6l20 14-20 14M30 6L10 20l20 14" fill="none" stroke="#e86a10" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </div>
-    <div id="s4-mesure" style="position:absolute;left:470px;top:1020px;width:280px;text-align:center;font-size:44px;font-weight:800;color:#1f5c47">≈ 20 cm</div>`;
+    <div id="s4-mesure" style="position:absolute;left:500px;top:1020px;width:190px;text-align:center;white-space:nowrap;font-size:42px;font-weight:800;color:#b9530a">≈ 20 cm</div>`;
         caption(p, TEXTS.s4);
       }
       // Scène 5 — enregistrer
@@ -329,18 +418,19 @@
         p.innerHTML = `
     <div class="etiquette">Enregistrer</div>
     <div class="titre" style="font-size:80px">Toucher, <span class="doux">attendre 1 s, lire.</span></div>
-    <div class="telephone" style="top:540px"><div class="ecran">
-      <div class="phrase" style="top:100px">Ay ga koy habu suba.</div>
-      <div class="micro" id="s5-micro" style="top:520px"><svg width="90" height="90" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
-      <svg id="s5-anneau" width="300" height="300" viewBox="0 0 300 300" style="position:absolute;left:50%;top:475px;margin-left:-150px"><circle cx="150" cy="150" r="138" fill="none" stroke="#2b7a5c" stroke-width="10" stroke-linecap="round" stroke-dasharray="867" stroke-dashoffset="867" transform="rotate(-90 150 150)"/></svg>
-      <div id="s5-compte" style="position:absolute;left:0;right:0;top:785px;text-align:center;font-size:40px;font-weight:800;color:#1f5c47"></div>
-      <div id="s5-onde" style="position:absolute;left:40px;right:40px;top:345px;height:110px;display:flex;align-items:center;justify-content:center;gap:9px"></div>
+    <div class="telephone"><div class="ecran">${mini}
+      <div id="s5-g1">${tient('pret')}</div><div id="s5-g2">${tient('ecoute')}</div>
+      <div class="phrase">Ay ga koy habu suba.</div>
+      <div id="s5-onde" style="position:absolute;left:14px;right:14px;top:600px;height:110px;display:flex;align-items:center;justify-content:center;gap:9px"></div>
+      <div class="micro" id="s5-micro"><svg width="90" height="90" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+      <svg id="s5-anneau" width="300" height="300" viewBox="0 0 300 300" style="position:absolute;left:50%;top:505px;margin-left:-150px"><circle cx="150" cy="150" r="138" fill="none" stroke="#c62828" stroke-width="12" stroke-linecap="round" stroke-dasharray="867" stroke-dashoffset="867" transform="rotate(-90 150 150)"/></svg>
+      <div id="s5-compte" style="position:absolute;left:0;right:0;top:800px;text-align:center;font-size:36px;font-weight:800;color:#1f2933"></div>
       <div class="doigt" id="s5-doigt"></div>
     </div></div>`;
         const onde = p.querySelector('#s5-onde');
         for (let i = 0; i < 24; i++)
           onde.appendChild(
-            el('<span style="width:11px;border-radius:6px;background:#1f5c47;height:12px"></span>'),
+            el('<span style="width:11px;border-radius:6px;background:#e86a10;height:12px"></span>'),
           );
         caption(p, TEXTS.s5);
       }
@@ -350,12 +440,13 @@
         p.innerHTML = `
     <div class="etiquette">Ensuite</div>
     <div class="titre">Vous gardez <span class="doux">la main.</span></div>
-    <div class="telephone" style="top:540px"><div class="ecran">
+    <div class="telephone"><div class="ecran">${mini}
+      ${tient('bravo')}
       <div class="phrase">Ay ga koy habu suba.</div>
-      <div id="s6-bien" style="position:absolute;left:34px;right:34px;top:420px;padding:22px;border-radius:28px;background:#e3f0ea;color:#0f3d2e;font-size:36px;font-weight:800;text-align:center">C'est bien !</div>
-      <div class="bouton s6-b" style="top:530px;background:#efeadb">▶ Réécouter</div>
-      <div class="bouton s6-b" style="top:645px;background:#efeadb">↺ Recommencer</div>
-      <div class="bouton s6-b" id="s6-valider" style="top:760px;background:var(--degrade);color:#fff">✓ Valider</div>
+      <div id="s6-bien" style="position:absolute;left:20px;right:20px;top:488px;height:352px;padding:22px 26px;border-radius:44px;background:#d8eedf;color:#0b6b30;font:800 34px Titres;display:flex;gap:16px"><svg width="46" height="46" viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="24" fill="#0F8A3C"/><path d="m14 25 7 7 14-15" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>C'est bien !</div>
+      <div class="bouton doux-b s6-b" style="top:568px;right:264px"><svg width="40" height="40" viewBox="0 0 24 24" fill="#0b7a34"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.7l-12-7.6A1 1 0 0 0 7 4.500Z"/></svg>Réécouter</div>
+      <div class="bouton doux-b s6-b" style="top:568px;left:264px"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#0b7a34" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.600-5.900M20 3v4.500h-4.500"/></svg>Recommencer</div>
+      <div class="bouton s6-b" id="s6-valider" style="top:714px;background:var(--degrade);color:#fff;font-size:44px">Valider <svg width="56" height="56" viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="24" fill="#fff" fill-opacity=".2"/><path d="m14 25 7 7 14-15" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
     </div></div>`;
         caption(p, TEXTS.s6);
       }
@@ -365,14 +456,14 @@
         p.innerHTML = `
     <div class="etiquette">Sans réseau</div>
     <div class="titre">Rien ne <span class="doux">se perd.</span></div>
-    <div class="telephone" style="top:540px"><div class="ecran">
-      <div id="s7-reseau" style="position:absolute;right:46px;top:46px;display:flex;align-items:flex-end;gap:8px">
-        ${[22, 36, 50, 64].map((h) => `<span class="s7-barre" style="width:16px;height:${h}px;border-radius:5px;background:#d6d1c2"></span>`).join('')}
+    <div class="telephone"><div class="ecran">${mini}
+      <div id="s7-reseau" style="position:absolute;right:40px;top:14px;z-index:2;display:flex;align-items:flex-end;gap:8px">
+        ${[22, 36, 50, 64].map((h) => `<span class="s7-barre" style="width:16px;height:${h}px;border-radius:5px;background:rgba(255,255,255,.35)"></span>`).join('')}
       </div>
-      <div id="s7-croix" style="position:absolute;right:30px;top:30px;width:120px;height:90px"><svg width="120" height="90" viewBox="0 0 120 90"><path d="M20 15l80 60M100 15L20 75" stroke="#b3261e" stroke-width="10" stroke-linecap="round"/></svg></div>
-      <div style="position:absolute;left:0;right:0;top:170px;text-align:center;font-size:36px;font-weight:700;color:#6b6b64" id="s7-etat">Gardés dans le téléphone</div>
-      ${[0, 1, 2].map((i) => `<div class="s7-carte" style="position:absolute;left:70px;right:70px;top:${300 + i * 150}px;height:120px;border-radius:30px;background:#fff;border:2px solid rgba(17,17,17,.08);display:flex;align-items:center;gap:22px;padding:0 30px;font-size:34px;font-weight:700"><span style="width:60px;height:60px;border-radius:50%;background:var(--degrade);display:grid;place-items:center;color:#fff">♪</span>Audio ${i + 1}</div>`).join('')}
-      <div id="s7-envoye" style="position:absolute;left:34px;right:34px;top:740px;padding:26px;border-radius:30px;background:#e3f0ea;color:#0f3d2e;font-size:38px;font-weight:800;text-align:center">✓ Tout est envoyé</div>
+      <div id="s7-croix" style="position:absolute;right:22px;top:2px;z-index:2;width:120px;height:90px"><svg width="120" height="90" viewBox="0 0 120 90"><path d="M20 15l80 60M100 15L20 75" stroke="#ff9d8f" stroke-width="10" stroke-linecap="round"/></svg></div>
+      <div style="position:absolute;left:0;right:0;top:190px;text-align:center;font-size:36px;font-weight:700;color:#56616b" id="s7-etat">Gardés dans le téléphone</div>
+      ${[0, 1, 2].map((i) => `<div class="s7-carte" style="position:absolute;left:70px;right:70px;top:${300 + i * 150}px;height:120px;border-radius:30px;background:#fff;border:2px solid #e1e7e2;display:flex;align-items:center;gap:22px;padding:0 30px;font-size:34px;font-weight:700"><span style="width:60px;height:60px;border-radius:50%;background:var(--degrade);display:grid;place-items:center;color:#fff">♪</span>Audio ${i + 1}</div>`).join('')}
+      <div id="s7-envoye" style="position:absolute;left:34px;right:34px;top:740px;padding:26px;border-radius:30px;background:#d8eedf;color:#0b6b30;font-size:38px;font-weight:800;text-align:center">✓ Tout est envoyé</div>
     </div></div>`;
         caption(p, TEXTS.s7);
       }
@@ -382,11 +473,12 @@
         p.innerHTML = `
     <div class="etiquette">Phrase difficile ?</div>
     <div class="titre">Pas de souci, <span class="doux">on passe.</span></div>
-    <div class="telephone" style="top:540px"><div class="ecran">
+    <div class="telephone"><div class="ecran">${mini}
+      ${tient('pret')}
       <div class="phrase" id="s8-a">Wayboro di zanka cine.</div>
       <div class="phrase" id="s8-b">Ay ga koy habu suba.</div>
-      <div class="micro" style="top:470px"></div>
-      <div id="s8-lien" style="position:absolute;left:24px;right:24px;top:690px;text-align:center;font-size:32px;line-height:1.5;font-weight:800;color:#0f3d2e;text-decoration:underline;text-underline-offset:8px">Je n'arrive pas à lire cette phrase</div>
+      <div class="micro" style="top:520px;transform:scale(.86)"><svg width="90" height="90" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="#fff"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+      <div class="bouton" id="s8-lien" style="top:736px;height:96px;border-radius:32px;border:2px solid #cfd9d0;background:#fff;color:#0b7a34;font-size:33px">Je n'arrive pas à lire</div>
       <div class="doigt" id="s8-doigt"></div>
     </div></div>`;
         caption(p, TEXTS.s8);
@@ -395,13 +487,19 @@
       {
         const p = planOf.s9;
         p.innerHTML = `
-    <div class="grand-logo" style="display:flex;flex-direction:column;align-items:center;gap:50px">
-      <div id="s9-sym" style="width:380px;height:380px;border-radius:90px;background:var(--degrade);display:grid;place-items:center">${symbol(220, '#ffffff')}</div>
-      <div style="font-size:110px;font-weight:800;letter-spacing:-0.05em" id="s9-merci">Merci !</div>
-      <div style="font-size:60px;font-weight:700;color:#9a978b;letter-spacing:-0.03em;white-space:nowrap" id="s9-tag">Chaque voix compte.</div>
-      <div id="s9-mot">${wordmark(70, '#0f3d2e')}</div>
+    <div style="position:absolute;inset:0;background:var(--sahel)"></div>
+    <div id="s9-sym" style="position:absolute;left:0;right:0;top:330px;height:760px"><div style="position:absolute;left:210px;top:60px;width:660px;height:660px;border-radius:50%;background:linear-gradient(180deg,#ffb454,#ef7320);box-shadow:0 0 160px 60px rgba(255,177,92,.4)"></div>
+      ${gazelle('bravo', 'entier', 700, 'bottom:0')}</div>
+    <div style="position:absolute;left:0;right:0;top:1130px;display:flex;flex-direction:column;align-items:center;gap:40px;color:#fff">
+      <div style="font:800 130px Titres;letter-spacing:-0.05em" id="s9-merci">Merci !</div>
+      <div style="font:800 64px Titres;color:#ffd9b8;letter-spacing:-0.03em;white-space:nowrap" id="s9-tag">Chaque voix compte.</div>
+      <div id="s9-mot" style="margin-top:60px;display:flex;align-items:center;gap:26px">${symbol(110, '#fff')}${wordmark(70, '#fff')}</div>
     </div>`;
       }
+
+      // Le bandeau vert, derrière le titre de chaque conseil.
+      for (const title of document.querySelectorAll('.titre'))
+        title.parentElement.prepend(el('<div class="bandeau"></div>'));
 
       // ------------------------------------------------------------------ animation
       const $ = (s) => document.querySelector(s);
@@ -438,6 +536,8 @@
         }
 
         if (id === 's1') {
+          const up = back(span(t, 0.2, 1.1));
+          setT($('#s1-gazelle'), 0, (1 - up) * 900);
           const s = back(span(t, 0.1, 1.1));
           setT($('#s1-sym'), 0, 0, 0.4 + 0.6 * s, (1 - s) * -20);
           $('#s1-sym').style.opacity = clamp(span(t, 0.1, 0.5));
@@ -484,22 +584,28 @@
           $('#s4-mesure').style.opacity = clamp(m);
           setT($('#s4-mesure'), 0, 0, 0.7 + 0.3 * m);
           // léger va-et-vient « pas trop près, pas trop loin »
-          const sway = Math.sin(span(t, 2.6, d) * Math.PI * 2) * 40 * span(t, 2.6, 3.0);
+          const sway = Math.sin(span(t, 2.6, d) * Math.PI * 2) * 22 * span(t, 2.6, 3.0);
           $('#s4-tel').style.left = `${720 + sway}px`;
         }
         if (id === 's5') {
           const tap = span(t, 1.2, 1.6);
           const doigt = $('#s5-doigt');
           doigt.style.left = `${200 + (1 - out(span(t, 0.6, 1.2))) * 250}px`;
-          doigt.style.top = `${565 + (1 - out(span(t, 0.6, 1.2))) * 300}px`;
+          doigt.style.top = `${595 + (1 - out(span(t, 0.6, 1.2))) * 300}px`;
           doigt.style.opacity = clamp(span(t, 0.6, 0.9)) * (1 - span(t, 1.9, 2.2));
           doigt.style.transform = `scale(${1 - 0.25 * Math.sin(Math.PI * tap)})`;
           const rec = span(t, 1.6, 1.7);
-          $('#s5-micro').style.background = rec > 0 ? '#111' : '';
+          $('#s5-micro').style.background = rec > 0 ? 'var(--stop)' : '';
+          $('#s5-g1').style.opacity = rec > 0 ? 0 : 1;
+          $('#s5-g2').style.opacity = rec;
+          $('#s5-micro svg').innerHTML =
+            rec > 0
+              ? '<rect x="5" y="5" width="14" height="14" rx="3" fill="#fff" stroke="none"/>'
+              : '<rect x="9" y="3" width="6" height="11" rx="3" fill="#fff"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>';
           const wait = span(t, 1.7, 2.7);
           $('#s5-anneau circle').style.strokeDashoffset = 867 * (1 - wait);
           $('#s5-compte').textContent =
-            t > 1.6 && t < 2.8 ? 'Attendez 1 seconde…' : t >= 2.8 ? 'Lisez maintenant' : '';
+            t > 1.6 && t < 2.8 ? 'Attendez 1 seconde…' : t >= 2.8 ? 'Parlez maintenant…' : '';
           $('#s5-compte').style.opacity = clamp(span(t, 1.6, 1.9));
           const talking = span(t, 2.8, 3.1);
           $$('#s5-onde span').forEach((b, i) => {
@@ -521,7 +627,7 @@
         if (id === 's7') {
           const back2 = span(t, 3.4, 4.0);
           $$('.s7-barre').forEach((b, i) => {
-            b.style.background = back2 > i / 4 ? '#1f5c47' : '#d6d1c2';
+            b.style.background = back2 > i / 4 ? '#fff' : 'rgba(255,255,255,.35)';
           });
           $('#s7-croix').style.opacity = 1 - back2;
           $$('.s7-carte').forEach((c, i) => {
@@ -540,7 +646,7 @@
           const doigt = $('#s8-doigt');
           const go = out(span(t, 1.4, 2.2));
           doigt.style.left = `${220 + (1 - go) * 200}px`;
-          doigt.style.top = `${660 + (1 - go) * 200}px`;
+          doigt.style.top = `${726 + (1 - go) * 160}px`;
           doigt.style.opacity = clamp(span(t, 1.4, 1.7)) * (1 - span(t, 3.0, 3.3));
           doigt.style.transform = `scale(${1 - 0.25 * Math.sin(Math.PI * span(t, 2.3, 2.7))})`;
           const sw = ease(span(t, 2.7, 3.4));
@@ -580,6 +686,13 @@
           p.style.display = o > 0.001 ? 'block' : 'none';
           if (o > 0.001) animate(s.id, t, s.dur);
         }
+        // La gazelle cligne des yeux, et salue.
+        const wink = time % 3.4;
+        const eyes = wink < 0.18 ? Math.abs(wink - 0.09) / 0.09 : 1;
+        $$('.gz-yeux').forEach((e) => (e.style.transform = `scaleY(${Math.max(0.08, eyes)})`));
+        $$('.gz-main').forEach(
+          (e) => (e.style.transform = `rotate(${Math.sin(time * 7) * 11}deg)`),
+        );
       };
       window.seek(0);
     </script>
