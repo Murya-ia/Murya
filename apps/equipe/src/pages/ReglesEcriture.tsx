@@ -105,7 +105,7 @@ const SORTES: Record<Sorte, string> = {
   nom: 'nom propre',
 };
 
-/** Mots décidés (spec §5.2) : tenus par le responsable qualité et les admins. */
+/** Mots décidés (spec §5.2) : ceux qui écoutent ajoutent ; responsable qualité et admins retirent. */
 function DecidedWords({
   decisions,
   onChanged,
@@ -114,7 +114,8 @@ function DecidedWords({
   onChanged: () => void;
 }) {
   const { client, member, has, langue } = useTeam();
-  const canEdit = has('qualite') || has('admin');
+  const canRemove = has('qualite') || has('admin');
+  const canEdit = canRemove || has('verificateur');
   const [spelling, setSpelling] = useState('');
   const [variants, setVariants] = useState('');
   const [note, setNote] = useState('');
@@ -258,9 +259,11 @@ function DecidedWords({
                         <button className="petit lien" onClick={() => edit(d)}>
                           Compléter
                         </button>
-                        <button className="petit lien" onClick={() => void remove(d)}>
-                          Retirer
-                        </button>
+                        {canRemove && (
+                          <button className="petit lien" onClick={() => void remove(d)}>
+                            Retirer
+                          </button>
+                        )}
                       </td>
                     )}
                   </tr>

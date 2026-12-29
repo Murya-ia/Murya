@@ -76,7 +76,7 @@ export function TexteForm({
   inputRef?: RefObject<HTMLTextAreaElement | null>;
 }) {
   const { langue, has } = useTeam();
-  const canDecide = has('qualite') || has('admin');
+  const canDecide = has('verificateur') || has('qualite') || has('admin');
   const ownRef = useRef<HTMLTextAreaElement | null>(null);
   const area = inputRef ?? ownRef;
   const selection = useRef<[number, number] | null>(null);

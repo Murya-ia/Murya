@@ -98,7 +98,7 @@ export async function decideWord(
     return (
       `Déjà décidé : « ${clash.chosen_spelling} »` +
       (old.length > 0 ? ` remplace « ${old.join(' », « ')} »` : ' est la bonne écriture') +
-      '. Retirez d’abord cette ligne dans Phrases → Mots décidés si vous changez d’avis.'
+      '. Pour changer d’avis, un responsable qualité ou un admin retire d’abord cette ligne dans Phrases → Mots décidés.'
     );
   }
   const values = {

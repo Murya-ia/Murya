@@ -226,7 +226,7 @@ Murya connaît environ 5 200 mots zarma et 26 000 mots français. Sous votre tex
 
 - c'est un de ces mots ? **Touchez-le** : il remplace le vôtre ;
 - votre mot est juste ? **Laissez-le.** Beaucoup de mots de tous les jours manquent encore ;
-- pour que Murya le connaisse, touchez **« + Ajouter »** (responsable qualité et admins). Vous
+- pour que Murya le connaisse, touchez **« + Ajouter »**. Vous
   pouvez aussi toucher n'importe quel mot du texte, puis **« + Ajouter un mot »**.
 
 Pour ajouter un mot : écrivez-le bien, dites ce que c'est, et donnez-le en français.
@@ -261,7 +261,8 @@ En bas de la page, **l'écriture de la langue** :
 - **Règles d'écriture** : celles de l'orthographe officielle, que Murya applique tout seul (« tch »
   devient « c », « ou » devient « u », « ng » en fin de syllabe devient « ŋ »…). Essayez-les avec
   une phrase.
-- **Mots décidés** (responsable qualité et admins) : le dictionnaire de l'équipe. On y trouve les
+- **Mots décidés** : le dictionnaire de l'équipe. Ceux qui écoutent y ajoutent des mots ; seuls le
+  responsable qualité et les admins peuvent en retirer. On y trouve les
   mots ajoutés en transcrivant ; on peut aussi en ajouter ici. Tapez la **bonne écriture**, puis
   les **écritures à remplacer**, séparées par des virgules : Murya les remplace partout, à
   l'écoute et dans les prochains exports. **« Compléter »** reprend un mot, par exemple pour

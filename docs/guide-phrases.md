@@ -117,7 +117,7 @@ Lettres à copier-coller :
 - On écrit les mots **séparément**, sans les contractions de l'oral (`a no a se`), sauf
   l'apostrophe devant un pronom complément : `Ay kond'a lokkol`.
 - **`ng` devant une voyelle est correct** (`zangu`, cent) ; à la fin d'une syllabe, c'est `ŋ`.
-- Quand l'équipe hésite sur un mot, le responsable qualité tranche et l'ajoute à la liste
+- Quand l'équipe hésite sur un mot, le responsable qualité tranche. Le mot s'ajoute à la liste
   **Mots décidés** (espace équipe → Phrases), ou directement en transcrivant. Murya l'applique
   ensuite partout.
 

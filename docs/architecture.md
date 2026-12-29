@@ -308,7 +308,10 @@ Soutéba et `27Group/noisy_zarma` (droits ou origine pas clairs).
 complètent le dictionnaire. La note porte la sorte du mot et ce mot en français (« En français :
 enfants », « Mot français modifié : cuisine », « Mot français », « Nom propre ») :
 `packages/commun/src/origine.ts` l'écrit, `worker/murya_worker/dictionnaire.py` la lit pour faire
-`dictionnaire.csv` dans l'export.
+`dictionnaire.csv` dans l'export. Ceux qui écoutent ajoutent et complètent un mot dans leurs
+langues, signé de leur nom ; seuls le responsable qualité et les admins en retirent (migration
+`20261229120000_dictionnaire_equipe.sql`, retour arrière dans `supabase/retours/`). Mettre à jour la
+base **avant** l'espace équipe : sinon, l'ajout d'un mot est refusé aux vérificateurs.
 
 - **Ajouter ou changer une règle** : modifier `orthographe.json`, compléter les exemples dans
   `orthographe.cas.json` (lus par les tests des deux programmes), puis lancer `npm test` et
