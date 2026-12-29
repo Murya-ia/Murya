@@ -8,7 +8,7 @@
     "« a_relire » : ce qui reste après les règles et qu'une personne doit regarder.",
     "Les mots français ne sont pas des fautes : ceux de mots-francais.json, ceux de la phrase française et ceux marqués [fr]…[/fr] ne changent jamais.",
     "« semble_francais » : un mot inconnu qui a l'air français. Les règles n'y touchent pas : une personne le regarde.",
-    "« mots_confirmes » : des mots de la langue que l'équipe a confirmés et que les recueils n'ont pas (« bora dine » : la personne là).",
+    "« mots_confirmes » : des mots de la langue que les recueils n'ont pas, confirmés par l'équipe (« bora dine » : la personne là) ou écrits dans l'arrêté (« lokkol »).",
     "« terminaisons » : ce que la langue ajoute à la fin d'un mot, aussi à un mot français (« voisin » → « voisino », « voisiney »).",
     "Après un changement : compléter orthographe.cas.json, puis lancer les tests des deux côtés.",
     "Zarma : règles tirées de l'arrêté 0215 (1999), vérifiées sur 1,6 million de mots zarma (docs/architecture.md, « Orthographe »)."
@@ -38,9 +38,13 @@
         "Ouagadougou",
         "Nigéria",
         "Algérie",
-        "Sénégal"
+        "Sénégal",
+        "ONG",
+        "BEPC",
+        "USB",
+        "PDF"
       ],
-      "mots_confirmes": ["dine"],
+      "mots_confirmes": ["dine", "lokkol"],
       "semble_francais": "[vxœæèêëç]|é(?={L})|(?<!t)ch|[st]h|ck|e[au]|(?:[bdfkpstz]|(?<!n)g)(?!{L})",
       "terminaisons": [
         "yaŋey",

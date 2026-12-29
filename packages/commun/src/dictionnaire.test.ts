@@ -58,6 +58,52 @@ describe('dictionnaire', () => {
   });
 });
 
+describe('les mots français', () => {
+  const french = (text: string) =>
+    Object.fromEntries(advise(text).francais.map((f) => [f.mot, f.origine]));
+
+  it('dits tels quels : reconnus, même courts', () => {
+    expect(french('ay na sac nda riz day marché ra')).toEqual({
+      sac: null,
+      riz: null,
+      marché: null,
+    });
+    // Écrit sans accent, un mot de trois lettres ne prouve rien.
+    expect(french('ane wane no')).toEqual({});
+  });
+
+  it('modifiés à la fin : reconnus, avec le mot d’où ils viennent', () => {
+    expect(french('voisino go cuisino ra, a na routo gana nda carto')).toEqual({
+      Voisino: 'voisin',
+      cuisino: 'cuisine',
+      routo: 'route',
+      carto: 'carte',
+    });
+    expect(french('équipo nda classo')).toEqual({ Équipo: 'équipe', classo: 'classe' });
+  });
+
+  it('écrits comme on les entend : montrés avec leur écriture, jamais changés', () => {
+    const { texte, inconnus } = advise('ay go kwizino ra');
+    expect(texte).toBe('Ay go kwizino ra');
+    expect(inconnus).toEqual([
+      {
+        mot: 'kwizino',
+        propositions: [],
+        francais: [{ mot: 'cuisine', modifie: true, ecriture: 'cuisino' }],
+      },
+    ]);
+  });
+
+  it('un mot de la langue au même son passe avant', () => {
+    const [word] = advise('lokol').inconnus;
+    expect(word ?? advise('lokol').texte).toBe('Lokkol');
+  });
+
+  it('les villes, les sigles et les mots de l’arrêté sont connus', () => {
+    expect(unknown('airtel nda ONG go lokkol ra')).toEqual({});
+  });
+});
+
 describe("les mots ajoutés par l'équipe", () => {
   it('ne sont plus inconnus, et sont proposés à celui qui les écrit autrement', () => {
     expect(unknown('zankariya kaa')).toHaveProperty('Zankariya');
@@ -78,7 +124,22 @@ describe("les mots ajoutés par l'équipe", () => {
     expect(advise('ay go cuisino ra').francais).toEqual([{ mot: 'cuisino', origine: 'cuisine' }]);
   });
 
+  it('un mot français de l’équipe est reconnu aussi avec une terminaison', () => {
+    const team = [word('taxito', writeNote({ sorte: 'francais', francais: null, reste: '' }))];
+    expect(advise('taxitowey kaa', { decisions: team })).toMatchObject({
+      texte: 'Taxitowey kaa',
+      inconnus: [],
+      francais: [{ mot: 'Taxitowey', origine: 'taxito' }],
+    });
+  });
+
   it('devine si le mot vient du français', () => {
+    expect(guessFrench('kwizino')).toEqual({ mot: 'cuisine', modifie: true });
+    expect(guessFrench('vwazin')).toEqual({ mot: 'voisin', modifie: false });
+    expect(guessFrench('robu', { french: 'Ma robe est rouge.' })).toEqual({
+      mot: 'robe',
+      modifie: true,
+    });
     expect(guessFrench('aider')).toEqual({ mot: 'aider', modifie: false });
     expect(guessFrench('cuisino')).toEqual({ mot: 'cuisine', modifie: true });
     expect(guessFrench('zankariya')).toBeNull();

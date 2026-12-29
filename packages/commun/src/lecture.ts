@@ -38,6 +38,8 @@ const FRENCH: [RegExp, string][] = [
   ['([vm]|K)ill', '$1Il'],
   [`ill(?=[${VOWEL}])`, 'IY'],
   // Fins de mot
+  [`ng${END}`, 'n'],
+  [`([aei])nc${END}`, '$1n'],
   [`([^ ])ée?${END}`, '$1E'],
   // Voyelles
   [`oy(?=[${VOWEL}E])`, 'WAY'],

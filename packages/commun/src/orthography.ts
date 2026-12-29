@@ -18,6 +18,7 @@ import { FRENCH_MARK, FRENCH_TAG, SOUND_MARK } from './marques';
 import commonFrench from './mots-francais-courants.json';
 import frenchFile from './mots-francais.json';
 import rulesFile from './orthographe.json';
+import { readNote } from './origine';
 
 interface Rule {
   on_ecrit: string;
@@ -195,11 +196,19 @@ export function frenchForms(): Map<string, string[]> {
   return frenchWords;
 }
 
-/** Les deux listes : les mots choisis à la main d'abord, puis les autres mots courants. */
-export const frenchWordLists = (): string[][] => [
-  Object.values<string>(frenchFile.mots).flatMap((words) => words.split(' ')),
-  commonFrench.mots.split(' '),
-];
+/** Les mots français : ceux choisis à la main, noms d'abord (« voisin » prend les terminaisons de
+ *  la langue, « avec » non), puis les autres mots courants. */
+export function frenchWordLists(): Record<'noms' | 'autres' | 'courants', string[]> {
+  const hand = (alone: boolean) =>
+    Object.entries<string>(frenchFile.mots)
+      .filter(([group]) => frenchFile.sans_terminaison.includes(group) === alone)
+      .flatMap(([, words]) => words.split(' '));
+  return { noms: hand(false), autres: hand(true), courants: commonFrench.mots.split(' ') };
+}
+
+let nouns: Set<string> | null = null;
+const isFrenchNoun = (word: string) =>
+  (nouns ??= new Set(frenchWordLists().noms.map(simple))).has(word);
 
 /** « Voisins », « demandé » : le mot de la liste, son pluriel, ou une forme de son verbe. */
 function inFrenchList(word: string): boolean {
@@ -218,18 +227,36 @@ const CONFIRMED = new Set<string>(
   Object.values(LANGUAGES).flatMap((rules) => rules?.mots_confirmes ?? []),
 );
 
+/** Les mots français ajoutés par l'équipe (« WhatsApp »), et ceux d'où viennent ses mots modifiés
+ *  (« cuisine », pour « cuisino ») : reconnus aussi avec une terminaison (« whatsappo »). */
+export function teamFrench(decisions: DecidedWord[]): Set<string> {
+  const words = decisions.map(({ chosen_spelling, note }) => {
+    const { sorte, francais } = readNote(note);
+    return sorte === 'francais' ? chosen_spelling : sorte === 'modifie' ? (francais ?? '') : '';
+  });
+  return new Set(words.map((word) => simple(cleanText(word))).filter((word) => word.length >= 4));
+}
+
 /** Longueur du mot français au début de ce mot, 0 sinon : 6 pour « voisino » (« voisin », et la
- *  terminaison zarma « o », qui suit les règles). `sentence` : les mots de la phrase française. */
-export function frenchPart(word: string, sentence: string[], endings: string[]): number {
+ *  terminaison zarma « o », qui suit les règles). `sentence` : les mots de la phrase française ;
+ *  `team` : ceux de l'équipe. */
+export function frenchPart(
+  word: string,
+  sentence: string[],
+  endings: string[],
+  team: Set<string>,
+): number {
   const bare = simple(word);
   if (CONFIRMED.has(word.toLowerCase())) return 0; // « dine » est zarma, pas « dîne »
-  if (inFrenchList(bare)) return word.length;
+  if (inFrenchList(bare) || team.has(bare)) return word.length;
   for (const end of endings) {
     if (!word.toLowerCase().endsWith(end)) continue;
     const stem = simple(word.slice(0, -end.length));
-    if (stem.length >= 5 && (inFrenchList(stem) || inFrenchList(`${stem}e`))) {
-      return word.length - end.length;
-    }
+    const known = (form: string) =>
+      team.has(form) ||
+      (stem.length >= 5 && inFrenchList(form)) ||
+      (stem.length === 4 && isFrenchNoun(form));
+    if (known(stem) || known(`${stem}e`)) return word.length - end.length;
   }
   return sentence.some((w) => bare.startsWith(w)) ? word.length : 0;
 }
@@ -299,6 +326,7 @@ export function correctOrthography(
     sentenceWords.filter((w) => w.length > 1 && w === w.toUpperCase() && w !== w.toLowerCase()),
   );
   const borrowed = unique(sentenceWords.filter((w) => w.length >= 4).map(simple));
+  const teamWords = teamFrench(decisions);
   s = s.replace(regex('{L}+'), (found) => {
     let word = found;
     if (word === word.toUpperCase() && word !== word.toLowerCase()) {
@@ -306,7 +334,7 @@ export function correctOrthography(
       if (word.length > 1 || shouting) word = word.toLowerCase();
     }
     if (letters.length === 0) return word;
-    const length = frenchPart(word, borrowed, rules?.terminaisons ?? []);
+    const length = frenchPart(word, borrowed, rules?.terminaisons ?? [], teamWords);
     if (length > 0) {
       recognized.push(word);
       return aside.put(word.slice(0, length)) + word.slice(length);
