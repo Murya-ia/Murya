@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hearFrench } from './emprunts';
+import { hearFrench, prepareFrench } from './emprunts';
 import { readFrench, readLocal } from './lecture';
 
 const heard = (word: string, sentence?: string[]) =>
@@ -66,5 +66,10 @@ describe('un mot français écrit comme on l’entend', () => {
   it('est moins prudent avec un mot de la phrase française affichée', () => {
     expect(heard('robu')).toEqual([]);
     expect(heard('robu', ['robe', 'rouge'])).toEqual(['robu < robe']);
+  });
+
+  it('se prépare par petits morceaux, sans rien changer', () => {
+    expect([...prepareFrench()].length).toBeGreaterThan(10);
+    expect(heard('kwizino')).toEqual(['cuisino < cuisine']);
   });
 });

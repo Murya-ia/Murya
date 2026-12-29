@@ -18,7 +18,7 @@ import { isAddingWord } from '../components/AjoutMot';
 import { ImageQuestion } from '../components/ImageQuestion';
 import { TitreAvecAjout } from '../components/MotsSignales';
 import { TexteForm } from '../components/TexteForm';
-import { useDecidedWords, type Decision as MotDecide } from '../lib/motsDecides';
+import { useDecidedWords, usePreparedWords, type Decision as MotDecide } from '../lib/motsDecides';
 import { errorText, useTeam } from '../lib/team';
 import { ownRecruits, type ReviewCounts } from './AccueilPage';
 import { TextesValides } from './TextesValides';
@@ -115,6 +115,7 @@ export function EcoutePage() {
   // Audios passés pendant cette séance : la file ne les repropose pas.
   const skipped = useRef<Record<Queue, string[]>>({ premiere: [], doute: [], double: [] });
   const { decisions, reload } = useDecidedWords();
+  usePreparedWords();
   // Un texte s'écrit : « + Ajouter un mot » est alors sous la case, et connaît le mot touché.
   const [writing, setWriting] = useState(false);
 

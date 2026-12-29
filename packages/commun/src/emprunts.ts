@@ -32,6 +32,8 @@ interface Source {
   exact: (key: string) => FrenchWord[];
   /** Ceux qui l'ont à une lettre près. */
   close: (key: string) => FrenchWord[];
+  /** Ce qui reste à préparer, morceau par morceau. */
+  prepare?: (() => unknown)[];
   /** Lettres qu'un son doit avoir pour que le même son ne soit pas un hasard. */
   same: number;
   /** Pareil, à une lettre près. */
@@ -114,7 +116,7 @@ const firstSound = (word: string) =>
     .replace(/[^bdfklmnprtvx]/, 'a');
 
 /** Une longue liste : préparée par morceaux, un téléphone modeste n'a pas à tout lire d'un coup. */
-function longList(words: string[]): Pick<Source, 'exact' | 'close'> {
+function longList(words: string[]): Pick<Source, 'exact' | 'close' | 'prepare'> {
   const parts = new Map<string, string[]>();
   for (const word of words) {
     const list = parts.get(firstSound(word));
@@ -122,12 +124,13 @@ function longList(words: string[]): Pick<Source, 'exact' | 'close'> {
     else parts.set(firstSound(word), [word]);
   }
   const ready = new Map<string, BySound>();
+  const soundsOf = (part: string) => {
+    if (!ready.has(part)) ready.set(part, bySound(parts.get(part) ?? [], false));
+    return ready.get(part)!;
+  };
   return {
-    exact: (key) => {
-      const part = firstSound(key);
-      if (!ready.has(part)) ready.set(part, bySound(parts.get(part) ?? [], false));
-      return ready.get(part)!.get(key) ?? [];
-    },
+    exact: (key) => soundsOf(firstSound(key)).get(key) ?? [],
+    prepare: [...parts.keys()].map((part) => () => soundsOf(part)),
     // 26 000 mots : une lettre d'écart y serait presque toujours un hasard.
     close: () => [],
   };
@@ -145,6 +148,17 @@ function frenchLists(): Source[] {
     ];
   }
   return lists;
+}
+
+/** Prépare les listes à l'avance, un morceau à chaque pas. */
+export function* prepareFrench(): Generator<void> {
+  for (const { prepare = [] } of frenchLists()) {
+    yield;
+    for (const step of prepare) {
+      step();
+      yield;
+    }
+  }
 }
 
 /** Ce que la langue ajoute à un mot français : ses terminaisons, ou une voyelle (« lampi »). */

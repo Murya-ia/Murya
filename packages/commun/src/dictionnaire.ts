@@ -19,7 +19,7 @@
 
 import dictionary from './dictionnaire-dje.json';
 import { distance } from './distance';
-import { hearFrench, type Heard } from './emprunts';
+import { hearFrench, prepareFrench, type Heard } from './emprunts';
 import { FRENCH_MARK, SOUND_MARK } from './marques';
 import { readNote } from './origine';
 import {
@@ -336,6 +336,18 @@ export function adviseSpelling(
     inconnus: [...unknown.values()],
     francais: [...borrowedWords].map(([mot, origine]) => ({ mot, origine })),
   };
+}
+
+/** Prépare le dictionnaire et les listes françaises à l'avance, un morceau à chaque pas : le
+ *  premier texte n'attend pas, même sur un téléphone modeste. */
+export function* prepareWords(language: string): Generator<void> {
+  if (!wordsOf(language)) return;
+  yield;
+  frenchForms();
+  yield;
+  adviseText('a', language);
+  yield;
+  yield* prepareFrench();
 }
 
 /**

@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { readNote, writeNote, type DecidedWord, type WordNote } from '@murya/commun';
+import { prepareWords, readNote, writeNote, type DecidedWord, type WordNote } from '@murya/commun';
 import { errorText, useTeam } from './team';
 
 export interface Decision extends DecidedWord {
@@ -52,6 +52,19 @@ export function useDecidedWords(): { decisions: Decision[] | null; reload: () =>
     void reload();
   }, [reload]);
   return { decisions, reload };
+}
+
+/** Prépare le dictionnaire pendant que la personne écoute : rien ne bloque quand elle écrit. */
+export function usePreparedWords() {
+  const { langue } = useTeam();
+  useEffect(() => {
+    const steps = prepareWords(langue.code);
+    const next = () => {
+      if (!steps.next().done) timer = setTimeout(next, 80);
+    };
+    let timer = setTimeout(next, 800);
+    return () => clearTimeout(timer);
+  }, [langue.code]);
 }
 
 /** Un mot sans rien de neuf à en dire garde ce que l'équipe en savait déjà. */
