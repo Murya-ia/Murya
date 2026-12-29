@@ -15,6 +15,7 @@ interface Case {
   decisions?: DecidedWord[];
   attendu: string;
   a_verifier?: string[];
+  francais_reconnus?: string[];
 }
 
 // Les mêmes exemples sont vérifiés côté export (worker/tests/test_orthographe.py).
@@ -26,6 +27,7 @@ describe("règles d'écriture (exemples communs avec l'export)", () => {
     });
     expect(result.texte).toBe(c.attendu);
     expect(result.a_verifier).toEqual(c.a_verifier ?? []);
+    if (c.francais_reconnus) expect(result.francais).toEqual(c.francais_reconnus);
   });
 
   it.each(cases as Case[])('$cas : corriger deux fois ne change plus rien', (c) => {
@@ -70,7 +72,7 @@ describe('orthographyAlerts (import de phrases)', () => {
     expect(orthographyAlerts('Nẽ ga ka.')).toEqual(['on écrit a̰ ḛ ḭ o̰ ṵ, pas ã ẽ ĩ õ ũ']);
     expect(orthographyAlerts('A bang.')[0]).toMatch(/^on écrit ŋ, pas ng/);
     expect(orthographyAlerts('kə', 'kby')[0]).toMatch(/^on écrit ǝ/);
-    expect(orthographyAlerts('été', 'kby')).toEqual(['signes inattendus : é']);
+    expect(orthographyAlerts('kéla', 'kby')).toEqual(['signes inattendus : é']);
     expect(orthographyAlerts('A ga koy  habu.')).toEqual([
       'espaces, apostrophes ou signes à remettre en ordre',
     ]);

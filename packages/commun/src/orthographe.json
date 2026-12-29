@@ -5,7 +5,10 @@
     "{L} = une lettre, {V} = une voyelle, $1 = la première partie entre parenthèses. N'utiliser que ce qui se lit pareil en JavaScript et en Python.",
     "« si » : la règle ne sert que si le texte de départ contient ce motif.",
     "« exemple » : un mot mal écrit, montré dans l'espace équipe avec sa correction.",
-    "« a_relire » : ce qui reste après les règles et qu'une personne doit regarder (souvent un mot français).",
+    "« a_relire » : ce qui reste après les règles et qu'une personne doit regarder.",
+    "Les mots français ne sont pas des fautes : ceux de mots-francais.json, ceux de la phrase française et ceux marqués [fr]…[/fr] ne changent jamais.",
+    "« semble_francais » : un mot inconnu qui a l'air français. Les règles n'y touchent pas : une personne le regarde.",
+    "« terminaisons » : ce que la langue ajoute à la fin d'un mot, aussi à un mot français (« voisin » → « voisino », « voisiney »).",
     "Après un changement : compléter orthographe.cas.json, puis lancer les tests des deux côtés.",
     "Zarma : règles tirées de l'arrêté 0215 (1999), vérifiées sur 1,6 million de mots zarma (docs/architecture.md, « Orthographe »)."
   ],
@@ -16,7 +19,43 @@
   "langues": {
     "dje": {
       "alphabet": "a-z\\u014b\\u0272\\u1e1b\\u1e2d\\u1e75\\u0330",
-      "gardes": ["YouTube", "iPhone", "Airtel", "Niamey", "Dosso", "Tahoua"],
+      "gardes": [
+        "YouTube",
+        "iPhone",
+        "Airtel",
+        "Niamey",
+        "Dosso",
+        "Tahoua",
+        "Tillabéri",
+        "Téra",
+        "Ouallam",
+        "Filingué",
+        "Ayorou",
+        "Tchad",
+        "Bénin",
+        "Cotonou",
+        "Ouagadougou",
+        "Nigéria",
+        "Algérie",
+        "Sénégal"
+      ],
+      "semble_francais": "[vxœæèêëç]|é(?={L})|(?<!t)ch|[st]h|ck|e[au]|(?:[bdfkpstz]|(?<!n)g)(?!{L})",
+      "terminaisons": [
+        "yaŋey",
+        "yaŋo",
+        "yangey",
+        "yango",
+        "yaŋ",
+        "yang",
+        "yan",
+        "wey",
+        "wo",
+        "ey",
+        "aa",
+        "oo",
+        "a",
+        "o"
+      ],
       "a_relire": "[vxœæ]|[cst]h|ck|a[eiou]|e[aiou]|i[aeou]|o[aeiu]|u[aeio]|(?<!{L})ama(?!{L})",
       "regles": [
         {

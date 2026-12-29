@@ -15,6 +15,8 @@ def test_exemples_communs_avec_l_espace_equipe(case):
     result = correct(case["texte"], case["langue"], case.get("decisions", ()), case.get("francais"))
     assert result.texte == case["attendu"]
     assert result.a_verifier == case.get("a_verifier", [])
+    if "francais_reconnus" in case:
+        assert result.francais == case["francais_reconnus"]
     # Corriger deux fois ne change plus rien.
     again = correct(case["attendu"], case["langue"], case.get("decisions", ()), case.get("francais"))
     assert again.texte == case["attendu"]

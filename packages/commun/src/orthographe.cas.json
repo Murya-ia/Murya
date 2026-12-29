@@ -38,8 +38,8 @@
   {
     "cas": "La majuscule est gardée",
     "langue": "dje",
-    "texte": "Tchad ra, Djibo nda Ouma.",
-    "attendu": "Cad ra, Jibo nda Uma."
+    "texte": "Tchala ra, Djibo nda Ouma.",
+    "attendu": "Cala ra, Jibo nda Uma."
   },
   {
     "cas": "ou à côté d'une voyelle → w",
@@ -116,8 +116,8 @@
   {
     "cas": "Pas d'accents en zarma",
     "langue": "dje",
-    "texte": "A gâ koy hàbu, ay dɔ́, garçon",
-    "attendu": "A ga koy habu, ay do, garson"
+    "texte": "A gâ koy hàbu, ay dɔ́, a gaté",
+    "attendu": "A ga koy habu, ay do, a gate"
   },
   {
     "cas": "Deux voyelles différentes ne se suivent pas",
@@ -134,8 +134,8 @@
   {
     "cas": "ss, gu, qu, ph",
     "langue": "dje",
-    "texte": "bissa, guinde, quintal, telephone",
-    "attendu": "Bisa, ginde, kintal, telefone"
+    "texte": "bissa, guinde, quintal, Moustapha",
+    "attendu": "Bisa, ginde, kintal, Mustafa"
   },
   {
     "cas": "kan, yan, aran… → kaŋ, yaŋ, araŋ…",
@@ -232,12 +232,12 @@
     "attendu": "A kaa."
   },
   {
-    "cas": "Un mot français de la phrase est gardé, à vérifier",
+    "cas": "Un mot français de la phrase est gardé tel quel",
     "langue": "dje",
     "texte": "réseau wo si kan, voisino ne",
     "francais": "Le réseau est coupé, dit le voisin.",
     "attendu": "Réseau wo si kaŋ, voisino ne.",
-    "a_verifier": ["mots à vérifier : réseau, voisino"]
+    "francais_reconnus": ["réseau", "voisino"]
   },
   {
     "cas": "Un mot du français qui suit déjà les règles ne gêne pas",
@@ -247,12 +247,120 @@
     "attendu": "Ramadan hane."
   },
   {
+    "cas": "Un mot français n'est pas une faute, même sans la phrase française",
+    "langue": "dje",
+    "texte": "Ay voisin kaa, fenêtre di nda porte di.",
+    "attendu": "Ay voisin kaa, fenêtre di nda porte di.",
+    "francais_reconnus": ["voisin", "fenêtre", "porte"]
+  },
+  {
+    "cas": "Un mot français n'est pas une faute, même sans la phrase française",
+    "langue": "dje",
+    "texte": "école ra, téléphone wo, photo, réunion, marché, hôpital",
+    "attendu": "École ra, téléphone wo, photo, réunion, marché, hôpital",
+    "francais_reconnus": ["école", "téléphone", "photo", "réunion", "marché", "hôpital"]
+  },
+  {
+    "cas": "Un mot français écrit sans ses accents",
+    "langue": "dje",
+    "texte": "ay telephone nda reseau wo",
+    "attendu": "Ay telephone nda reseau wo",
+    "francais_reconnus": ["telephone", "reseau"]
+  },
+  {
+    "cas": "Le pluriel et les verbes français",
+    "langue": "dje",
+    "texte": "voitures, a demandé, i na gagner",
+    "attendu": "Voitures, a demandé, i na gagner",
+    "francais_reconnus": ["voitures", "demandé", "gagner"]
+  },
+  {
+    "cas": "Les petits mots du français",
+    "langue": "dje",
+    "texte": "mais ay ga koy parce que quoi",
+    "attendu": "Mais ay ga koy parce que quoi",
+    "francais_reconnus": ["mais", "parce", "quoi"]
+  },
+  {
+    "cas": "Un mot français avec une terminaison zarma : seule la terminaison suit les règles",
+    "langue": "dje",
+    "texte": "voisiney nda voituro, machineyang, voisinwo",
+    "attendu": "Voisiney nda voituro, machineyaŋ, voisinwo",
+    "francais_reconnus": ["voisiney", "voituro", "machineyang", "voisinwo"]
+  },
+  {
+    "cas": "« tch » dans la phrase ne change pas les mots français",
+    "langue": "dje",
+    "texte": "tchino ra, café nda carte",
+    "attendu": "Cino ra, café nda carte",
+    "francais_reconnus": ["café", "carte"]
+  },
+  {
+    "cas": "Un nom propre n'est pas pris pour du français",
+    "langue": "dje",
+    "texte": "Moussa ga koy",
+    "attendu": "Musa ga koy"
+  },
+  {
+    "cas": "Un mot inconnu qui a l'air français reste comme il est, à vérifier",
+    "langue": "dje",
+    "texte": "a na décès fo te",
+    "attendu": "A na décès fo te",
+    "a_verifier": ["mots à vérifier : décès"]
+  },
+  {
+    "cas": "Un mot marqué [fr] ne change jamais",
+    "langue": "dje",
+    "texte": "ay [fr]cour[/fr] ra, [fr]mousse[/fr]o",
+    "attendu": "Ay [fr]cour[/fr] ra, [fr]mousse[/fr]o"
+  },
+  {
+    "cas": "Un mot marqué [fr] ne change jamais, même s'il est dans les mots décidés",
+    "langue": "dje",
+    "texte": "école, [ FR ] école [ /fr ]",
+    "decisions": [
+      {
+        "word": "lokkol",
+        "chosen_spelling": "lokkol",
+        "rejected_variants": ["école"]
+      }
+    ],
+    "attendu": "Lokkol, [fr]école[/fr]"
+  },
+  {
+    "cas": "Majuscule et ponctuation autour des marques",
+    "langue": "dje",
+    "texte": "[fr]tour[/fr] wo no. [fr]mai[/fr] ra",
+    "francais": "C'est le tour. En mai.",
+    "attendu": "[fr]Tour[/fr] wo no. [fr]Mai[/fr] ra."
+  },
+  {
+    "cas": "Les bruits marqués restent",
+    "langue": "dje",
+    "texte": "[Rire] ay kaa [bruit] kang [inaudible]",
+    "attendu": "[rire] Ay kaa [bruit] kaŋ [inaudible]"
+  },
+  {
+    "cas": "Pas de second point après une marque",
+    "langue": "dje",
+    "texte": "ay kaa. [rire]",
+    "francais": "Je suis venu.",
+    "attendu": "Ay kaa. [rire]"
+  },
+  {
+    "cas": "Une marque vide disparaît, une marque ouverte se voit",
+    "langue": "dje",
+    "texte": "ay [fr][/fr]kaa [fr]fo",
+    "attendu": "Ay kaa [fr]fo",
+    "a_verifier": ["signes inattendus : [ ]"]
+  },
+  {
     "cas": "Ce qu'une personne doit regarder",
     "langue": "dje",
-    "texte": "ama a ga ba 20 vélo @",
-    "attendu": "Ama a ga ba 20 velo @",
+    "texte": "ama a ga ba 20 kaéro @",
+    "attendu": "Ama a ga ba 20 kaéro @",
     "a_verifier": [
-      "mots à vérifier : ama, velo",
+      "mots à vérifier : kaéro, ama",
       "chiffres à écrire en lettres : 20",
       "signes inattendus : @"
     ]
@@ -318,6 +426,13 @@
     "langue": "kby",
     "texte": "kə kar̵a ɲa bang",
     "attendu": "Kǝ kaɍa nya bang"
+  },
+  {
+    "cas": "Kanouri : un mot français n'est pas une faute",
+    "langue": "kby",
+    "texte": "kə téléphone",
+    "attendu": "Kǝ téléphone",
+    "francais_reconnus": ["téléphone"]
   },
   {
     "cas": "Tamasheq : les vraies lettres de l'arrêté",

@@ -4,6 +4,10 @@ Les règles sont dans UN SEUL fichier, packages/commun/src/orthographe.json, lu 
 l'espace équipe (packages/commun/src/orthography.ts, qui fait exactement les mêmes étapes).
 Les deux programmes sont vérifiés sur la même liste d'exemples (orthographe.cas.json) : un
 changement ici se fait aussi là-bas.
+
+Les gens mélangent leur langue et le français : ce n'est pas une faute. Un mot français reste
+exactement comme l'équipe l'a écrit, qu'il soit marqué [fr]…[/fr], dans la phrase française, ou
+dans la liste mots-francais.json.
 """
 
 from __future__ import annotations
@@ -17,6 +21,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 RULES_FILE = Path(__file__).resolve().parents[2] / "packages" / "commun" / "src" / "orthographe.json"
+FRENCH_FILE = RULES_FILE.with_name("mots-francais.json")
 
 DECIDED = "mots décidés par l'équipe"
 
@@ -24,6 +29,10 @@ DECIDED = "mots décidés par l'équipe"
 SPACE = r"[\t\n\r\f\v \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+"
 APOSTROPHE = r"[\u2018\u2019\u02bc\u0060\u00b4\u2032]"
 INVISIBLE = r"[\u00ad\u200b-\u200f\u2060\ufeff\ue000-\uf8ff]"
+#: Marques de l'équipe : mot français, et ce qu'on entend à côté des mots.
+FRENCH_TAG = r"\[ *(/?) *fr *\]"
+FRENCH_MARK = r"\[fr\] *((?:(?!\[/?fr\]).)*?) *\[/fr\]"
+SOUND_MARK = r"\[ *(bruit|rire|inaudible) *\]"
 PUNCTUATION = r" .,;:!?'\u2026\u00ab\u00bb\u201c\u201d\u0022()\-\u2013\u20140-9\ue000-\uf8ff"
 
 
@@ -32,8 +41,10 @@ class Corrected:
     texte: str
     #: Ce qui a été corrigé (« on_ecrit » des règles qui ont servi), dans l'ordre.
     regles: list[str] = field(default_factory=list)
-    #: Ce qu'une personne doit regarder : mot français ?, chiffre, signe inattendu.
+    #: Ce qu'une personne doit regarder : mot inconnu, chiffre, signe inattendu.
     a_verifier: list[str] = field(default_factory=list)
+    #: Mots français reconnus, pas encore marqués [fr], tels qu'ils sont écrits.
+    francais: list[str] = field(default_factory=list)
 
 
 class _Aside:
@@ -129,6 +140,44 @@ def _simple(word: str) -> str:
     return "".join(c for c in parts if not "\u0300" <= c <= "\u036f")
 
 
+@lru_cache(maxsize=None)
+def _french_words() -> tuple[frozenset[str], tuple[str, ...]]:
+    """Les mots de mots-francais.json, sans accents, et les terminaisons des verbes en « -er »."""
+    data = json.loads(FRENCH_FILE.read_text(encoding="utf-8"))
+    words = frozenset(_simple(word) for text in data["mots"].values() for word in text.split(" "))
+    return words, tuple(data["verbes_en_er"])
+
+
+def _in_french_list(word: str) -> bool:
+    """« Voisins », « demandé » : le mot de la liste, son pluriel, ou une forme de son verbe."""
+    words, endings = _french_words()
+    if word in words or (len(word) > 4 and word[-1] in "sx" and word[:-1] in words):
+        return True
+    return any(
+        word.endswith(end) and len(word) - len(end) >= 3 and word[: len(word) - len(end)] + "er" in words
+        for end in endings
+    )
+
+
+def _french_part(word: str, sentence: tuple[str, ...], endings: Iterable[str]) -> int:
+    """Longueur du mot français au début de ce mot, 0 sinon : 6 pour « voisino » (« voisin », et la
+    terminaison zarma « o », qui suit les règles). `sentence` : les mots de la phrase française."""
+    simple = _simple(word)
+    if _in_french_list(simple):
+        return len(word)
+    for end in endings:
+        if word.lower().endswith(end):
+            stem = _simple(word[: len(word) - len(end)])
+            if len(stem) >= 5 and (_in_french_list(stem) or _in_french_list(stem + "e")):
+                return len(word) - len(end)
+    return len(word) if sentence and simple.startswith(sentence) else 0
+
+
+def without_marks(text: str) -> str:
+    """Le texte sans [fr], [/fr], [bruit], [rire] ni [inaudible]."""
+    return clean(_regex(SOUND_MARK).sub(" ", _regex(FRENCH_TAG).sub("", text)))
+
+
 def _letter_rules(text: str, rules: list[dict[str, Any]]) -> tuple[str, list[str]]:
     """Règles de lettres, dans l'ordre du fichier : texte corrigé, et règles qui ont servi."""
     s = text
@@ -152,11 +201,14 @@ def correct(
 ) -> Corrected:
     """Remet un texte selon les règles de sa langue et les mots décidés par l'équipe.
 
-    `french` : la phrase française, si on l'a. Elle sert à reconnaître les mots français restés
-    dans le texte (gardés, à vérifier), les sigles, et à mettre la ponctuation de fin."""
+    `french` : la phrase française, si on l'a. Elle aide à reconnaître les mots français dits dans
+    la langue (gardés tels quels), les sigles, et à mettre la ponctuation de fin."""
     language_rules = load_rules()["langues"].get(language, {})
     letters: list[dict[str, Any]] = language_rules.get("regles", [])
     odd = _regex(language_rules["a_relire"]) if "a_relire" in language_rules else None
+    looks_french = (
+        _regex(language_rules["semble_francais"]) if "semble_francais" in language_rules else None
+    )
     word_regex = _regex("{L}+")
     french = clean(french or "")
     french_words = word_regex.findall(french)
@@ -164,6 +216,14 @@ def correct(
     aside = _Aside(0xE000)
     decided = False
     to_check: list[str] = []
+    recognized: list[str] = []
+
+    # 0. Ce que l'équipe a marqué : un mot [fr]…[/fr] ne change jamais, même pas par un mot décidé.
+    s = _regex(FRENCH_TAG).sub(lambda m: f"[{m.group(1)}fr]", s)
+    s = _regex(FRENCH_MARK).sub(
+        lambda m: aside.put(f"[fr]{m.group(1)}[/fr]") if m.group(1) else "", s
+    )
+    s = _regex(SOUND_MARK).sub(lambda m: aside.put(f"[{m.group(1).lower()}]"), s)
 
     # 1. Mots décidés par l'équipe : la bonne écriture, à l'abri des règles de lettres.
     decided_regex, table = _decided_words(json.dumps(list(decisions)))
@@ -180,7 +240,8 @@ def correct(
         s = decided_regex.sub(decide, s)
 
     # 2. Noms gardés tels quels ; mots TOUT EN MAJUSCULES (un sigle de la phrase française reste,
-    #    le reste passe en minuscules) ; mots français de la phrase : gardés, à vérifier.
+    #    le reste passe en minuscules) ; mots français : gardés tels quels. Un mot inconnu qui a
+    #    l'air français reste aussi comme il est, et une personne le regarde.
     for name in language_rules.get("gardes", []):
         s = _regex("(?<!{L})" + name + "(?!{L})").sub(lambda _: aside.put(name), s)
     shouting = s == s.upper()
@@ -194,8 +255,14 @@ def correct(
                 return aside.put(word)
             if len(word) > 1 or shouting:
                 word = word.lower()
-        if odd and borrowed and _simple(word).startswith(borrowed):
-            if odd.search(word) or _letter_rules(word, letters)[1]:
+        if not letters:
+            return word
+        length = _french_part(word, borrowed, language_rules.get("terminaisons", ()))
+        if length:
+            recognized.append(word)
+            return aside.put(word[:length]) + word[length:]
+        if looks_french and looks_french.search(word):
+            if (odd and odd.search(word)) or _letter_rules(word, letters)[1]:
                 to_check.append(word)
                 return aside.put(word)
         return word
@@ -224,7 +291,10 @@ def correct(
             checks.append("signes inattendus : " + " ".join(dict.fromkeys(signs)))
 
     # 5. Majuscule au début et après . ? ! (sauf « iPhone ») ; ponctuation de la phrase française.
-    s = _regex(r"(^|[?!] |[^.]\. )([\u0022'(\u00ab]?)({L})({L}*)").sub(
+    s = _regex(
+        r"(^|[?!](?:\[/fr\])? |[^.]\.(?:\[/fr\])? )"
+        r"((?:\[[a-z]+\] )*[\u0022'(\u00ab]?(?:\[fr\])?)({L})({L}*)"
+    ).sub(
         lambda m: m.group(0)
         if m.group(4) != m.group(4).lower()
         else m.group(1) + m.group(2) + m.group(3).upper() + m.group(4),
@@ -232,6 +302,8 @@ def correct(
     )
     if s and french[-1:] in {".", "?", "!"}:
         s = _regex(r"[ ,;:\-]+$").sub("", s)
-        if not _regex(r"[.?!\u2026][\u0022')\u00bb]*$").search(s):
+        if not _regex(r"[.?!\u2026](?:[\u0022')\u00bb]| ?\[/?[a-z]+\])*$").search(s):
             s += french[-1:]
-    return Corrected(texte=s, regles=used, a_verifier=checks)
+    # Un mot très court (« ou », « pas ») ne prouve rien : on ne propose pas de le marquer.
+    shown = list(dict.fromkeys(word for word in recognized if len(word) >= 4))
+    return Corrected(texte=s, regles=used, a_verifier=checks, francais=shown)
