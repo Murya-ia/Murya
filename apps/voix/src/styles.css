@@ -515,7 +515,7 @@ select:focus-visible {
 .panneau h1 {
   margin-top: 6px;
   font-size: 2rem;
-  font-size: clamp(1.6rem, 8.3vw, 2.7rem);
+  font-size: clamp(1.5rem, 7.9vw, 2.7rem);
 }
 
 .panneau > p {
