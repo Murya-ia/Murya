@@ -16,11 +16,14 @@ import {
 } from '../data/session';
 import { useT } from '../i18n/i18n';
 import { useOnline } from '../ui/Banner';
+import { Confettis } from '../ui/Confettis';
+import { CountUp } from '../ui/CountUp';
 import { ErrorMessage } from '../ui/ErrorMessage';
 import { GroupProgress } from '../ui/GroupProgress';
 import { InviteSomeone } from '../ui/InviteSomeone';
 import { KeepPlace } from '../ui/KeepPlace';
 import { ListenButton } from '../ui/ListenButton';
+import { Collection } from '../ui/Objets';
 import { MessageScreen } from './MessageScreen';
 import { RecordScreen } from './RecordScreen';
 import { useScrollToTop } from '../ui/useScrollToTop';
@@ -252,9 +255,12 @@ function EndScreen({
     setBusy(false);
   }
 
+  // Le nombre en très grand, au milieu de sa phrase.
+  const [before, after] = t('fin.texte', { n: '|' }).split('|');
   return (
     <MessageScreen
       mascotte="bravo"
+      decor={<Confettis />}
       title={t('fin.titre')}
       action={
         next
@@ -264,25 +270,29 @@ function EndScreen({
                 : t(next === 1 ? 'fin.encore_une' : 'fin.encore', { n: next }),
               onClick: () => void more(),
               disabled: busy || sending,
+              icon: 'micro',
             }
           : undefined
       }
       footer={
         <>
           <ErrorMessage error={error} />
-          {invite && (
-            <>
-              <h2>{t('partage.titre')}</h2>
-              <InviteSomeone path={invite} />
-            </>
-          )}
-          <h2>{t('place.titre')}</h2>
+          {group && <GroupProgress group={group} />}
+          {total > 0 && <Collection total={total} />}
+          {invite && <InviteSomeone path={invite} />}
           <KeepPlace token={token} />
         </>
       }
     >
-      {total > 1 && <p>{t('fin.texte', { n: total })}</p>}
-      {group && <GroupProgress group={group} />}
+      {total > 1 && (
+        <p className="total">
+          {before}
+          <strong>
+            <CountUp value={total} />
+          </strong>
+          {after}
+        </p>
+      )}
       {next === 0 && !sending && <p>{t('fin.plus_de_phrases')}</p>}
       {next !== undefined && next > 0 && !sending && <p>{t('fin.choix')}</p>}
       {sending && (

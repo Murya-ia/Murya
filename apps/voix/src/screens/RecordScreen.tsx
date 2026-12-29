@@ -1,10 +1,11 @@
 // Écran d'enregistrement (spec §3.6), utilisé pour une série et pour les phrases à refaire.
 //   - en haut, toujours visible : combien de phrases il reste ;
-//   - la phrase en très gros, un gros bouton Enregistrer / Stop, une barre de niveau ;
+//   - la gazelle tient la phrase, en très gros ; un gros bouton Enregistrer / Stop, et la voix qui
+//     se voit de chaque côté ;
 //   - arrêt automatique à 20 s (plus tard pour « Parler librement ») ;
 //   - après Stop : Réécouter, Recommencer, Valider ; vérifications instantanées (§6.1) ;
 //   - Valider range l'audio dans le téléphone et passe tout de suite à la phrase suivante :
-//     l'envoi se fait en arrière-plan (file d'envoi) ;
+//     l'envoi se fait en arrière-plan (file d'envoi), pendant que la gazelle encourage ;
 //   - pause conseillée toutes les 50 phrases.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -33,14 +34,18 @@ import { isOffline, type Sentence, type Session } from '../data/session';
 import { useT, type TextKey } from '../i18n/i18n';
 import { inLanguage } from '../i18n/langues';
 import { hostApp, iphoneBrowser, isChrome, phoneKind } from '../phone';
+import { Confettis } from '../ui/Confettis';
 import { Icon } from '../ui/icons';
 import { KeepPlaceToggle } from '../ui/KeepPlace';
 import { LevelMeter, type ShowLevel } from '../ui/LevelMeter';
-import { Mascotte } from '../ui/Mascotte';
+import { Mascotte, type HumeurMascotte } from '../ui/Mascotte';
 import { ModelButton } from '../ui/ModelButton';
 import { OpenElsewhere } from '../ui/OpenElsewhere';
+import { Pastille } from '../ui/Pastille';
+import { vibrate } from '../ui/press';
 import { QuestionImage } from '../ui/QuestionImage';
 import { Remaining } from '../ui/Remaining';
+import { Scene } from '../ui/Scene';
 
 /** Fréquence des voix variées (spec §4.1). La voix principale garde celle du téléphone (§4.2). */
 const VARIED_RATE = 16_000;
@@ -48,6 +53,9 @@ const VARIED_RATE = 16_000;
 const ATTEMPTS_BEFORE_OVERRIDE = 2;
 /** Le micro ne s'ouvre pas : après ce délai, on rappelle que le téléphone pose une question. */
 const PERMISSION_HINT_MS = 3000;
+/** Le mot d'encouragement après « Valider » : il passe, sans jamais faire attendre. */
+const CHEER_MS = 1900;
+const CHEERS = 5;
 
 type Phase = 'pret' | 'ouverture' | 'enregistrement' | 'traitement' | 'resultat' | 'pause';
 export type RecordMode = 'lot' | 'refaire';
@@ -120,8 +128,10 @@ export function RecordScreen({
   const [validatedHere, setValidatedHere] = useState(0);
   // Prise coupée par un appel, l'écran éteint ou une autre application.
   const [interrupted, setInterrupted] = useState(false);
+  const [cheer, setCheer] = useState<string | null>(null);
 
   const meter = useRef<ShowLevel>(null);
+  const gazelle = useRef<HTMLDivElement>(null);
   const recorder = useRef<Recorder | null>(null);
   const saving = useRef(false);
   const recording = useRef(false);
@@ -173,6 +183,12 @@ export function RecordScreen({
   }, [phase]);
 
   useEffect(() => {
+    if (!cheer) return;
+    const timer = setTimeout(() => setCheer(null), CHEER_MS);
+    return () => clearTimeout(timer);
+  }, [cheer]);
+
+  useEffect(() => {
     if (phase !== 'ouverture') return;
     const timer = setTimeout(() => setHint(true), PERMISSION_HINT_MS);
     return () => {
@@ -193,6 +209,7 @@ export function RecordScreen({
     setSkipError(null);
     setInterrupted(false);
     setTake(null);
+    setCheer(null);
     try {
       if (!recorder.current?.usable) {
         releaseMicrophone();
@@ -286,7 +303,17 @@ export function RecordScreen({
       createdAt: Date.now(),
     });
     saving.current = false;
+    vibrate(18);
+    setCheer(cheerFor(done.size + 1));
     next(current.id, validatedHere + 1);
+  }
+
+  /** Le mot de la gazelle : les moments importants d'abord, sinon chacun son tour. */
+  function cheerFor(doneCount: number): string {
+    const total = sentences.length;
+    if (total >= 6 && doneCount === Math.ceil(total / 2)) return t('encouragement.moitie');
+    if (total >= 8 && total - doneCount === 3) return t('encouragement.presque', { n: 3 });
+    return t(`encouragement.${(validatedHere % CHEERS) + 1}` as TextKey);
   }
 
   async function skip() {
@@ -313,11 +340,13 @@ export function RecordScreen({
   if (phase === 'pause') {
     return (
       <main className="page centre-vertical">
-        <Mascotte humeur="repos" taille={120} />
+        <Scene humeur="repos" />
         <h1>{t('enregistrement.pause_titre')}</h1>
         <p>{t('enregistrement.pause_texte')}</p>
-        {remaining > 0 && <Remaining count={remaining} />}
-        <button onClick={() => setPhase('pret')}>{t('commun.continuer')}</button>
+        {remaining > 0 && <Remaining count={remaining} badge />}
+        <button className="principal" onClick={() => setPhase('pret')}>
+          {t('commun.continuer')} <Pastille />
+        </button>
       </main>
     );
   }
@@ -338,91 +367,148 @@ export function RecordScreen({
         ? 'repetition.consigne'
         : 'enregistrement.lisez';
 
+  const percent = (100 * (position - 1)) / sentences.length;
+  const speaking = phase === 'enregistrement';
+  // La première seconde sert de silence avant la voix : on le dit, au lieu de le reprocher après.
+  const waiting = speaking && elapsed < 1;
+  const good = take?.problems.length === 0;
+  const humeur: HumeurMascotte = cheer
+    ? 'bravo'
+    : speaking && !waiting
+      ? 'ecoute'
+      : phase === 'resultat'
+        ? good
+          ? 'bravo'
+          : 'oups'
+        : 'pret';
+
   return (
     <main className="page ecran-enregistrement">
-      <div className="progression">
+      <header className="bandeau-vert">
         <div className="progression-texte">
           <Remaining count={remaining} />
-          <span>
+          <span className="jeton">
             {t(mode === 'refaire' ? 'enregistrement.a_refaire' : 'enregistrement.progression', {
               n: position,
               total: sentences.length,
             })}
           </span>
         </div>
-        <progress max={sentences.length} value={position - 1} />
-      </div>
+        <div className="piste">
+          <progress max={sentences.length} value={position - 1} />
+          <div className="piste-fond" />
+          <div className="piste-course">
+            <div className="piste-remplie" style={{ width: `calc(${percent}% + 22px)` }} />
+            <div className="piste-gazelle" style={{ left: `${percent}%` }}>
+              <Mascotte cadre="tete" humeur={cheer ? 'bravo' : 'pret'} taille={44} />
+            </div>
+          </div>
+          <span className="piste-but">
+            <Icon name="drapeau" size={18} />
+          </span>
+        </div>
+      </header>
 
-      {isFree && <h1 className="titre-libre">{t('libre.titre')}</h1>}
-      <p className="aide">{t(consigne, { langue: inLanguage(voiceLanguage) })}</p>
-      {isFree && current.image && <QuestionImage api={api} sentenceId={current.id} />}
-      <p
-        className={`phrase${isPrompt ? ' prompt-oral' : ''}${isFree ? ' question' : ''}`}
-        lang={isPrompt || isFree ? 'fr' : voiceLanguage}
-      >
-        {current.texte}
-      </p>
-      {isPrompt && <p className="aide traduire-rappel">{t('traduction.rappel')}</p>}
-      {isFree && <p className="aide traduire-rappel">{t('libre.rappel')}</p>}
+      <div className="pancarte">
+        <div className="pancarte-gazelle" ref={gazelle}>
+          <Mascotte cadre="buste" humeur={humeur} taille={104} />
+        </div>
+        <div className="pancarte-carte" key={current.id}>
+          {isFree && <h1 className="titre-libre">{t('libre.titre')}</h1>}
+          <p className="consigne">{t(consigne, { langue: inLanguage(voiceLanguage) })}</p>
+          {isFree && current.image && <QuestionImage api={api} sentenceId={current.id} />}
+          <p
+            className={`phrase${isFree ? ' question' : ''}`}
+            lang={isPrompt || isFree ? 'fr' : voiceLanguage}
+          >
+            {current.texte}
+          </p>
+          {isPrompt && <p className="aide">{t('traduction.rappel')}</p>}
+          {isFree && <p className="aide">{t('libre.rappel')}</p>}
+        </div>
+        <Sabots />
+        {cheer && (
+          <>
+            <Confettis nombre={12} y="64px" />
+            <p className="encouragement" role="status">
+              {cheer}
+            </p>
+          </>
+        )}
+      </div>
       {repetition && !isPrompt && !isFree && <ModelButton api={api} sentenceId={current.id} />}
 
-      <LevelMeter ref={meter} active={phase === 'enregistrement'} />
-
       {phase !== 'resultat' ? (
-        <div className="centre">
-          {phase === 'enregistrement' ? (
-            <button
-              className="bouton-rond stop"
-              onClick={() => void stop()}
-              aria-label={t('enregistrement.en_cours')}
-            >
-              <span className="carre" />
-            </button>
-          ) : (
-            <button
-              className="bouton-rond"
-              onClick={() => void start()}
-              disabled={phase !== 'pret'}
-              aria-label={t('enregistrement.toucher')}
-            >
-              <Icon name="micro" size={56} />
-            </button>
-          )}
+        <div className="micro">
+          <div className="micro-zone">
+            <LevelMeter ref={meter} active={speaking} dancer={gazelle} />
+            {phase === 'pret' && (
+              <>
+                <span className="vague" />
+                <span className="vague" />
+              </>
+            )}
+            {speaking && <TimeRing ratio={elapsed / maxSeconds} />}
+            {speaking ? (
+              <button
+                className="bouton-rond stop"
+                onClick={() => void stop()}
+                aria-label={t('enregistrement.en_cours')}
+              >
+                <Icon name="stop" size={46} />
+              </button>
+            ) : (
+              <button
+                className="bouton-rond"
+                onClick={() => void start()}
+                disabled={phase !== 'pret'}
+                aria-label={t('enregistrement.toucher')}
+              >
+                <Icon name="micro" size={54} />
+              </button>
+            )}
+          </div>
           <p className="chrono">
-            {phase === 'enregistrement'
-              ? `${t('enregistrement.en_cours')} ${elapsed} / ${maxSeconds} s`
-              : phase === 'ouverture'
-                ? t('enregistrement.ouverture_micro')
-                : phase === 'traitement'
-                  ? t('enregistrement.traitement')
-                  : t('enregistrement.toucher')}
+            {speaking && <span className="point-rouge" />}
+            {waiting
+              ? t('enregistrement.attendre')
+              : speaking
+                ? `${t('enregistrement.en_cours')} ${elapsed} / ${maxSeconds} s`
+                : phase === 'ouverture'
+                  ? t('enregistrement.ouverture_micro')
+                  : phase === 'traitement'
+                    ? t('enregistrement.traitement')
+                    : t('enregistrement.toucher')}
           </p>
           {hint && <p className="aide centre-texte">{t('micro.autoriser')}</p>}
         </div>
       ) : (
         take && (
-          <div className="resultat">
-            {take.problems.length > 0 ? (
-              <p className="message alerte">
-                <Icon name="attention" size={24} />{' '}
-                {t(`enregistrement.probleme.${take.problems[0]!}` as TextKey)}
+          <div className={`resultat${good ? ' bon' : ''}`}>
+            {good ? (
+              <p className="verdict">
+                <DrawnCheck /> {t('enregistrement.correct')}
               </p>
             ) : (
-              <p className="message succes">
-                <Icon name="valider" size={24} /> {t('enregistrement.correct')}
+              <p className="verdict a-revoir">
+                <Icon name="attention" size={30} />
+                {t(`enregistrement.probleme.${take.problems[0]!}` as TextKey)}
               </p>
             )}
             <div className="boutons-resultat">
               <button className="secondaire avec-icone" onClick={replay.toggle}>
-                <Icon name={replay.state === 'lecture' ? 'stop' : 'lecture'} />{' '}
+                {replay.state === 'lecture' ? <Equalizer /> : <Icon name="lecture" size={24} />}
                 {t(replay.state === 'lecture' ? 'commun.arreter' : 'enregistrement.reecouter')}
               </button>
-              <button className="secondaire avec-icone" onClick={() => void start()}>
-                <Icon name="recommencer" /> {t('enregistrement.recommencer')}
+              <button
+                className={`${good ? 'secondaire' : 'principal grand'} avec-icone`}
+                onClick={() => void start()}
+              >
+                <Icon name="recommencer" size={24} /> {t('enregistrement.recommencer')}
               </button>
-              {take.problems.length === 0 && (
-                <button className="avec-icone" onClick={() => void validate()}>
-                  <Icon name="valider" /> {t('enregistrement.valider')}
+              {good && (
+                <button className="grand" onClick={() => void validate()}>
+                  {t('enregistrement.valider')} <Pastille icone="valider" />
                 </button>
               )}
             </div>
@@ -445,13 +531,83 @@ export function RecordScreen({
       {micProblem && <MicHelp problem={micProblem} token={token} />}
       {skipError && <p className="message erreur">{skipError}</p>}
 
-      {mode === 'lot' && phase !== 'enregistrement' && (
-        <button className="lien" onClick={() => void skip()}>
-          {t(isFree ? 'libre.passer' : 'enregistrement.ne_peux_pas_lire')}
-        </button>
-      )}
-      {phase !== 'enregistrement' && <KeepPlaceToggle token={token} />}
+      <div className={`petites-actions${speaking ? ' cachees' : ''}`}>
+        {mode === 'lot' && (
+          <button className="lien" onClick={() => void skip()}>
+            <Icon name="passer" size={20} />
+            {t(isFree ? 'libre.passer' : 'enregistrement.ne_peux_pas_lire')}
+          </button>
+        )}
+        <KeepPlaceToggle token={token} />
+      </div>
     </main>
+  );
+}
+
+/** Les sabots de la gazelle, sur le bord de la pancarte. */
+function Sabots() {
+  return (
+    <svg
+      className="pancarte-sabots"
+      width="150"
+      height="26"
+      viewBox="0 0 150 26"
+      aria-hidden="true"
+    >
+      {[2, 122].map((x) => (
+        <g key={x} transform={`translate(${x} 0)`}>
+          <path d="M1 14C1 5 6 0 13 0S25 5 25 14V19C25 26 1 26 1 19Z" fill="#4A2A17" />
+          <path d="M13 13v11" stroke="#2C170D" strokeWidth="2" strokeLinecap="round" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+const RING = 2 * Math.PI * 70;
+
+/** Le temps qui passe, autour du bouton. Avance une fois par seconde, comme le compteur. */
+function TimeRing({ ratio }: { ratio: number }) {
+  return (
+    <svg className="anneau" viewBox="0 0 152 152" fill="none" strokeWidth="9" aria-hidden="true">
+      <circle cx="76" cy="76" r="70" stroke="#F3D9D6" />
+      <circle
+        cx="76"
+        cy="76"
+        r="70"
+        stroke="#C62828"
+        strokeLinecap="round"
+        strokeDasharray={RING}
+        strokeDashoffset={RING * (1 - Math.min(1, ratio))}
+      />
+    </svg>
+  );
+}
+
+/** Une coche qui se dessine dans son rond : la phrase est bonne. */
+function DrawnCheck() {
+  return (
+    <svg width="40" height="40" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+      <circle cx="24" cy="24" r="24" fill="#0F8A3C" />
+      <path
+        className="trace"
+        d="m14 25 7 7 14-15"
+        stroke="#fff"
+        strokeWidth="5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function Equalizer() {
+  return (
+    <span className="egaliseur" aria-hidden="true">
+      <span />
+      <span />
+      <span />
+    </span>
   );
 }
 

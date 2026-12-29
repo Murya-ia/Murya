@@ -4,12 +4,13 @@
 // « J'accepte » n'est actif que si toutes les cases sont cochées (et le nom saisi la première fois).
 
 import { useState, type FormEvent } from 'react';
-import { Logo } from '@murya/commun/logo';
 import type { Api } from '../data/api';
 import { consentText } from '../data/consent';
 import type { Session } from '../data/session';
 import { useLanguage, useT } from '../i18n/i18n';
+import { EnTete } from '../ui/EnTete';
 import { ErrorMessage } from '../ui/ErrorMessage';
+import { Pastille } from '../ui/Pastille';
 
 export function ConsentScreen({
   api,
@@ -63,14 +64,13 @@ export function ConsentScreen({
 
   return (
     <main className="page">
-      <Logo size={36} />
-      <h1>{t('consentement.titre')}</h1>
+      <EnTete titre={t('consentement.titre')} etape={1} />
       {!firstVisit && <p className="message alerte">{t('consentement.nouvelle_version')}</p>}
 
       <form className="formulaire" onSubmit={(e) => void submit(e)}>
         <p>{t('consentement.cocher')}</p>
         {consent.points.map((point) => (
-          <label key={point} className="case">
+          <label key={point} className={`case${checked.has(point) ? ' choisi' : ''}`}>
             <input type="checkbox" checked={checked.has(point)} onChange={() => toggle(point)} />
             <span>{text.points?.[point] ?? point}</span>
           </label>
@@ -111,8 +111,11 @@ export function ConsentScreen({
         )}
 
         <ErrorMessage error={error} />
+        <p className="aide centre-texte">
+          {t('consentement.compte', { n: checked.size, total: consent.points.length })}
+        </p>
         <button type="submit" disabled={!canAccept}>
-          {t('consentement.accepter')}
+          {t('consentement.accepter')} <Pastille icone="valider" />
         </button>
       </form>
     </main>

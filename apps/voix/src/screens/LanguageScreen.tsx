@@ -2,9 +2,9 @@
 // puis le français.
 // Pas de phrase ici : la personne n'a pas encore choisi sa langue. Les noms des langues suffisent.
 
-import { Logo } from '@murya/commun/logo';
 import type { UiLanguage } from '../i18n/i18n';
-import { Mascotte } from '../ui/Mascotte';
+import { Decor } from '../ui/Decor';
+import { Pastille } from '../ui/Pastille';
 
 const NAMES: Record<UiLanguage, string> = { dje: 'Zarma', fr: 'Français' };
 
@@ -16,19 +16,20 @@ export function LanguageScreen({
   onChoose: (language: UiLanguage) => void;
 }) {
   return (
-    <main className="page centre-vertical">
-      <Logo size={56} />
-      <Mascotte humeur="salut" taille={128} />
-      {options.map((language, i) => (
-        <button
-          key={language}
-          className={`choix-langue${i > 0 ? ' secondaire' : ''}`}
-          lang={language}
-          onClick={() => onChoose(language)}
-        >
-          {NAMES[language]}
-        </button>
-      ))}
+    <main className="accueil">
+      <Decor grand />
+      <div className="panneau">
+        {options.map((language, i) => (
+          <button
+            key={language}
+            className={`choix-langue${i > 0 ? ' secondaire' : ''}`}
+            lang={language}
+            onClick={() => onChoose(language)}
+          >
+            <span className="nom">{NAMES[language]}</span> <Pastille />
+          </button>
+        ))}
+      </div>
     </main>
   );
 }

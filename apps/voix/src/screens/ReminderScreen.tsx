@@ -1,14 +1,15 @@
 // Écran de rappel du consentement, à chaque retour de la voix (décision du 27/10/2026).
 
 import { useState } from 'react';
-import { Logo } from '@murya/commun/logo';
 import { isConsentRequired, type Api } from '../data/api';
 import { consentAudio, consentText } from '../data/consent';
 import { isOffline, type Session } from '../data/session';
 import { useLanguage, useT } from '../i18n/i18n';
 import { ErrorMessage } from '../ui/ErrorMessage';
 import { ListenButton } from '../ui/ListenButton';
+import { Pastille } from '../ui/Pastille';
 import { Remaining } from '../ui/Remaining';
+import { Scene } from '../ui/Scene';
 
 export function ReminderScreen({
   api,
@@ -46,14 +47,14 @@ export function ReminderScreen({
 
   return (
     <main className="page centre-vertical">
-      <Logo size={44} />
+      <Scene humeur="salut" />
       <h1>{t('rappel.titre')}</h1>
-      {remaining > 0 && <Remaining count={remaining} />}
+      {remaining > 0 && <Remaining count={remaining} badge />}
       <ListenButton src={consentAudio(session, language, 'rappel')} />
       <p className="texte-long">{consentText(session, language).rappel ?? t('rappel.texte')}</p>
       <ErrorMessage error={error} />
-      <button onClick={() => void confirm()} disabled={busy}>
-        {t('rappel.continuer')}
+      <button className="principal" onClick={() => void confirm()} disabled={busy}>
+        {t('rappel.continuer')} <Pastille />
       </button>
     </main>
   );

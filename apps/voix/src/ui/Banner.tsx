@@ -25,7 +25,7 @@ export function Banner({ queue }: { queue: QueueState }) {
   const sending = queue.pending - queue.blocked;
   if (online && sending === 0 && queue.blocked === 0) return null;
   return (
-    <div className="bandeau" role="status">
+    <div className="reseau" role="status">
       {!online && (
         <p>
           <Icon name="hors_ligne" size={20} /> {t('commun.hors_ligne')}

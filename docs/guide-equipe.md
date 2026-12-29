@@ -253,8 +253,8 @@ l'export suivant.
 
 La liste des phrases, avec le nombre de lectures validées. Les admins et le responsable qualité
 **importent** de nouvelles phrases (fichier CSV, voir [guide-phrases.md](guide-phrases.md)) et
-**désactivent** une phrase mal écrite. Quand une voix signale « je n'arrive pas à lire cette
-phrase », la phrase apparaît ici.
+**désactivent** une phrase mal écrite. Quand une voix signale « je n'arrive pas à
+lire », la phrase apparaît ici.
 
 En bas de la page, **l'écriture de la langue** :
 

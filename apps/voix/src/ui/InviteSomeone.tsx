@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { copyText } from '@murya/commun/copy';
 import { useT } from '../i18n/i18n';
 import { Icon } from './icons';
+import { Pastille, Tuile } from './Pastille';
 
 export function InviteSomeone({ path }: { path: string }) {
   const t = useT();
@@ -18,17 +19,22 @@ export function InviteSomeone({ path }: { path: string }) {
   }
 
   return (
-    <section className="carte garder-place">
+    <section className="carte chaude garder-place">
+      <div className="carte-tete">
+        <Tuile icone="inviter" orange />
+        <h2>{t('partage.titre')}</h2>
+      </div>
       <p>{t('partage.texte')}</p>
       <a
-        className="bouton avec-icone"
+        className="bouton"
         href={`https://wa.me/?text=${encodeURIComponent(t('partage.message', { lien: link }))}`}
         target="_blank"
         rel="noreferrer"
       >
-        <Icon name="whatsapp" /> {t('partage.whatsapp')}
+        {t('partage.whatsapp')} <Pastille icone="whatsapp" />
       </a>
-      <button className="lien" onClick={() => void copy()}>
+      <button className="lien avec-icone" onClick={() => void copy()}>
+        <Icon name={copied ? 'valider' : 'copier'} size={20} />
         {t(copied ? 'place.copie' : 'partage.copier')}
       </button>
     </section>

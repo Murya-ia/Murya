@@ -1,12 +1,19 @@
 // Fiche de la voix (spec §3.3) : sexe, âge, région, langue maternelle, téléphone.
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { Logo } from '@murya/commun/logo';
 import type { Api } from '../data/api';
 import { useT, type TextKey } from '../i18n/i18n';
+import { EnTete } from '../ui/EnTete';
 import { ErrorMessage } from '../ui/ErrorMessage';
+import { Icon, type IconName } from '../ui/icons';
+import { Pastille } from '../ui/Pastille';
 
 const GENDERS = ['femme', 'homme', 'non_precise'] as const;
+const GENDER_ICONS: Record<(typeof GENDERS)[number], IconName> = {
+  femme: 'femme',
+  homme: 'homme',
+  non_precise: 'personne',
+};
 const AGES = ['18-25', '26-40', '41-60', '60+'] as const;
 const REGIONS = [
   'agadez',
@@ -86,34 +93,27 @@ export function ProfileScreen({ api, onDone }: { api: Api; onDone: () => void })
 
   return (
     <main className="page">
-      <Logo size={36} />
-      <h1>{t('fiche.titre')}</h1>
+      <EnTete titre={t('fiche.titre')} etape={2} />
       <p>{t('fiche.intro')}</p>
       <form className="formulaire" onSubmit={(e) => void submit(e)}>
-        <fieldset className="choix-boutons">
-          <legend>{t('fiche.sexe')}</legend>
-          {GENDERS.map((g) => (
-            <label key={g} className={gender === g ? 'choisi' : ''}>
-              <input
-                type="radio"
-                name="sexe"
-                checked={gender === g}
-                onChange={() => setGender(g)}
-              />
-              {t(`fiche.sexe.${g}` as TextKey)}
-            </label>
-          ))}
-        </fieldset>
-
-        <fieldset className="choix-boutons">
-          <legend>{t('fiche.age')}</legend>
-          {AGES.map((a) => (
-            <label key={a} className={age === a ? 'choisi' : ''}>
-              <input type="radio" name="age" checked={age === a} onChange={() => setAge(a)} />
-              {t(`fiche.age.${a}` as TextKey)}
-            </label>
-          ))}
-        </fieldset>
+        <Choices
+          name="sexe"
+          title={t('fiche.sexe')}
+          options={GENDERS.map((g) => ({
+            value: g,
+            label: t(`fiche.sexe.${g}` as TextKey),
+            icon: GENDER_ICONS[g],
+          }))}
+          value={gender}
+          onChange={setGender}
+        />
+        <Choices
+          name="age"
+          title={t('fiche.age')}
+          options={AGES.map((a) => ({ value: a, label: t(`fiche.age.${a}` as TextKey) }))}
+          value={age}
+          onChange={setAge}
+        />
 
         <div>
           <label htmlFor="region">{t('fiche.region')}</label>
@@ -155,9 +155,47 @@ export function ProfileScreen({ api, onDone }: { api: Api; onDone: () => void })
 
         <ErrorMessage error={error} />
         <button type="submit" disabled={!complete || busy}>
-          {t('fiche.enregistrer')}
+          {t('fiche.enregistrer')} <Pastille />
         </button>
       </form>
     </main>
+  );
+}
+
+/** Une question à un seul choix, en grandes tuiles faciles à toucher. */
+function Choices({
+  name,
+  title,
+  options,
+  value,
+  onChange,
+}: {
+  name: string;
+  title: string;
+  options: { value: string; label: string; icon?: IconName }[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <fieldset className="choix-boutons">
+      <legend>{title}</legend>
+      <div className="choix-liste">
+        {options.map((option) => (
+          <label key={option.value} className={value === option.value ? 'choisi' : ''}>
+            <input
+              type="radio"
+              name={name}
+              checked={value === option.value}
+              onChange={() => onChange(option.value)}
+            />
+            {option.icon && <Icon name={option.icon} size={26} />}
+            {option.label}
+            <span className="coche">
+              <Icon name="valider" size={16} />
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
