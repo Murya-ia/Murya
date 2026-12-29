@@ -49,7 +49,12 @@ async function activeVoice(recruiterId = recruiter) {
 
 interface ExportJob {
   nom_langue: string;
-  mots_decides: { word: string; chosen_spelling: string; rejected_variants: string[] }[];
+  mots_decides: {
+    word: string;
+    chosen_spelling: string;
+    rejected_variants: string[];
+    note: string;
+  }[];
   audios: {
     phrase: string;
     texte: string;
@@ -143,8 +148,8 @@ describe("un audio traduit à l'oral", () => {
   it("s'exporte avec sa transcription, la phrase française et le bon mode", async () => {
     await review(verifier, recording, 'corrige', 'Dayo ga mooru.');
     await db.exec(`insert into public.orthography_decisions
-        (language_code, word, chosen_spelling, rejected_variants, decided_by)
-      values ('dje', 'habu', 'habu', '{habou}', '${admin}')`);
+        (language_code, word, chosen_spelling, rejected_variants, note, decided_by)
+      values ('dje', 'habu', 'habu', '{habou}', 'En français : marché', '${admin}')`);
     const reading = await createRecording(
       db,
       speaker.id,
@@ -155,7 +160,12 @@ describe("un audio traduit à l'oral", () => {
     const job = await runExport();
     expect(job.nom_langue).toBe('Zarma');
     expect(job.mots_decides).toEqual([
-      { word: 'habu', chosen_spelling: 'habu', rejected_variants: ['habou'] },
+      {
+        word: 'habu',
+        chosen_spelling: 'habu',
+        rejected_variants: ['habou'],
+        note: 'En français : marché',
+      },
     ]);
     expect(job.audios).toEqual([
       expect.objectContaining({
