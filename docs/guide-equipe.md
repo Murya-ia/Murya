@@ -200,16 +200,46 @@ texte » le met dans la case : il ne reste qu'à corriger.
 
 ### La bonne écriture, proposée toute seule
 
-Pendant que vous écrivez, Murya remet votre texte dans l'orthographe officielle et montre sa
-proposition juste en dessous, avec les mots changés en couleur : « irma tchi » devient
-« Ir ma ci ». Écrivez donc comme cela vous vient, puis :
+**Ce qui est dans la case est ce qui est enregistré.** La touche Entrée garde votre texte, sans
+rien y changer.
 
-- **« Valider la correction »** (ou la touche Entrée) enregistre le texte proposé ;
-- **« Garder mon texte »** enregistre le vôtre, tel quel ;
-- **« Modifier la correction »** remplace votre texte par la proposition, pour la retoucher.
+Pendant que vous écrivez, Murya montre juste en dessous l'orthographe officielle, avec les mots
+changés en couleur : « irma tchi » devient « Ir ma ci ». Si elle vous va, touchez **« Prendre cette
+écriture »** : elle remplace votre texte dans la case, et vous pouvez encore la retoucher.
 
-**« Mots à vérifier »** signale un mot que Murya ne sait pas écrire tout seul : souvent un mot
-emprunté au français. Décidez de sa bonne écriture dans **Phrases → Mots décidés**.
+### Les mots français : on les garde
+
+Les gens mélangent la langue et le français (« voisin », « porte », « fenêtre »). **Ce n'est pas une
+faute** : écrivez le mot qui est dit, comme en français, sans le remplacer.
+
+- Murya reconnaît les mots français courants et n'y touche jamais, ni à l'écran ni à l'export.
+- **« Mot français [fr] »** : touchez un mot dans votre texte, puis ce bouton. Le mot devient
+  `[fr]voisin[/fr]`. Touchez encore pour enlever la marque.
+- **« Les marquer [fr] »** marque d'un coup tous les mots français que Murya a reconnus.
+
+L'export donne le texte deux fois : avec les marques et sans.
+
+### Le dictionnaire : tout le monde écrit pareil
+
+Murya connaît environ 5 200 mots zarma et 26 000 mots français. Sous votre texte, elle montre les
+**mots qu'elle ne connaît pas**, avec un, deux ou trois mots proches en vert :
+
+- c'est un de ces mots ? **Touchez-le** : il remplace le vôtre ;
+- votre mot est juste ? **Laissez-le.** Beaucoup de mots de tous les jours manquent encore ;
+- pour que Murya le connaisse, touchez **« + Ajouter »** (responsable qualité et admins). Vous
+  pouvez aussi toucher n'importe quel mot du texte, puis **« + Ajouter un mot »**.
+
+Pour ajouter un mot : écrivez-le bien, dites ce que c'est, et donnez-le en français.
+
+| C'est un…            | Exemple                             | En français                     |
+| -------------------- | ----------------------------------- | ------------------------------- |
+| Mot zarma            | un mot de la langue                 | ce qu'il veut dire (facultatif) |
+| Mot français         | « aider », dit tel quel             | rien à écrire                   |
+| Mot français modifié | « cuisino »                         | « cuisine », le mot d'origine   |
+| Nom propre           | une personne, une ville : « Dosso » | rien à écrire                   |
+
+Aussitôt ajouté, le mot sert à toute l'équipe : Murya le propose à celui qui l'écrit autrement, à
+l'écoute et dans le texte de l'IA. Un mot français ajouté ainsi est marqué `[fr]` dans votre texte.
 
 ### Les onglets
 
@@ -231,9 +261,11 @@ En bas de la page, **l'écriture de la langue** :
 - **Règles d'écriture** : celles de l'orthographe officielle, que Murya applique tout seul (« tch »
   devient « c », « ou » devient « u », « ng » en fin de syllabe devient « ŋ »…). Essayez-les avec
   une phrase.
-- **Mots décidés** (responsable qualité et admins) : pour un mot que l'équipe écrit de plusieurs
-  façons. Tapez la **bonne écriture**, puis les **écritures à remplacer**, séparées par des
-  virgules. Murya les remplace ensuite partout : à l'écoute et dans les prochains exports.
+- **Mots décidés** (responsable qualité et admins) : le dictionnaire de l'équipe. On y trouve les
+  mots ajoutés en transcrivant ; on peut aussi en ajouter ici. Tapez la **bonne écriture**, puis
+  les **écritures à remplacer**, séparées par des virgules : Murya les remplace partout, à
+  l'écoute et dans les prochains exports. **« Compléter »** reprend un mot, par exemple pour
+  écrire ce qu'il veut dire en français.
 
 ### Parler librement (admins)
 
@@ -275,6 +307,8 @@ L'export **arrange les données** pour l'entraînement, sans rien changer dans M
 - le **volume** des enregistrements trop faibles est monté ;
 - les **textes** sont écrits dans la bonne orthographe (règles d'écriture et mots décidés) ; ce
   que l'équipe avait écrit reste dans la colonne `texte_equipe` ;
+- les **mots français** restent tels qu'ils sont dits. La colonne `texte` n'a pas de marques, la
+  colonne `texte_balises` a les `[fr]…[/fr]` ;
 - la **phrase française** est mise à côté du texte (pour une réponse libre : la question, dans la
   colonne `question`) ;
 - les audios sont **triés** (voir le tableau).
@@ -282,11 +316,14 @@ L'export **arrange les données** pour l'entraînement, sans rien changer dans M
 | Dossier de l'archive | Ce qu'il contient                                                        | Que faire ?                     |
 | -------------------- | ------------------------------------------------------------------------ | ------------------------------- |
 | `pret`               | les audios prêts, avec leur texte                                        | rien : on entraîne l'IA avec    |
-| `a_corriger`         | un texte douteux : mot français, chiffre, trop court ou trop long…       | le corriger, relancer un export |
+| `a_corriger`         | un texte douteux : mot inconnu, chiffre, trop court ou trop long…        | le corriger, relancer un export |
 | `en_double`          | les anciennes phrases d'essai, au-delà de trois voix pour la même phrase | rien                            |
 
-Le fichier Excel a trois feuilles : **Phrases** (tout), **À corriger** (avec la raison) et **Mots
-corrigés** (ce que Murya a remplacé, et combien de fois). Une faute ? Corrigez-la dans **Écoute →
+Le fichier Excel a quatre feuilles : **Phrases** (tout), **À corriger** (avec la raison), **Mots
+corrigés** (ce que Murya a remplacé, et combien de fois) et **Dictionnaire** : les mots ajoutés par
+l'équipe, avec leur équivalent français, leur sorte et le nombre de fois où ils sont dits. En jaune,
+ceux dont il manque le français. L'archive contient aussi ce dictionnaire seul, pour les
+programmes : `dictionnaire.csv`. Une faute ? Corrigez-la dans **Écoute →
 Textes validés** ou décidez du mot dans **Phrases → Mots décidés**, puis relancez un export :
 l'audio passe dans `pret`.
 
