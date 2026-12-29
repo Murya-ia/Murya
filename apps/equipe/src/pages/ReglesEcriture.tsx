@@ -1,6 +1,6 @@
 // Règles d'écriture de la langue (page Phrases) : celles de l'orthographe officielle, à essayer
 // tout de suite avec une phrase, et les mots décidés par l'équipe. À l'écoute, Murya propose la
-// bonne écriture ; à l'export, elle est appliquée à tous les textes.
+// bonne écriture ; à l'export, elle est appliquée aux mots de la langue, jamais aux mots français.
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { correctOrthography, orthographyRules } from '@murya/commun';
@@ -63,8 +63,8 @@ function OfficialRules({ decisions }: { decisions: Decision[] }) {
       <h2>Règles d’écriture · {name}</h2>
       <p className="aide">
         Murya connaît l’orthographe officielle (arrêtés de 1999). À l’écoute, il propose la bonne
-        écriture et vous validez ; à l’export, il l’applique à tous les textes. Ce que l’équipe a
-        écrit reste gardé à côté.
+        écriture ; à l’export, il l’applique aux mots en {name}. Les mots français dits dans l’audio
+        (« voisin », « porte ») ne sont jamais changés. Ce que l’équipe a écrit reste gardé à côté.
       </p>
       <div className="complement">
         <label htmlFor="essai-regles">Essayez : écrivez une phrase comme elle vient</label>
@@ -83,6 +83,9 @@ function OfficialRules({ decisions }: { decisions: Decision[] }) {
             <p className="texte-propose" lang={langue.code}>
               {result.texte}
             </p>
+            {result.francais.length > 0 && (
+              <p>Mots français, gardés tels quels : {result.francais.join(', ')}</p>
+            )}
             {result.a_verifier.map((check) => (
               <p key={check} className="a-regarder">
                 {check.slice(0, 1).toUpperCase() + check.slice(1)}

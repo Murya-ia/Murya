@@ -1259,6 +1259,47 @@ progress {
   color: var(--vert);
 }
 
+.suggestion-ortho button.petit {
+  margin-top: 10px;
+}
+
+.suggestion-ortho button.petit + p {
+  margin-top: 12px;
+}
+
+/* ------------------------------------------------------------------ Mots français */
+
+.mot-francais {
+  padding: 0 4px;
+  border-radius: 6px;
+  background: var(--ambre-pale);
+  color: inherit;
+}
+
+.outils-texte {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.outils-texte .aide,
+.mots-reconnus {
+  margin: 0;
+}
+
+.mots-reconnus {
+  overflow-wrap: anywhere;
+}
+
+.etiquette-fr {
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: var(--ambre-pale);
+  font-weight: 600;
+}
+
 .a-regarder {
   color: var(--alerte);
   font-size: 0.9rem;

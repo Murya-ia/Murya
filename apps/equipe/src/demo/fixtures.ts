@@ -425,7 +425,7 @@ export function tableRows(table: string): unknown[] {
 const VALIDATED = [
   ['S0009', 'V011', 'Ay ga koy habu.', 'Je vais au marché.'],
   ['S0014', 'V008', 'irma tchi ngwari hanno', 'Mangeons bien.'],
-  ['S0021', 'V012', 'ay ga ba ay ma dey machine', 'Je veux acheter une machine.'],
+  ['S0021', 'V012', 'ay ga ba ay ma dey [fr]machine[/fr] kang', 'Je veux acheter une machine.'],
 ].map(([phrase, voix, texte, francais], i) => ({
   id: `valide-${i}`,
   phrase,

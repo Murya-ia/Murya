@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { correctOrthography, type DecidedWord } from '@murya/commun';
 import { AudioPlayer } from '../components/AudioPlayer';
 import { TexteForm } from '../components/TexteForm';
+import { TexteMarque } from '../components/TexteMarque';
 import { errorText, useTeam } from '../lib/team';
 
 interface ValidatedText {
@@ -125,11 +126,14 @@ export function TextesValides({ decisions }: { decisions: DecidedWord[] }) {
                 {row.francais && <p className="aide">{row.francais}</p>}
                 {row.question && <p className="aide">Question : {row.question}</p>}
                 <p lang={langue.code} className="texte-valide">
-                  {row.texte}
+                  <TexteMarque texte={row.texte} />
                 </p>
                 {!editing && arranged.texte !== row.texte && (
                   <p className="aide">
-                    Dans l’export : <strong lang={langue.code}>{arranged.texte}</strong>
+                    Dans l’export :{' '}
+                    <strong lang={langue.code}>
+                      <TexteMarque texte={arranged.texte} />
+                    </strong>
                   </p>
                 )}
                 {!editing &&

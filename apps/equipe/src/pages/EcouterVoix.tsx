@@ -4,10 +4,12 @@
 // la page Écoute.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { withoutMarks } from '@murya/commun';
 import { Feuille } from '../components/Feuille';
 import { IconeLecture, IconePause } from '../components/Icones';
 import { Onde } from '../components/Onde';
 import { Squelette } from '../components/Squelette';
+import { TexteMarque } from '../components/TexteMarque';
 import { useLecteur } from '../lib/lecteur';
 import { errorText, useTeam } from '../lib/team';
 
@@ -171,7 +173,7 @@ export function EcouterVoix({
               >
                 <button
                   className="ligne-audio"
-                  aria-label={`${playing ? 'Pause' : 'Écouter'} : ${main}`}
+                  aria-label={`${playing ? 'Pause' : 'Écouter'} : ${withoutMarks(main)}`}
                   onClick={() => toggle(r.id)}
                 >
                   <span
@@ -180,7 +182,9 @@ export function EcouterVoix({
                     {playing ? <IconePause /> : <IconeLecture />}
                   </span>
                   <span className="ligne-texte">
-                    <span lang={said ? langue.code : 'fr'}>{main}</span>
+                    <span lang={said ? langue.code : 'fr'}>
+                      <TexteMarque texte={main} />
+                    </span>
                     {said && french && <small>{french}</small>}
                     {!said && <small>Dit en {langue.name_fr.toLowerCase()}</small>}
                   </span>
