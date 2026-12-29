@@ -357,6 +357,19 @@ test('tous les écrans tiennent sur tous les téléphones', async ({ page }) => 
   await page.getByRole('button', { name: 'Parlez maintenant…' }).click();
   await expect(page.getByRole('button', { name: 'Réécouter' })).toBeVisible();
   await checkScreen(page, '7-resultat');
+
+  // Le micro simulé donne tantôt une bonne prise, tantôt « attendez une seconde » : les deux écrans
+  // n'ont pas les mêmes boutons, on contrôle aussi celui de la bonne prise.
+  const validate = page.getByRole('button', { name: 'Valider', exact: true });
+  for (let i = 0; i < 8 && !(await validate.isVisible()); i++) {
+    await page.getByRole('button', { name: 'Recommencer' }).click();
+    await page.getByText(/Parlez maintenant… [1-9]/).waitFor({ timeout: 15_000 });
+    await page.waitForTimeout(700 + i * 170);
+    await page.getByRole('button', { name: 'Parlez maintenant…' }).click();
+    await expect(page.getByRole('button', { name: 'Réécouter' })).toBeVisible();
+  }
+  await expect(validate).toBeVisible();
+  await checkScreen(page, '7-bonne-prise');
 });
 
 test('la question libre et l’écran de fin tiennent aussi sur tous les téléphones', async ({

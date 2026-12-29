@@ -1302,6 +1302,7 @@ select {
 .boutons-resultat button.secondaire {
   flex-direction: column;
   min-width: 118px;
+  min-width: min-content; /* jamais plus étroit que son mot : sinon, un bouton par ligne */
   min-height: 76px;
   padding: 6px 4px;
   border-radius: 22px;
@@ -1941,6 +1942,15 @@ pre {
   .pastille {
     margin: 0 -4px 0 8px;
   }
+
+  .resultat {
+    padding: 11px;
+  }
+
+  .boutons-resultat button.secondaire {
+    font-size: 0.82rem;
+    padding: 6px 1px;
+  }
 }
 
 @media (min-width: 640px) {
@@ -1989,8 +1999,8 @@ pre {
   }
 
   .decor-gazelle {
-    height: 340px;
-    bottom: 34px;
+    height: 60%;
+    bottom: 0;
   }
 
   .parole {

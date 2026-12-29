@@ -19,11 +19,28 @@ export function useOnline(): boolean {
   return online;
 }
 
+/** Un envoi normal prend une ou deux secondes : on n'en parle que s'il traîne. */
+const SLOW_SENDING_MS = 6000;
+
+/** Vrai quand des audios attendent depuis un moment. Sans ça, le bandeau apparaîtrait à chaque
+ *  phrase validée, et ferait sauter tout l'écran. */
+function useSlowSending(sending: boolean): boolean {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!sending) return setSlow(false);
+    const timer = setTimeout(() => setSlow(true), SLOW_SENDING_MS);
+    return () => clearTimeout(timer);
+  }, [sending]);
+  return slow;
+}
+
 export function Banner({ queue }: { queue: QueueState }) {
   const t = useT();
   const online = useOnline();
   const sending = queue.pending - queue.blocked;
-  if (online && sending === 0 && queue.blocked === 0) return null;
+  const slow = useSlowSending(sending > 0);
+  const showSending = sending > 0 && (slow || !online);
+  if (online && !showSending && queue.blocked === 0 && queue.unsaved === 0) return null;
   return (
     <div className="reseau" role="status">
       {!online && (
@@ -31,7 +48,7 @@ export function Banner({ queue }: { queue: QueueState }) {
           <Icon name="hors_ligne" size={20} /> {t('commun.hors_ligne')}
         </p>
       )}
-      {sending > 0 && (
+      {showSending && (
         <p>
           <Icon name="envoi" size={20} /> {t('commun.en_attente', { n: sending })}
         </p>
