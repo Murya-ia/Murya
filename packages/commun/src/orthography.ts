@@ -12,9 +12,10 @@
 //
 // Les gens mélangent leur langue et le français : ce n'est pas une faute. Un mot français reste
 // exactement comme l'équipe l'a écrit, qu'il soit marqué [fr]…[/fr], dans la phrase française, ou
-// dans la liste mots-francais.json.
+// dans les listes mots-francais.json (faite à la main) et mots-francais-courants.json.
 
 import { FRENCH_MARK, FRENCH_TAG, SOUND_MARK } from './marques';
+import commonFrench from './mots-francais-courants.json';
 import frenchFile from './mots-francais.json';
 import rulesFile from './orthographe.json';
 
@@ -31,6 +32,7 @@ interface LanguageRules {
   gardes?: string[];
   a_relire?: string;
   semble_francais?: string;
+  mots_confirmes?: string[];
   terminaisons?: string[];
   regles: Rule[];
 }
@@ -43,6 +45,8 @@ export interface DecidedWord {
   word?: string | null;
   chosen_spelling: string;
   rejected_variants?: string[] | null;
+  /** « Mot français », « Mot français modifié : cuisine »… (voir origine.ts) */
+  note?: string | null;
 }
 
 export interface CorrectedText {
@@ -167,35 +171,52 @@ function decidedWords(
 }
 
 /** Le mot en minuscules et sans accents, pour comparer (« Réseau » = « reseau »). */
-const simple = (word: string) =>
+export const simple = (word: string) =>
   word
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
 
 const FRENCH_ENDINGS: string[] = frenchFile.verbes_en_er;
-let frenchWords: Set<string> | null = null;
+let frenchWords: Map<string, string[]> | null = null;
+
+/** Les mots des deux listes : sans accents → comment ils s'écrivent (« peche » → « pêche »…). */
+export function frenchForms(): Map<string, string[]> {
+  if (!frenchWords) {
+    frenchWords = new Map();
+    for (const text of [...Object.values<string>(frenchFile.mots), commonFrench.mots]) {
+      for (const word of text.split(' ')) {
+        const forms = frenchWords.get(simple(word));
+        if (!forms) frenchWords.set(simple(word), [word]);
+        else if (!forms.includes(word)) forms.push(word);
+      }
+    }
+  }
+  return frenchWords;
+}
 
 /** « Voisins », « demandé » : le mot de la liste, son pluriel, ou une forme de son verbe. */
 function inFrenchList(word: string): boolean {
-  frenchWords ??= new Set(
-    Object.values<string>(frenchFile.mots).flatMap((text) => text.split(' ').map(simple)),
-  );
-  const words = frenchWords;
+  const words = frenchForms();
   if (words.has(word)) return true;
   if (word.length > 4 && /[sx]$/.test(word) && words.has(word.slice(0, -1))) return true;
   return FRENCH_ENDINGS.some(
     (end) =>
       word.endsWith(end) &&
-      word.length - end.length >= 3 &&
+      word.length - end.length >= 4 &&
       words.has(`${word.slice(0, -end.length)}er`),
   );
 }
 
+const CONFIRMED = new Set<string>(
+  Object.values(LANGUAGES).flatMap((rules) => rules?.mots_confirmes ?? []),
+);
+
 /** Longueur du mot français au début de ce mot, 0 sinon : 6 pour « voisino » (« voisin », et la
  *  terminaison zarma « o », qui suit les règles). `sentence` : les mots de la phrase française. */
-function frenchPart(word: string, sentence: string[], endings: string[]): number {
+export function frenchPart(word: string, sentence: string[], endings: string[]): number {
   const bare = simple(word);
+  if (CONFIRMED.has(word.toLowerCase())) return 0; // « dine » est zarma, pas « dîne »
   if (inFrenchList(bare)) return word.length;
   for (const end of endings) {
     if (!word.toLowerCase().endsWith(end)) continue;

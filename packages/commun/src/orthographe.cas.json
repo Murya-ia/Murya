@@ -275,6 +275,13 @@
     "francais_reconnus": ["voitures", "demandé", "gagner"]
   },
   {
+    "cas": "Un mot court qui ressemble à un verbe français n'est pas pris pour du français",
+    "langue": "dje",
+    "texte": "dine nda tire",
+    "attendu": "Dine nda tire",
+    "francais_reconnus": []
+  },
+  {
     "cas": "Les petits mots du français",
     "langue": "dje",
     "texte": "mais ay ga koy parce que quoi",
@@ -304,9 +311,9 @@
   {
     "cas": "Un mot inconnu qui a l'air français reste comme il est, à vérifier",
     "langue": "dje",
-    "texte": "a na décès fo te",
-    "attendu": "A na décès fo te",
-    "a_verifier": ["mots à vérifier : décès"]
+    "texte": "a na dédès fo te",
+    "attendu": "A na dédès fo te",
+    "a_verifier": ["mots à vérifier : dédès"]
   },
   {
     "cas": "Un mot marqué [fr] ne change jamais",

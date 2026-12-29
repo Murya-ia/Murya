@@ -22,6 +22,7 @@ from typing import Any, Iterable
 
 RULES_FILE = Path(__file__).resolve().parents[2] / "packages" / "commun" / "src" / "orthographe.json"
 FRENCH_FILE = RULES_FILE.with_name("mots-francais.json")
+COMMON_FRENCH_FILE = RULES_FILE.with_name("mots-francais-courants.json")
 
 DECIDED = "mots décidés par l'équipe"
 
@@ -142,9 +143,12 @@ def _simple(word: str) -> str:
 
 @lru_cache(maxsize=None)
 def _french_words() -> tuple[frozenset[str], tuple[str, ...]]:
-    """Les mots de mots-francais.json, sans accents, et les terminaisons des verbes en « -er »."""
+    """Les mots des deux listes, sans accents, et les terminaisons des verbes en « -er »."""
     data = json.loads(FRENCH_FILE.read_text(encoding="utf-8"))
-    words = frozenset(_simple(word) for text in data["mots"].values() for word in text.split(" "))
+    common = json.loads(COMMON_FRENCH_FILE.read_text(encoding="utf-8"))["mots"]
+    words = frozenset(
+        _simple(word) for text in [*data["mots"].values(), common] for word in text.split(" ")
+    )
     return words, tuple(data["verbes_en_er"])
 
 
@@ -154,8 +158,16 @@ def _in_french_list(word: str) -> bool:
     if word in words or (len(word) > 4 and word[-1] in "sx" and word[:-1] in words):
         return True
     return any(
-        word.endswith(end) and len(word) - len(end) >= 3 and word[: len(word) - len(end)] + "er" in words
+        word.endswith(end) and len(word) - len(end) >= 4 and word[: len(word) - len(end)] + "er" in words
         for end in endings
+    )
+
+
+@lru_cache(maxsize=None)
+def _confirmed_words() -> frozenset[str]:
+    """Mots confirmés par l'équipe : « dine » est zarma, pas « dîne »."""
+    return frozenset(
+        word for rules in load_rules()["langues"].values() for word in rules.get("mots_confirmes", [])
     )
 
 
@@ -163,6 +175,8 @@ def _french_part(word: str, sentence: tuple[str, ...], endings: Iterable[str]) -
     """Longueur du mot français au début de ce mot, 0 sinon : 6 pour « voisino » (« voisin », et la
     terminaison zarma « o », qui suit les règles). `sentence` : les mots de la phrase française."""
     simple = _simple(word)
+    if word.lower() in _confirmed_words():
+        return 0
     if _in_french_list(simple):
         return len(word)
     for end in endings:

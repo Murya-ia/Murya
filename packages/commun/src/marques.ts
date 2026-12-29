@@ -53,6 +53,23 @@ export function toggleFrench(text: string, start: number, end: number): Edited |
       end: around.from + around.inside.length,
     };
   }
+  const word = wordAt(text, start, end);
+  if (!word) return null;
+  const { from, to } = word;
+  const after = from + OPEN.length + (to - from) + CLOSE.length;
+  return {
+    text: text.slice(0, from) + OPEN + text.slice(from, to) + CLOSE + text.slice(to),
+    start: after,
+    end: after,
+  };
+}
+
+/** Le mot sous le curseur, celui qu'on vient d'écrire, ou les mots sélectionnés. */
+export function wordAt(
+  text: string,
+  start: number,
+  end: number,
+): { from: number; to: number } | null {
   let from = start;
   let to = end;
   if (from === to) {
@@ -72,12 +89,7 @@ export function toggleFrench(text: string, start: number, end: number): Edited |
   if (!word || /[[\]]/.test(text.slice(from, to))) return null;
   // Le mot est entre crochets ([bruit]…) : ce n'est pas un mot dit.
   if (text.charAt(from - 1) === '[' || text.charAt(from - 1) === '/') return null;
-  const after = from + OPEN.length + word.length + CLOSE.length;
-  return {
-    text: text.slice(0, from) + OPEN + word + CLOSE + text.slice(to),
-    start: after,
-    end: after,
-  };
+  return { from, to };
 }
 
 /** Marque d'un coup tous ces mots, partout où ils ne le sont pas encore. */
