@@ -148,9 +148,10 @@ export function ExportsPage() {
       <p className="intro gris">
         C’est avec ces fichiers qu’on entraîne l’IA. Murya prend les audios validés, monte le volume
         des enregistrements trop faibles, écrit les textes dans la bonne orthographe et met la
-        phrase française à côté. Dans l’archive, le dossier « pret » s’utilise tel quel ; les textes
-        encore douteux attendent dans « a_corriger ». Aucune identité n’y figure : une voix n’est
-        connue que par son numéro.
+        phrase française à côté. Les mots français dits dans l’audio restent tels quels, et le
+        dictionnaire de l’équipe est joint. Dans l’archive, le dossier « pret » s’utilise tel quel ;
+        les textes encore douteux attendent dans « a_corriger ». Aucune identité n’y figure : une
+        voix n’est connue que par son numéro.
       </p>
       {error && <p className="message erreur">{error}</p>}
       {overview && (

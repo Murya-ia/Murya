@@ -2,10 +2,10 @@
 // compte ni base, pour travailler l'interface sur grand et petit écran.
 //   npm run dev:equipe   puis   http://localhost:5174/?demo   (ou ?demo=bachir, ?demo=mariama)
 // Jamais inclus dans la version en ligne (voir main.tsx). Les filtres sont ignorés et les
-// écritures ne font rien : seul l'affichage compte ici.
+// écritures ne font rien, sauf un mot ajouté au dictionnaire, gardé jusqu'au rechargement.
 
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { chooseMember, demoMember, demoSession, rpcResult, tableRows } from './fixtures';
+import { addRow, chooseMember, demoMember, demoSession, rpcResult, tableRows } from './fixtures';
 
 interface Result {
   data: unknown;
@@ -49,7 +49,8 @@ class DemoQuery implements PromiseLike<Result> {
   order() {
     return this;
   }
-  insert() {
+  insert(row: Record<string, unknown>) {
+    addRow(this.table, row);
     return this;
   }
   update() {

@@ -340,11 +340,24 @@ const TABLES: Record<string, unknown[]> = {
       word: 'ŋwa',
       chosen_spelling: 'ŋwa',
       rejected_variants: ['ngwa'],
-      note: 'Arrêté de 1999',
+      note: 'En français : manger · Arrêté de 1999',
       decided_at: day(-3),
+    },
+    {
+      id: 2,
+      word: 'telefon',
+      chosen_spelling: 'telefon',
+      rejected_variants: ['telefone'],
+      note: 'Mot français modifié : téléphone',
+      decided_at: day(-1),
     },
   ],
 };
+
+/** Un mot ajouté au dictionnaire pendant la démonstration. */
+export function addRow(table: string, row: Record<string, unknown>) {
+  if (table === 'orthography_decisions') TABLES[table]!.push({ id: Date.now(), ...row });
+}
 
 /** Heures par semaine : une campagne qui monte en puissance sur 12 semaines. */
 function weeks(): Dashboard['par_semaine'] {

@@ -1292,6 +1292,140 @@ progress {
   overflow-wrap: anywhere;
 }
 
+/* ------------------------------------------------------- Dictionnaire de l'équipe */
+
+.mots-inconnus {
+  padding: 14px 16px;
+  border: 1px solid var(--trait);
+  border-radius: 14px;
+}
+
+.mots-inconnus p {
+  margin: 0;
+}
+
+.mots-inconnus > p:first-child {
+  font-weight: 600;
+}
+
+.mots-inconnus ul {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+}
+
+.mots-inconnus li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.mots-inconnus li + li {
+  border-top: 1px solid var(--trait);
+}
+
+.mots-inconnus li strong {
+  margin-right: 4px;
+  overflow-wrap: anywhere;
+}
+
+:is(.mise-en-page, .feuille) button.proposition {
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--vert-pale);
+  color: var(--vert);
+  font-weight: 600;
+}
+
+.mots-inconnus .lien {
+  min-height: 40px;
+  margin-left: auto;
+}
+
+.ajout-mot {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--sable);
+}
+
+.ajout-mot .message,
+.ajout-mot .boutons {
+  margin: 0;
+}
+
+.ajout-mot:focus {
+  outline: none;
+}
+
+.mise-en-page .ajout-mot button.secondaire {
+  background: var(--blanc);
+}
+
+.sorte {
+  display: block;
+  font-weight: 400;
+  color: var(--gris);
+}
+
+.choix-sorte {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 8px;
+  flex: 1 1 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choix-sorte legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.choix-sorte label {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--trait);
+  border-radius: 12px;
+  background: var(--blanc);
+  cursor: pointer;
+}
+
+.choix-sorte label.choisi {
+  border-color: var(--vert);
+  background: var(--vert-pale);
+}
+
+.choix-sorte input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 1px 0 0;
+  accent-color: var(--vert);
+}
+
+.choix-sorte span {
+  display: grid;
+  gap: 2px;
+}
+
+.choix-sorte small {
+  font-weight: 400;
+  color: var(--gris);
+}
+
 .etiquette-fr {
   margin-left: 4px;
   padding: 0 5px;
@@ -1318,7 +1452,7 @@ progress {
 /* Textes validés, à corriger après coup. */
 .recherche-textes,
 .mots-decides {
-  margin-top: 14px;
+  margin: 14px 0 20px;
 }
 
 .liste-textes {
