@@ -1,6 +1,6 @@
 """Le tableau Excel d'un export, fait pour être lu par l'équipe (les programmes, eux, lisent
-metadata.csv ou metadata.jsonl). Trois feuilles : toutes les phrases, celles à corriger, et les
-mots que les règles d'écriture ont changés.
+metadata.csv ou metadata.jsonl). Quatre feuilles : toutes les phrases, celles à corriger, les
+mots que les règles d'écriture ont changés, et le dictionnaire de l'équipe.
 """
 
 from __future__ import annotations
@@ -14,7 +14,8 @@ import xlsxwriter
 from .arranger import word_changes
 
 
-def write_table(rows: list[dict[str, Any]], path: Path, language_name: str) -> None:
+def write_table(rows: list[dict[str, Any]], path: Path, language_name: str,
+                words: list[dict[str, Any]] | None = None) -> None:
     columns: list[tuple[str, int, Any]] = [
         ("Phrase", 15, lambda r: r["id_phrase"]),
         ("Voix", 8, lambda r: r["voix"]),
@@ -23,7 +24,9 @@ def write_table(rows: list[dict[str, Any]], path: Path, language_name: str) -> N
         ("À corriger", 38, lambda r: r["a_verifier"]),
         # Seulement s'il a changé : on voit tout de suite ce que les règles ont fait.
         ("Écrit par l'équipe", 45,
-         lambda r: r["texte_equipe"].strip() if r["texte_equipe"] != r["texte"] else ""),
+         lambda r: r["texte_equipe"].strip() if r["texte_equipe"] != r["texte_balises"] else ""),
+        ("Avec les marques [fr]", 45,
+         lambda r: r["texte_balises"] if r["texte_balises"] != r["texte"] else ""),
         ("Durée (s)", 10, lambda r: r["duree_s"]),
         ("Partie", 9, lambda r: r["partition"]),
         ("Fichier", 42, lambda r: r["file_name"]),
@@ -74,3 +77,15 @@ def write_table(rows: list[dict[str, Any]], path: Path, language_name: str) -> N
             "Ce que les règles d'écriture ont changé. Un mot mal corrigé ? Donnez sa bonne "
             "écriture dans l'espace équipe : Phrases → Mots décidés.",
         )
+        if words:
+            # En jaune : un mot de la langue dont l'équipe n'a pas encore écrit le français.
+            missing = [word["sorte"] == "mot de la langue" and not word["francais"] for word in words]
+            sheet(
+                "Dictionnaire",
+                [(language_name, 26), ("En français", 30), ("Sorte", 22), ("Écritures remplacées", 32),
+                 ("Nombre de fois", 16), ("Note", 40)],
+                [(list(word.values()), flagged if blank else cell)
+                 for word, blank in zip(words, missing, strict=True)],
+                "Les mots ajoutés par l'équipe. En jaune : il manque le mot en français. Complétez-le "
+                "dans l'espace équipe : Phrases → Mots décidés → Compléter.",
+            )

@@ -8,8 +8,8 @@ Pour chaque tâche « exporter » :
      d'écriture (voir arranger.py). Ils sont alors triés : `pret/` (à donner tel quel au programme
      d'entraînement, une partie par sous-dossier), `a_corriger/` (un texte à revoir) et
      `en_double/` (phrase d'essai déjà dite par assez de voix) ;
-  3. on écrit `metadata.csv`, `metadata.jsonl`, le tableau Excel de l'équipe (`phrases.xlsx`) et
-     la fiche de version `README.md` ;
+  3. on écrit `metadata.csv`, `metadata.jsonl`, le tableau Excel de l'équipe (`phrases.xlsx`), son
+     dictionnaire (`dictionnaire.csv`, dans l'archive) et la fiche de version `README.md` ;
   4. on range dans le bucket des exports ces fichiers et une archive .zip du tout ;
   5. si Hugging Face est configuré, on pousse le dossier sur un dépôt PRIVÉ, avec une
      étiquette par version (v001, v002…) ;
@@ -35,14 +35,18 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable, Protocol
 
+from . import dictionnaire
 from .arranger import arrange_text, louder
+from .orthographe import without_marks
 from .stores import Store
 from .tableau import write_table
 
 #: Colonnes des métadonnées, et ce qu'elles contiennent (expliqué dans la fiche de version).
 COLUMNS = {
     "file_name": "le fichier audio, avec son dossier",
-    "texte": "ce qui est dit, écrit selon les règles : c'est le texte à apprendre",
+    "texte": "ce qui est dit, écrit selon les règles, sans marques : c'est le texte à apprendre",
+    "texte_balises": "le même texte avec les marques de l'équipe : `[fr]…[/fr]` autour d'un mot "
+                     "français, `[bruit]`, `[rire]`",
     "francais": "la phrase française (vide pour une réponse libre)",
     "question": "la question posée, pour une réponse libre",
     "id_phrase": "numéro de la phrase",
@@ -132,7 +136,8 @@ def download_audios(job: dict[str, Any], store: Store, root: Path) -> list[dict[
         text, checks = arrange_text(audio["texte"], job["langue"], decisions, french, seconds)
         return {
             "file_name": name,
-            "texte": text,
+            "texte": without_marks(text),
+            "texte_balises": text,
             "francais": french,
             "question": audio.get("question") or "",
             "id_phrase": audio["phrase"],
@@ -212,7 +217,7 @@ def compute_stats(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "voix_examen": sorted({r["voix"] for r in rows if r["partition"] == "test"}),
         "essais": sum(r["essai"] == "oui" for r in rows),
         "textes": {
-            "arranges": sum(r["texte"] != r["texte_equipe"] for r in rows),
+            "arranges": sum(r["texte_balises"] != r["texte_equipe"] for r in rows),
             "a_verifier": sum(bool(r["a_verifier"]) for r in rows),
         },
     }
@@ -232,7 +237,8 @@ def differences(stats: dict[str, Any], previous: dict[str, Any] | None) -> dict[
     }
 
 
-def readme(job: dict[str, Any], stats: dict[str, Any], diff: dict[str, Any] | None) -> str:
+def readme(job: dict[str, Any], stats: dict[str, Any], diff: dict[str, Any] | None,
+           words: int = 0) -> str:
     """Fiche de version (spec §5.9). L'en-tête YAML indique à Hugging Face les parties."""
     language, kind, version = language_name(job), job["type"], job["version"]
     names = {"varie": "voix variées", "principale": "voix principale"}
@@ -295,12 +301,14 @@ def readme(job: dict[str, Any], stats: dict[str, Any], diff: dict[str, Any] | No
         f"- **Écriture** : {texts['arranges']} texte(s) sur {stats['audios']} remis selon les "
         "règles de la langue et les mots décidés par l'équipe. Le texte tel que l'équipe l'a "
         "écrit reste dans `texte_equipe`.",
+        "- **Mots français** : gardés tels que la personne les a dits (« voisin », « porte »). Ce "
+        "n'est pas une faute. `texte_balises` montre ceux que l'équipe a marqués `[fr]`.",
         "- **Volume** : monté quand la voix était enregistrée trop bas.",
         "",
         "## Ce qui est mis de côté",
         "",
         f"- **À corriger** : {stats[TO_FIX]['audios']} audio(s) dans `{TO_FIX}/`. La raison est "
-        "dans `a_verifier` : mot français, chiffre, texte trop court ou trop long pour l'audio… "
+        "dans `a_verifier` : mot inconnu, chiffre, texte trop court ou trop long pour l'audio… "
         "Corrigez leur texte dans l'espace équipe (Écoute → Textes validés, ou Phrases → Mots "
         f"décidés) : ils seront dans `{READY}/` à l'export suivant.",
         f"- **En double** : {stats[REPEATED]['audios']} audio(s) dans `{REPEATED}/`. Toutes les "
@@ -349,12 +357,22 @@ def readme(job: dict[str, Any], stats: dict[str, Any], diff: dict[str, Any] | No
         "- `phrases.xlsx` : le tableau à lire (toutes les phrases, celles à corriger, les mots "
         "corrigés).",
         f"- `{READY}/` : les audios prêts, avec leurs textes (`metadata.jsonl` dans chaque dossier).",
+        *([f"- `{dictionnaire.FILE}` : le dictionnaire de l'équipe, {words} mot(s) avec leur "
+           "équivalent français (voir plus bas)."] if words else []),
         "- `metadata.csv`, `metadata.jsonl` : les mêmes textes, une ligne par audio prêt :",
         "",
         "| Colonne | Contenu |",
         "| --- | --- |",
         *(f"| `{name}` | {meaning} |" for name, meaning in COLUMNS.items()),
         "",
+        *([
+            f"Colonnes de `{dictionnaire.FILE}` (aussi dans `phrases.xlsx`, feuille Dictionnaire) :",
+            "",
+            "| Colonne | Contenu |",
+            "| --- | --- |",
+            *(f"| `{name}` | {meaning} |" for name, meaning in dictionnaire.COLUMNS.items()),
+            "",
+        ] if words else []),
         "Aucune identité (nom, contact) ne figure dans cet export : une voix n'est connue que "
         "par son numéro.",
         "",
@@ -388,10 +406,15 @@ def build_export(
     root = workdir / name
     rows = download_audios(job, audio, root)
     write_metadata(rows, root)
-    write_table(rows, root / "phrases.xlsx", language_name(job))
+    words = dictionnaire.dictionary(job.get("mots_decides") or [], (row["texte"] for row in rows))
+    if words:
+        dictionnaire.write_dictionary(words, root / dictionnaire.FILE)
+    write_table(rows, root / "phrases.xlsx", language_name(job), words)
     stats = compute_stats(rows)
     stats["differences"] = differences(stats, job.get("precedent"))
-    (root / "README.md").write_text(readme(job, stats, stats["differences"]), encoding="utf-8")
+    (root / "README.md").write_text(
+        readme(job, stats, stats["differences"], len(words)), encoding="utf-8"
+    )
 
     archive = workdir / f"{name}.zip"
     make_zip(root, archive)
@@ -424,6 +447,7 @@ def hugging_face_publisher(token: str, owner: str, suffix: str = "") -> Publishe
             # (`train/` et `test/` : leur place dans les tout premiers exports.)
             delete_patterns=[
                 *(f"{name}/**" for name in (READY, TO_FIX, REPEATED, *PARTITIONS)), "metadata.*",
+                dictionnaire.FILE,
             ],
         )
         api.create_tag(repo_id, repo_type="dataset", tag=f"v{version:03d}", exist_ok=True)
