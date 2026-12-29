@@ -4,7 +4,11 @@
 // mise en ligne, pas celle du développement.
 
 import { expect, test, type Page } from '@playwright/test';
-import { fakeServer, recordSentence, TOKEN, type Server } from './faux-serveur';
+import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { extname, join } from 'node:path';
+import { fakeServer, recordSentence, TOKEN, welcome, type Server } from './faux-serveur';
 
 /** Une voix qui a déjà tout rempli : elle arrive directement sur ses phrases. */
 async function readyToRecord(page: Page): Promise<Server> {
@@ -15,7 +19,7 @@ async function readyToRecord(page: Page): Promise<Server> {
 
 async function openSentences(page: Page) {
   await page.goto(`/i/${TOKEN}`);
-  await page.getByRole('button', { name: 'Français' }).click();
+  await welcome(page);
   await expect(page.getByText('Phrase du lot numéro 1.')).toBeVisible();
 }
 
@@ -236,6 +240,75 @@ test.describe('lien touché dans Facebook', () => {
   });
 });
 
+// ------------------------------------------------------------------ sans réseau, ou presque
+
+test.describe('une personne déjà venue', () => {
+  test.use({ serviceWorkers: 'allow' });
+
+  test('le site s’ouvre sans réseau, et sans attendre un réseau trop lent', async ({ page }) => {
+    // Le site construit, servi comme chez Cloudflare : « /index.html » renvoie vers « / », et
+    // toute adresse inconnue donne la page. `slow` : la page met une minute à venir. `partial` :
+    // mise en ligne en cours, un symbole n'est pas encore arrivé (la page vient à sa place).
+    const root = join('node_modules', '.cache', 'voix-essai');
+    let slow = false;
+    let partial = true;
+    const server = createServer((request, response) => {
+      const path = request.url!.split('?')[0]!;
+      if (path === '/index.html') {
+        response.writeHead(307, { Location: '/' }).end();
+        return;
+      }
+      const missing = partial && path === '/favicon.svg';
+      const file = extname(path) && !missing ? path : '/index.html';
+      const type = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html' };
+      const send = () =>
+        response
+          .writeHead(200, {
+            'Content-Type': type[extname(file) as keyof typeof type] ?? 'application/octet-stream',
+            'Cache-Control': 'no-store', // seule la copie de l'app compte, pas celle du navigateur
+          })
+          .end(readFileSync(join(root, file)));
+      if (slow && file === '/index.html') setTimeout(send, 60_000).unref();
+      else send();
+    });
+    await new Promise<void>((resolve) => server.listen(0, 'localhost', resolve));
+    const home = `http://localhost:${(server.address() as AddressInfo).port}/`;
+    const participate = page.getByRole('button', { name: 'Participer maintenant' });
+    /** La page est là, avec sa mise en page (sans elle, les choix ne sont pas arrondis). */
+    const expectHome = async () => {
+      await expect(participate).toBeVisible({ timeout: 15_000 });
+      await expect(participate).toHaveCSS('border-top-left-radius', '999px');
+    };
+    try {
+      const kept = () =>
+        page.evaluate(async () => {
+          const registration = await navigator.serviceWorker.getRegistration();
+          return registration?.installing ? 'en cours' : registration?.active ? 'oui' : 'non';
+        });
+      await page.goto(home);
+      await expectHome();
+      await page.waitForTimeout(1500);
+      expect(await kept()).toBe('non');
+
+      partial = false;
+      await page.goto(home);
+      await expect.poll(kept).toBe('oui');
+      await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+
+      slow = true;
+      await page.goto(`${home}g/k7mpq2x`, { waitUntil: 'commit' });
+      await expectHome();
+
+      await page.context().setOffline(true);
+      await page.goto(home, { waitUntil: 'commit' });
+      await expectHome();
+    } finally {
+      server.closeAllConnections();
+      server.close();
+    }
+  });
+});
+
 // ------------------------------------------------------------------ tailles d'écran
 
 const SIZES = [
@@ -333,12 +406,11 @@ test('tous les écrans tiennent sur tous les téléphones', async ({ page }) => 
   await fakeServer(page, { open: true });
   await page.goto('/g/k7mpq2x');
   await expect(page.getByRole('button', { name: 'Participer maintenant' })).toBeVisible();
+  // La photo arrive en fondu, un peu agrandie : on attend qu'elle soit posée.
+  await expect(page.locator('.photo img')).toHaveCSS('transform', 'none');
+  await expect(page.locator('.photo img')).toHaveCSS('opacity', '1');
   await checkScreen(page, '1-accueil');
   await page.getByRole('button', { name: 'Participer maintenant' }).click();
-  await expect(page.getByRole('button', { name: 'Français' })).toBeVisible();
-  await checkScreen(page, '2-langue');
-  await page.getByRole('button', { name: 'Français' }).click();
-
   await expect(page.getByRole('heading', { name: 'Votre accord' })).toBeVisible();
   await checkScreen(page, '3-accord');
   for (const box of await page.getByRole('checkbox').all()) await box.check();
@@ -386,7 +458,7 @@ test('la question libre et l’écran de fin tiennent aussi sur tous les télép
   const ready = { consent: { consentement_id: 1 }, profile: {}, tutorial: true };
   Object.assign(await fakeServer(page, { question: true }), ready);
   await page.goto(`/i/${TOKEN}`);
-  await page.getByRole('button', { name: 'Français' }).click();
+  await welcome(page);
   await expect(page.getByRole('img', { name: 'Image à décrire' })).toBeVisible();
   await checkScreen(page, '8-question');
 

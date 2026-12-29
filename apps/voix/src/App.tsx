@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { readLanguage, readToken, saveToken, TOKEN_RE } from './data/session';
 import { Home } from './Home';
-import { LanguageProvider } from './i18n/i18n';
+import { LanguageProvider, type UiLanguage } from './i18n/i18n';
 import { canRecord, hostApp } from './phone';
 import { ProofPage } from './proof/ProofPage';
 import { OtherBrowserScreen } from './screens/OtherBrowserScreen';
@@ -35,6 +35,8 @@ export function App() {
 function Participation() {
   const [address] = useState(readAddress);
   const [token, setToken] = useState(address.token);
+  // Langue choisie à l'instant sur l'accueil (gardée ici aussi : le téléphone peut être plein).
+  const [language, setLanguage] = useState<UiLanguage | null>(null);
   const [app] = useState(hostApp);
   const [stay, setStay] = useState(false);
   if (!canRecord() || (app && !stay)) {
@@ -50,13 +52,14 @@ function Participation() {
       </LanguageProvider>
     );
   }
-  if (token) return <VoiceApp token={token} />;
+  if (token) return <VoiceApp token={token} language={language} />;
   return (
     <Home
       groupCode={address.groupCode}
-      onRegistered={(created) => {
+      onRegistered={(created, chosen) => {
         saveToken(created);
         history.replaceState(null, '', '/');
+        setLanguage(chosen);
         setToken(created);
       }}
     />

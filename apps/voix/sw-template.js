@@ -8,11 +8,27 @@ const CACHE = `murya-${VERSION}`;
 /** Au-delà de ce délai, on sert la page en cache plutôt que d'attendre un réseau lent. */
 const NETWORK_TIMEOUT_MS = 3000;
 
+/**
+ * Garde un fichier, s'il est bon. Pendant une mise en ligne, un fichier pas encore arrivé partout
+ * donne la page d'accueil à sa place : gardée, elle casserait l'app jusqu'à la version suivante.
+ * Tout ou rien : l'installation échoue, et recommence à la visite suivante.
+ */
+function keep(cache, path) {
+  // Sans « async » : ce fichier n'est pas converti pour les vieux navigateurs.
+  return fetch(path).then((response) => {
+    const isPage = (response.headers.get('Content-Type') || '').includes('text/html');
+    if (!response.ok || response.redirected || isPage !== (path === '/')) {
+      throw new Error(`${path} : réponse inattendue`);
+    }
+    return cache.put(path, response);
+  });
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll(PRECACHE))
+      .then((cache) => Promise.all(PRECACHE.map((path) => keep(cache, path))))
       .then(() => self.skipWaiting()),
   );
 });
@@ -42,7 +58,7 @@ self.addEventListener('fetch', (event) => {
       Promise.race([
         fetch(request),
         new Promise((_, reject) => setTimeout(reject, NETWORK_TIMEOUT_MS)),
-      ]).catch(() => caches.match('/index.html').then((hit) => hit || fetch(request))),
+      ]).catch(() => caches.match('/').then((hit) => hit || fetch(request))),
     );
     return;
   }

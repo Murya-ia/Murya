@@ -4,14 +4,9 @@ import { readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 
 /** Fichiers à garder en cache hors ligne en plus des fichiers JS/CSS du build. */
-// index.html est ajoutée ici car Vite la produit après notre plugin : c'est elle qui permet
-// d'ouvrir l'app sans réseau.
-const EXTRA_PRECACHE = [
-  '/index.html',
-  '/manifest.webmanifest',
-  '/favicon.svg',
-  '/icons/icon-192.png',
-];
+// La page elle-même est gardée sous l'adresse « / » : Cloudflare renvoie « /index.html » vers
+// « / », et un navigateur refuse d'ouvrir une page dont la copie vient d'un renvoi.
+const EXTRA_PRECACHE = ['/', '/manifest.webmanifest', '/favicon.svg', '/icons/icon-192.png'];
 
 /**
  * Génère `sw.js` au moment du build, avec la liste exacte des fichiers à mettre en cache.
@@ -21,9 +16,11 @@ function serviceWorker(): Plugin {
   return {
     name: 'murya-service-worker',
     apply: 'build',
+    // Après tous les autres : la feuille de style n'est produite qu'à la fin.
+    enforce: 'post',
     generateBundle(_options, bundle) {
       const files = Object.keys(bundle)
-        .filter((f) => !f.endsWith('.map'))
+        .filter((f) => !/\.(map|html)$/.test(f))
         .map((f) => `/${f}`);
       const precache = [...new Set([...files, ...EXTRA_PRECACHE])].sort();
       const version = createHash('sha256').update(precache.join('\n')).digest('hex').slice(0, 12);
