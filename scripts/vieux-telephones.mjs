@@ -17,7 +17,7 @@ const html = readFileSync(join(dist, 'index.html'), 'utf8');
 if (/type="module"|modulepreload/.test(html)) problems.push('index.html charge un module');
 
 const scripts = readdirSync(join(dist, 'assets')).filter((f) => f.endsWith('.js'));
-for (const name of scripts) {
+for (const name of ['../sw.js', ...scripts]) {
   const code = readFileSync(join(dist, 'assets', name), 'utf8');
   const [asIs, for2015] = await Promise.all(
     ['esnext', 'es2015'].map((target) => transform(code, { target, legalComments: 'none' })),

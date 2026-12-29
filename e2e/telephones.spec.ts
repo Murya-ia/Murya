@@ -247,16 +247,19 @@ test.describe('une personne déjà venue', () => {
 
   test('le site s’ouvre sans réseau, et sans attendre un réseau trop lent', async ({ page }) => {
     // Le site construit, servi comme chez Cloudflare : « /index.html » renvoie vers « / », et
-    // toute adresse inconnue donne la page. `slow` : la page met une minute à venir.
+    // toute adresse inconnue donne la page. `slow` : la page met une minute à venir. `partial` :
+    // mise en ligne en cours, un symbole n'est pas encore arrivé (la page vient à sa place).
     const root = join('node_modules', '.cache', 'voix-essai');
     let slow = false;
+    let partial = true;
     const server = createServer((request, response) => {
       const path = request.url!.split('?')[0]!;
       if (path === '/index.html') {
         response.writeHead(307, { Location: '/' }).end();
         return;
       }
-      const file = extname(path) ? path : '/index.html';
+      const missing = partial && path === '/favicon.svg';
+      const file = extname(path) && !missing ? path : '/index.html';
       const type = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html' };
       const send = () =>
         response
@@ -277,8 +280,19 @@ test.describe('une personne déjà venue', () => {
       await expect(participate).toHaveCSS('border-top-left-radius', '999px');
     };
     try {
+      const kept = () =>
+        page.evaluate(async () => {
+          const registration = await navigator.serviceWorker.getRegistration();
+          return registration?.installing ? 'en cours' : registration?.active ? 'oui' : 'non';
+        });
       await page.goto(home);
       await expectHome();
+      await page.waitForTimeout(1500);
+      expect(await kept()).toBe('non');
+
+      partial = false;
+      await page.goto(home);
+      await expect.poll(kept).toBe('oui');
       await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
 
       slow = true;
