@@ -1,8 +1,8 @@
 # Vidéo du tutoriel
 
 Vidéo d'environ une minute, au format téléphone (vertical), montrée dans l'écran « Comment bien
-enregistrer » de l'appli des voix. Animation : `video.html` (couleurs, police et logo Murya) ;
-la voix off et les sous-titres disent la même chose.
+enregistrer » de l'appli des voix. Animation : `video.html` (couleurs, décor et gazelle de l'appli,
+pris directement dans `apps/voix/src`) ; la voix off et les sous-titres disent la même chose.
 
 - Version française : `apps/voix/public/tutoriel-fr.mp4` (voix de synthèse ElevenLabs, voix
   « Adam – Formation, Tutos », 720 × 1280, 2 Mo).

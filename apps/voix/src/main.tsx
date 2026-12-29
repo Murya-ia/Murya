@@ -4,6 +4,9 @@ import '@murya/commun/theme.css';
 import './styles.css';
 import { App } from './App';
 import { ErrorBoundary } from './ui/ErrorBoundary';
+import { startPressFeedback } from './ui/press';
+
+startPressFeedback();
 
 createRoot(document.getElementById('app')!).render(
   <ErrorBoundary>

@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Logo } from '@murya/commun/logo';
 import { ApiError, selfRegister } from './data/api';
 import { readLanguage } from './data/session';
 import { LanguageProvider, useT } from './i18n/i18n';
+import { MessageScreen } from './screens/MessageScreen';
+import { Decor } from './ui/Decor';
 import { ErrorMessage } from './ui/ErrorMessage';
-import { Mascotte } from './ui/Mascotte';
+import { Icon } from './ui/icons';
+import { Pastille, Tuile } from './ui/Pastille';
 import { useScrollToTop } from './ui/useScrollToTop';
 
 interface HomeProps {
@@ -52,28 +54,53 @@ function Welcome({ groupCode, onRegistered }: HomeProps) {
   // Toutes les phrases ont assez de voix : un remerciement, pas une erreur.
   if (code === 'plus_de_phrases') {
     return (
-      <main className="page centre-vertical">
-        <Logo size={56} />
-        <Mascotte humeur="bravo" taille={120} />
-        <h1>{t('accueil.complet_titre')}</h1>
+      <MessageScreen mascotte="bravo" title={t('accueil.complet_titre')}>
         <p>{t('accueil.complet_texte')}</p>
-      </main>
+      </MessageScreen>
     );
   }
 
+  // La devise : de courtes phrases, la dernière mise en valeur.
+  const devise = t('accueil.devise').split('. ');
   return (
-    <main className="page centre-vertical">
-      <Logo size={56} />
-      <Mascotte humeur="salut" taille={120} />
-      <p className="devise">{t('accueil.devise').replace(/\. /g, '.\n')}</p>
-      <p>{t('accueil.explication')}</p>
-      <ErrorMessage error={error} />
-      <button onClick={() => void participate()} disabled={busy}>
-        {t(busy ? 'enregistrement.traitement' : 'accueil.participer')}
-      </button>
-      <p className="gris">{t('accueil.facile')}</p>
-      {!group && <p className="gris">{t('accueil.langue')}</p>}
-      <p className="gris">{t('accueil.deja_commence')}</p>
+    <main className="accueil">
+      <Decor />
+      <div className="panneau">
+        <h1 className="devise">
+          {devise.map((part, i) => (
+            <span key={part} className={i === devise.length - 1 ? 'fort' : ''}>
+              {i === devise.length - 1 ? part : `${part}. `}
+            </span>
+          ))}
+        </h1>
+        <p>{t('accueil.explication')}</p>
+        <ErrorMessage error={error} />
+        <button className="principal" onClick={() => void participate()} disabled={busy}>
+          {t(busy ? 'enregistrement.traitement' : 'accueil.participer')} <Pastille icone="micro" />
+        </button>
+        <p className="aide centre-texte">{t('accueil.facile')}</p>
+
+        <h2 className="surtitre">{t('accueil.comment')}</h2>
+        <ol className="fil">
+          <li>
+            <Tuile icone="parole" /> <span>{t('accueil.etape_1')}</span>
+          </li>
+          <li>
+            <Tuile icone="micro" orange /> <span>{t('accueil.etape_2')}</span>
+          </li>
+          <li>
+            <Tuile icone="etincelles" /> <span>{t('accueil.etape_3')}</span>
+          </li>
+        </ol>
+        {!group && (
+          <p className="note">
+            <Icon name="langue" /> <span>{t('accueil.langue')}</span>
+          </p>
+        )}
+        <p className="note">
+          <Icon name="place" /> <span>{t('accueil.deja_commence')}</span>
+        </p>
+      </div>
     </main>
   );
 }

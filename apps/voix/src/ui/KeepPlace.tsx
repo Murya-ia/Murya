@@ -6,8 +6,9 @@ import { useState } from 'react';
 import { copyText } from '@murya/commun/copy';
 import { useT } from '../i18n/i18n';
 import { Icon } from './icons';
+import { Pastille, Tuile } from './Pastille';
 
-export function KeepPlace({ token }: { token: string }) {
+export function KeepPlace({ token, title = true }: { token: string; title?: boolean }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   const link = `${location.origin}/i/${token}`;
@@ -21,16 +22,23 @@ export function KeepPlace({ token }: { token: string }) {
 
   return (
     <section className="carte garder-place">
+      {title && (
+        <div className="carte-tete">
+          <Tuile icone="place" />
+          <h2>{t('place.titre')}</h2>
+        </div>
+      )}
       <p>{t('place.texte')}</p>
       <a
-        className="bouton secondaire avec-icone"
+        className="bouton secondaire"
         href={`https://wa.me/?text=${encodeURIComponent(message)}`}
         target="_blank"
         rel="noreferrer"
       >
-        <Icon name="whatsapp" /> {t('place.whatsapp')}
+        {t('place.whatsapp')} <Pastille icone="whatsapp" />
       </a>
-      <button className="lien" onClick={() => void copy()}>
+      <button className="lien avec-icone" onClick={() => void copy()}>
+        <Icon name={copied ? 'valider' : 'copier'} size={20} />
         {t(copied ? 'place.copie' : 'place.copier')}
       </button>
       <p className="aide">{t('place.personnel')}</p>
@@ -43,8 +51,10 @@ export function KeepPlaceToggle({ token }: { token: string }) {
   const t = useT();
   return (
     <details className="garder-place-replie">
-      <summary>{t('place.titre')}</summary>
-      <KeepPlace token={token} />
+      <summary>
+        <Icon name="place" size={20} /> {t('place.titre')}
+      </summary>
+      <KeepPlace token={token} title={false} />
     </details>
   );
 }

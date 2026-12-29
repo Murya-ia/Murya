@@ -5,6 +5,8 @@ import { useState } from 'react';
 import { copyText } from '@murya/commun/copy';
 import { useT } from '../i18n/i18n';
 import { goodBrowser, openInChrome, phoneKind } from '../phone';
+import { Icon } from './icons';
+import { Pastille } from './Pastille';
 
 export function OpenElsewhere({ link }: { link: string }) {
   const t = useT();
@@ -20,11 +22,12 @@ export function OpenElsewhere({ link }: { link: string }) {
     <div className="ailleurs">
       {kind === 'android' && (
         <a className="bouton" href={openInChrome(link)}>
-          {t('navigateur.ouvrir_chrome')}
+          {t('navigateur.ouvrir_chrome')} <Pastille icone="ouvrir" />
         </a>
       )}
       {kind === 'iphone' && <p>{t('navigateur.ouvrir_safari')}</p>}
-      <button className="secondaire" onClick={() => void copy()}>
+      <button className="secondaire avec-icone" onClick={() => void copy()}>
+        <Icon name={copied ? 'valider' : 'copier'} size={22} />
         {t(copied ? 'place.copie' : 'navigateur.copier')}
       </button>
       {copied && (

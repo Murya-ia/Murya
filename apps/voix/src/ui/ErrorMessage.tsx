@@ -28,7 +28,7 @@ export function ErrorMessage({ error }: { error: unknown }) {
   if (!error) return null;
   return (
     <p className="message erreur" role="alert">
-      <Icon name={isOffline(error) ? 'hors_ligne' : 'attention'} size={22} /> {t(errorKey(error))}
+      <Icon name={isOffline(error) ? 'hors_ligne' : 'attention'} size={24} /> {t(errorKey(error))}
     </p>
   );
 }

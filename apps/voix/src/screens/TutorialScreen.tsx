@@ -2,20 +2,30 @@
 // La vidéo n'est jamais lancée toute seule : elle coûte des données mobiles (2 Mo).
 
 import { useState } from 'react';
-import { Logo } from '@murya/commun/logo';
 import type { Api } from '../data/api';
-import { useLanguage, useT, type UiLanguage } from '../i18n/i18n';
+import { useLanguage, useT, type TextKey, type UiLanguage } from '../i18n/i18n';
+import { EnTete } from '../ui/EnTete';
 import { ErrorMessage } from '../ui/ErrorMessage';
-import { Icon } from '../ui/icons';
+import type { IconName } from '../ui/icons';
+import { Pastille, Tuile } from '../ui/Pastille';
 
 /** Vidéo du tutoriel par langue d'interface (fichiers de apps/voix/public, jamais mis en
  * cache d'avance). Sous-titres intégrés à l'image. Version zarma : à ajouter quand la voix off
  * aura été enregistrée par l'équipe ; en attendant, la version française. */
 const VIDEOS: Partial<Record<UiLanguage, string>> = { fr: '/tutoriel-fr.mp4' };
 
+const CONSEILS: [IconName, TextKey][] = [
+  ['calme', 'tutoriel.conseil_calme'],
+  ['autoriser', 'tutoriel.conseil_micro'],
+  ['telephone', 'tutoriel.conseil_distance'],
+  ['temps', 'tutoriel.conseil_attendre'],
+  ['naturel', 'tutoriel.conseil_naturel'],
+];
+
 export function TutorialScreen({ api, onDone }: { api: Api; onDone: () => void }) {
   const t = useT();
   const video = VIDEOS[useLanguage()] ?? VIDEOS.fr;
+  const [played, setPlayed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
@@ -32,11 +42,11 @@ export function TutorialScreen({ api, onDone }: { api: Api; onDone: () => void }
 
   return (
     <main className="page">
-      <Logo size={36} />
-      <h1>{t('tutoriel.titre')}</h1>
+      <EnTete titre={t('tutoriel.titre')} etape={3} humeur="ecoute" />
       {video ? (
         <video
-          className="video"
+          className={`video${played ? ' grande' : ''}`}
+          onPlay={() => setPlayed(true)}
           src={video}
           poster="/tutoriel-affiche.jpg"
           controls
@@ -46,26 +56,16 @@ export function TutorialScreen({ api, onDone }: { api: Api; onDone: () => void }
       ) : (
         <p className="aide">{t('tutoriel.video_absente')}</p>
       )}
-      <ul className="conseils">
-        <li>
-          <Icon name="ecouter" /> {t('tutoriel.conseil_calme')}
-        </li>
-        <li>
-          <Icon name="attention" /> {t('tutoriel.conseil_micro')}
-        </li>
-        <li>
-          <Icon name="micro" /> {t('tutoriel.conseil_distance')}
-        </li>
-        <li>
-          <Icon name="lecture" /> {t('tutoriel.conseil_attendre')}
-        </li>
-        <li>
-          <Icon name="valider" /> {t('tutoriel.conseil_naturel')}
-        </li>
-      </ul>
+      <ol className="fil conseils">
+        {CONSEILS.map(([icon, text], i) => (
+          <li key={text}>
+            <Tuile icone={icon} orange={i % 2 === 1} /> <span>{t(text)}</span>
+          </li>
+        ))}
+      </ol>
       <ErrorMessage error={error} />
-      <button onClick={() => void done()} disabled={busy}>
-        {t('tutoriel.passer')}
+      <button className="principal" onClick={() => void done()} disabled={busy}>
+        {t('tutoriel.passer')} <Pastille />
       </button>
     </main>
   );

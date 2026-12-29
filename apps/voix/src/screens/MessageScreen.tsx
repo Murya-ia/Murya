@@ -1,44 +1,52 @@
-// Écran simple : un logo, un message, éventuellement un bouton (erreurs, fin, attente).
+// Écran simple : la gazelle dans sa scène, un message, éventuellement un bouton (erreurs, fin,
+// attente). Sans rien d'autre qu'un message, c'est un chargement : quelques points qui sautent.
 
 import type { ReactNode } from 'react';
-import { Logo } from '@murya/commun/logo';
-import { Icon, type IconName } from '../ui/icons';
-import { Mascotte, type HumeurMascotte } from '../ui/Mascotte';
+import { Pastille } from '../ui/Pastille';
+import type { IconName } from '../ui/icons';
+import type { HumeurMascotte } from '../ui/Mascotte';
+import { Scene } from '../ui/Scene';
 
 export function MessageScreen({
   icon,
-  mascotte,
+  mascotte = icon === 'attention' ? 'oups' : icon && 'ecoute',
   title,
   children,
   action,
   footer,
+  decor,
 }: {
   icon?: IconName;
-  /** Affiche la gazelle (à la place de l'icône) sur les écrans d'encouragement et d'attente. */
+  /** L'humeur de la gazelle ; par défaut, elle suit l'icône. */
   mascotte?: HumeurMascotte;
   title?: string;
   children?: ReactNode;
-  action?: { label: string; onClick: () => void; disabled?: boolean };
+  action?: { label: string; onClick: () => void; disabled?: boolean; icon?: IconName };
   /** Sous le bouton : ce qui est utile mais moins important que lui. */
   footer?: ReactNode;
+  /** Par-dessus la scène (confettis). */
+  decor?: ReactNode;
 }) {
+  if (!mascotte && !title && !action) {
+    return (
+      <main className="page centre-vertical attente">
+        <span className="points" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </span>
+        <p className="gris">{children}</p>
+      </main>
+    );
+  }
   return (
     <main className="page centre-vertical">
-      <Logo size={44} />
-      {mascotte ? (
-        <Mascotte humeur={mascotte} taille={120} />
-      ) : (
-        icon && (
-          <span className="grande-icone">
-            <Icon name={icon} size={56} />
-          </span>
-        )
-      )}
+      <Scene humeur={mascotte ?? 'pret'}>{decor}</Scene>
       {title && <h1>{title}</h1>}
       {children}
       {action && (
-        <button onClick={action.onClick} disabled={action.disabled}>
-          {action.label}
+        <button className="principal" onClick={action.onClick} disabled={action.disabled}>
+          {action.label} <Pastille icone={action.icon} />
         </button>
       )}
       {footer}

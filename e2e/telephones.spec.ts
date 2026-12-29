@@ -257,7 +257,11 @@ async function layoutProblems(page: Page): Promise<string[]> {
     if (document.documentElement.scrollWidth > width) problems.push('la page défile de côté');
     const label = (e: Element) => `<${e.tagName.toLowerCase()}> ${e.textContent!.slice(0, 40)}`;
     const visible = [...document.querySelectorAll<HTMLElement>('main *')].filter(
-      (e) => e.getClientRects().length > 0 && !(e instanceof SVGElement),
+      (e) =>
+        e.getClientRects().length > 0 &&
+        !(e instanceof SVGElement) &&
+        // Le contenu d'un volet replié (« Garder ma place ») ne se voit pas : il n'a pas sa taille.
+        !e.closest('details:not([open]) > :not(summary)'),
     );
     for (const element of visible) {
       const box = element.getBoundingClientRect();
@@ -289,14 +293,22 @@ async function layoutProblems(page: Page): Promise<string[]> {
 
 /** Contrôle l'écran affiché sur toutes les tailles, puis avec le texte agrandi de moitié. */
 async function checkScreen(page: Page, screen: string) {
-  for (const { name, width, height } of SIZES) {
-    await page.setViewportSize({ width, height });
-    expect.soft(await layoutProblems(page), `${screen}, ${name}`).toEqual([]);
+  // Chaque téléphone a sa police : on contrôle celle de la machine, puis une police très large
+  // (Verdana sur Windows, DejaVu sur Linux).
+  for (const police of ['', 'Verdana, "DejaVu Sans", sans-serif']) {
+    const suite = police && ', police large';
+    await page.evaluate((f) => document.documentElement.style.setProperty('--police', f), police);
+    for (const { name, width, height } of SIZES) {
+      await page.setViewportSize({ width, height });
+      expect.soft(await layoutProblems(page), `${screen}, ${name}${suite}`).toEqual([]);
+    }
+    await page.setViewportSize({ width: 360, height: 640 });
+    const taille = police ? '29px' : '27px';
+    await page.evaluate((t) => (document.documentElement.style.fontSize = t), taille);
+    expect.soft(await layoutProblems(page), `${screen}, gros texte${suite}`).toEqual([]);
+    await page.evaluate(() => (document.documentElement.style.fontSize = ''));
   }
-  await page.setViewportSize({ width: 360, height: 640 });
-  await page.evaluate(() => (document.documentElement.style.fontSize = '27px'));
-  expect.soft(await layoutProblems(page), `${screen}, gros texte`).toEqual([]);
-  await page.evaluate(() => (document.documentElement.style.fontSize = ''));
+  await page.evaluate(() => document.documentElement.style.removeProperty('--police'));
   // Navigateur d'avant 2020 : pas de « gap », les marges de secours prennent le relais.
   await page.evaluate(() => {
     document.documentElement.classList.add('sans-gap');
@@ -353,6 +365,19 @@ test('tous les écrans tiennent sur tous les téléphones', async ({ page }) => 
   await page.getByRole('button', { name: 'Parlez maintenant…' }).click();
   await expect(page.getByRole('button', { name: 'Réécouter' })).toBeVisible();
   await checkScreen(page, '7-resultat');
+
+  // Le micro simulé donne tantôt une bonne prise, tantôt « attendez une seconde » : les deux écrans
+  // n'ont pas les mêmes boutons, on contrôle aussi celui de la bonne prise.
+  const validate = page.getByRole('button', { name: 'Valider', exact: true });
+  for (let i = 0; i < 8 && !(await validate.isVisible()); i++) {
+    await page.getByRole('button', { name: 'Recommencer' }).click();
+    await page.getByText(/Parlez maintenant… [1-9]/).waitFor({ timeout: 15_000 });
+    await page.waitForTimeout(700 + i * 170);
+    await page.getByRole('button', { name: 'Parlez maintenant…' }).click();
+    await expect(page.getByRole('button', { name: 'Réécouter' })).toBeVisible();
+  }
+  await expect(validate).toBeVisible();
+  await checkScreen(page, '7-bonne-prise');
 });
 
 test('la question libre et l’écran de fin tiennent aussi sur tous les téléphones', async ({

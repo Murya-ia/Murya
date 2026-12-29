@@ -1,42 +1,238 @@
-/* Style « pilules » de Murya : boutons arrondis, cartes douces, dégradé vert.
-   Police du téléphone (aucun téléchargement) et grandes zones à toucher (56 px et plus). */
+/* L'allure de l'app des voix, reprise d'e-citoyen communauté : verts vifs, orange pour l'action,
+   boutons en pilule avec une pastille, décor de Niamey, motif sahélien, une gazelle qui réagit.
+
+   Règles à garder :
+   - vieux téléphones (Chrome 53, Safari 11) : pas de « gap » en flex sans son repli « .sans-gap »
+     (en bas), pas de `inset`, `aspect-ratio` seul, `dvh` ni `backdrop-filter` ;
+   - animations : seulement `transform` et `opacity` (le téléphone enregistre en même temps), et
+     rien ne bouge si la personne a demandé moins d'animations (en bas) ;
+   - une seule action principale par écran ; zones à toucher de 48 px et plus. */
+
+/* Titres et boutons : Inter très gras (licence SIL OFL), réduite aux lettres du français : 11 Ko.
+   Tout le reste, et surtout les phrases à lire, garde la police du téléphone. */
+@font-face {
+  font-family: 'Murya Titres';
+  src: url('./titres.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+
 :root {
-  --trait: rgba(17, 17, 17, 0.08);
-  --sable: #efeadb;
-  --sable-fonce: #e6e0cc;
-  --degrade: linear-gradient(135deg, #2b7a5c 0%, var(--vert-clair) 45%, var(--vert) 100%);
+  --vert: #0b7a34;
+  --vert-clair: #0f8a3c;
+  --vert-50: #eef7f1;
+  --vert-100: #d8eedf;
+  --vert-200: #b2dcbf;
+  --vert-900: #063d1c;
+  --orange: #b9530a; /* textes : assez foncé pour se lire */
+  --orange-vif: #e86a10; /* surfaces et symboles */
+  --orange-300: #ffa65c;
+  --orange-100: #ffe5cf;
+  --orange-50: #fff5ec;
+  --sable-50: #fbf8f2;
+  --sable-100: #f5ecdc;
+  --sable-300: #e2c48e;
+  --ivoire: #f5f7f5;
+  --noir: #1f2933;
+  --gris: #56616b;
+  --trait: #e1e7e2;
+  --trait-fort: #cfd9d0;
+  --erreur: #b3261e;
+  --alerte: #8a4b00;
+  --succes: #0b6b30;
   --rayon-carte: 24px;
+  --ombre-1: 0 1px 2px rgba(16, 40, 24, 0.06), 0 4px 14px rgba(16, 40, 24, 0.06);
+  --ombre-2: 0 2px 6px rgba(16, 40, 24, 0.08), 0 18px 44px rgba(16, 40, 24, 0.12);
+  --titres: 'Murya Titres', var(--police);
+  --ressort: cubic-bezier(0.3, 1.4, 0.5, 1);
+  --motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.09' stroke-width='2'%3E%3Cpath d='M0 20 14 6l14 14L42 6l14 14M0 48l14-14 14 14 14-14 14 14'/%3E%3C/g%3E%3Cpath d='m28 27 4 4-4 4-4-4Z' fill='%23fff' fill-opacity='.08'/%3E%3C/svg%3E");
 }
 
-button {
+h1,
+h2 {
+  font-family: var(--titres);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  margin: 0;
+}
+
+h1 {
+  font-size: 1.75rem;
+}
+
+h2 {
+  font-size: 1.2rem;
+}
+
+p {
+  margin: 0;
+}
+
+.icone {
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+/* ------------------------------------------------------------------ boutons */
+
+button,
+a.bouton {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 58px;
+  padding: 8px 24px;
   border-radius: 999px;
+  font-family: var(--titres);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  color: var(--blanc);
+  background: var(--vert);
+  background-image: linear-gradient(180deg, #17944b 0%, #0b7a34 58%, #096a2c 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 10px 22px -8px rgba(11, 122, 52, 0.6);
   transition:
-    background-color 0.15s,
-    transform 0.15s;
+    transform 0.35s var(--ressort),
+    box-shadow 0.2s;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
 }
 
-button:not(:disabled):active {
-  transform: scale(0.98);
+button:not(:disabled):active,
+a.bouton:active {
+  transform: scale(0.965);
 }
 
-button.secondaire {
-  background: var(--sable);
-  color: var(--noir);
-  border: none;
+/* Une onde part du doigt (ui/press.ts donne l'endroit). */
+button::after,
+a.bouton::after {
+  content: '';
+  position: absolute;
+  left: var(--x, 50%);
+  top: var(--y, 50%);
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0;
+  transform: scale(0);
+  pointer-events: none;
+}
+
+button[data-presse]::after,
+a.bouton[data-presse]::after {
+  animation: onde-doigt 0.55s ease-out;
+}
+
+/* L'action principale de l'écran : orange. */
+button.principal {
+  background-color: var(--orange);
+  background-image: linear-gradient(180deg, #ef7a26 0%, #b9530a 62%, #a8490a 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 12px 26px -8px rgba(185, 83, 10, 0.65);
+}
+
+button.secondaire,
+a.bouton.secondaire {
+  color: var(--vert);
+  border: 1px solid var(--trait-fort);
+  background: var(--blanc);
+  background-image: linear-gradient(180deg, #ffffff 0%, #f5f9f6 100%);
+  box-shadow: var(--ombre-1);
 }
 
 button.secondaire:not(:disabled):active {
-  background: var(--sable-fonce);
+  background: var(--vert-50);
 }
 
-input,
-select {
-  border: 1.5px solid rgba(17, 17, 17, 0.14);
-  border-radius: 16px;
+/* Actions discrètes : passer, copier, rester ici. */
+button.lien,
+.garder-place-replie summary {
+  min-height: 48px;
+  padding: 6px 16px;
+  font-size: 0.95rem;
+  color: var(--vert);
+  background: transparent;
+  box-shadow: none;
 }
+
+button:disabled {
+  opacity: 1;
+  color: #7d8a82;
+  background: #dfe6e1;
+  box-shadow: none;
+}
+
+/* La pastille ronde, au bout du bouton. */
+.pastille {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  margin: 0 -12px 0 14px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  transition: transform 0.35s var(--ressort);
+}
+
+.secondaire .pastille {
+  background: var(--vert-50);
+}
+
+button:not(:disabled):active .pastille,
+a.bouton:active .pastille {
+  transform: translateX(4px);
+}
+
+.avec-icone > .icone {
+  margin-right: 10px;
+}
+
+button:focus-visible,
+a.bouton:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--noir);
+  outline-offset: 2px;
+}
+
+/* Symbole dans un carré doux (listes, cartes). */
+.tuile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  color: var(--vert);
+  background: var(--vert-100);
+  background-image: linear-gradient(160deg, #e9f6ee 0%, #cfe9d8 100%);
+}
+
+.tuile.orange {
+  color: var(--orange);
+  background: var(--orange-100);
+  background-image: linear-gradient(160deg, #fff1e4 0%, #ffd9b8 100%);
+}
+
+/* ------------------------------------------------------------------ pages et cartes */
 
 .page {
-  max-width: 560px;
+  max-width: 600px;
   margin: 0 auto;
   padding: 16px 16px 48px;
   /* Encoche et coins arrondis, téléphone couché. */
@@ -48,57 +244,1358 @@ select {
   gap: 16px;
 }
 
-.accueil {
+.page > * {
+  flex-shrink: 0;
+}
+
+/* Un message, une fin de série : tout est centré. */
+.centre-vertical {
   min-height: 100vh;
   min-height: 100svh;
-  justify-content: center;
   align-items: center;
   text-align: center;
 }
 
-/* Trois courtes phrases, une par ligne. */
-.devise {
-  font-size: 1.4rem;
-  margin: 8px 0 0;
-  white-space: pre-line;
+.centre-vertical > button {
+  width: 100%;
+}
+
+.carte {
+  background: var(--blanc);
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon-carte);
+  box-shadow: var(--ombre-1);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Carte chaleureuse : l'invitation. */
+.carte.chaude {
+  border-color: var(--orange-100);
+  background: var(--orange-50);
+  background-image: linear-gradient(135deg, #fff5ec 0%, #f8ecd6 100%);
+}
+
+.carte .bouton {
+  padding-left: 16px;
+  padding-right: 20px;
+}
+
+.carte-tete {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
 }
 
 .gris {
   color: var(--gris);
 }
 
-.entete {
+.aide {
+  color: var(--gris);
+  font-size: 0.95rem;
+}
+
+.centre-texte {
+  text-align: center;
+}
+
+.texte-long {
+  font-size: 1.05rem;
+}
+
+/* Petit titre avec son trait, au-dessus d'un titre ou d'une liste. */
+.surtitre {
+  display: flex;
+  align-items: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--vert);
+}
+
+.surtitre::before {
+  content: '';
+  width: 22px;
+  height: 4px;
+  margin-right: 10px;
+  border-radius: 4px;
+  background: var(--orange-vif);
+  background-image: linear-gradient(90deg, #0f8a3c, #e86a10);
+}
+
+/* Renseignement utile, sans insister. */
+.note {
+  display: flex;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px dashed var(--sable-300);
+  border-radius: 18px;
+  background: var(--sable-50);
+  color: var(--gris);
+  font-size: 0.95rem;
+  text-align: left;
+}
+
+.note > .icone {
+  margin-right: 12px;
+  color: var(--vert);
+}
+
+.message {
+  display: block;
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 18px;
+  font-weight: 600;
+  text-align: left;
+  animation: monte 0.35s ease-out;
+}
+
+.message.erreur {
+  background: #fdecea;
+  color: var(--erreur);
+}
+
+.message.alerte {
+  background: #fff3dc;
+  color: var(--alerte);
+}
+
+.message > p + p {
+  margin-top: 8px;
+}
+
+.message .icone {
+  margin-right: 6px;
+}
+
+/* ------------------------------------------------------------------ bandeau vert */
+
+.bandeau-vert,
+.scene {
+  position: relative;
+  color: var(--blanc);
+  background-color: var(--vert-900);
+  background-image:
+    radial-gradient(120% 90% at 100% 0%, rgba(232, 106, 16, 0.34) 0%, rgba(232, 106, 16, 0) 55%),
+    var(--motif), linear-gradient(160deg, #0f8a3c 0%, #0b6b30 40%, #063d1c 100%);
+}
+
+.bandeau-vert {
+  margin: -16px -16px 4px;
+  padding: 14px 16px 16px;
+  border-radius: 0 0 28px 28px;
+}
+
+.bandeau-ligne {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
-/* Petite étiquette « • Section ». */
-.etiquette {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--blanc);
-  border: 1px solid var(--trait);
-  color: var(--noir);
-  padding: 6px 12px;
-  border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 600;
+.bandeau-titre {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  min-height: 96px;
+  margin: 0 0 -16px;
 }
 
-.etiquette::before {
-  content: '';
-  width: 6px;
+.bandeau-titre h1 {
+  padding: 14px 8px 26px 0;
+}
+
+/* Petit écran ou texte agrandi : c'est elle qui se serre, pas le titre. */
+.bandeau-titre .mascotte {
+  flex: 0 1 96px;
+  min-width: 44px;
+  margin: 0 -4px 0 0;
+}
+
+.jeton {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--blanc);
+  background: rgba(255, 255, 255, 0.18);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Étapes avant les phrases : accord, questions, conseils. */
+.etapes {
+  display: flex;
+  margin: 0 -3px;
+}
+
+.etapes > span {
+  flex: 1;
   height: 6px;
+  margin: 0 3px;
+  border-radius: 6px;
+  background: var(--trait-fort);
+}
+
+.etapes > .faite {
+  background: var(--orange-vif);
+}
+
+/* ------------------------------------------------------------------ accueil et langue */
+
+.accueil {
+  position: relative;
+  min-height: 100vh;
+  background: var(--blanc);
+}
+
+/* Le décor de Niamey, et la gazelle devant le soleil. */
+.decor {
+  position: relative;
+  height: 330px;
+  height: 46vh;
+  min-height: 220px;
+  max-height: 440px;
+  overflow: hidden;
+  background: #17843f;
+}
+
+.decor.grand {
+  height: 400px;
+  height: 58vh;
+  max-height: 560px;
+}
+
+.decor > img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 100%;
+}
+
+.decor-logo {
+  position: relative;
+  padding: 14px 18px;
+}
+
+.decor-gazelle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14px;
+  height: 68%;
+  text-align: center;
+  animation: arrive 0.7s var(--ressort) both;
+}
+
+.decor-gazelle .mascotte {
+  width: auto;
+  height: 100%;
+  margin: 0 auto;
+}
+
+/* Les langues, comme des paroles autour d'elle. */
+.parole {
+  position: absolute;
+  padding: 6px 12px;
+  border-radius: 16px 16px 16px 4px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--vert);
+  background: var(--blanc);
+  box-shadow: 0 6px 16px rgba(6, 61, 28, 0.28);
+  animation: flotte 4.5s ease-in-out infinite alternate;
+}
+
+.parole.droite {
+  border-radius: 16px 16px 4px 16px;
+  color: var(--orange);
+}
+
+.panneau {
+  position: relative;
+  max-width: 600px;
+  margin: -28px auto 0;
+  padding: 24px 18px 40px;
+  border-radius: 28px 28px 0 0;
+  background: var(--blanc);
+}
+
+.panneau > * + * {
+  margin-top: 16px;
+}
+
+.panneau > button {
+  display: flex;
+  width: 100%;
+  min-height: 64px;
+  font-size: 1.1rem;
+}
+
+.devise {
+  font-size: 1.75rem;
+  font-size: clamp(1.5rem, 7.4vw, 2.2rem);
+}
+
+.devise > span {
+  display: inline-block;
+  margin-right: 0.25em;
+}
+
+.devise > .fort {
+  color: var(--orange);
+  background: linear-gradient(90deg, #ffa65c, #ffd9b8) no-repeat 0 94%;
+  background-size: 100% 0.16em;
+}
+
+/* « Comment ça marche » : étapes reliées par un fil. */
+.fil {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.fil > li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 8px 0;
+}
+
+.fil > li + li::before {
+  content: '';
+  position: absolute;
+  left: 23px;
+  top: -10px;
+  height: 20px;
+  border-left: 2px dashed var(--vert-200);
+}
+
+.fil .tuile {
+  margin-right: 14px;
+}
+
+.choix-langue {
+  text-align: left;
+}
+
+.choix-langue .nom {
+  flex: 1;
+  font-size: 1.25rem;
+}
+
+/* ------------------------------------------------------------------ la gazelle dans sa scène */
+
+.scene {
+  align-self: stretch;
+  height: 210px;
+  margin: -16px -16px 4px;
+  border-radius: 0 0 32px 32px;
+  overflow: hidden;
+  text-align: center;
+}
+
+.scene::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -46px;
+  width: 210px;
+  height: 210px;
+  margin-left: -105px;
+  border-radius: 50%;
+  background: var(--orange-vif);
+  background-image: linear-gradient(180deg, #ffb454, #ef7320);
+  box-shadow: 0 0 60px 20px rgba(255, 177, 92, 0.45);
+}
+
+.scene .mascotte {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+}
+
+.scene-logo {
+  position: absolute;
+  left: 18px;
+  top: 14px;
+  text-align: left;
+}
+
+.attente {
+  justify-content: center;
+}
+
+.points {
+  display: inline-block;
+}
+
+.points > span {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin: 0 4px;
   border-radius: 50%;
   background: var(--vert);
+  animation: point 1s ease-in-out infinite;
+}
+
+.points > span:nth-child(2) {
+  background: var(--orange-vif);
+  animation-delay: 0.15s;
+}
+
+.points > span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+/* ------------------------------------------------------------------ formulaires */
+
+.formulaire {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+label {
+  margin-bottom: 8px;
+}
+
+input,
+select {
+  min-height: 58px;
+  padding: 8px 16px;
+  border: 1.5px solid var(--trait-fort);
+  border-radius: 18px;
+  background: var(--blanc);
+  color: var(--noir);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+input:focus,
+select:focus {
+  border-color: var(--vert);
+  box-shadow: 0 0 0 4px rgba(15, 138, 60, 0.2);
+}
+
+.formulaire input[id]:focus,
+.formulaire select:focus {
+  outline: 2px solid var(--vert);
+  outline-offset: -2px;
+}
+
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 44px;
+  background: var(--blanc)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='m112 184 144 144 144-144' fill='none' stroke='%230b7a34' stroke-linecap='round' stroke-linejoin='round' stroke-width='52'/%3E%3C/svg%3E")
+    no-repeat right 16px center / 20px 20px;
+}
+
+/* Grandes cases à cocher : toute la ligne se touche. */
+.case {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 14px 16px;
+  font-weight: 400;
+  background: var(--blanc);
+  border: 1.5px solid var(--trait);
+  border-radius: 20px;
+  box-shadow: var(--ombre-1);
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
+}
+
+.case.choisi {
+  border-color: var(--vert-clair);
+  background: var(--vert-50);
+}
+
+.case input {
+  -webkit-appearance: none;
+  appearance: none;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  margin: 0 14px 0 0;
+  padding: 0;
+  border: 2px solid var(--trait-fort);
+  border-radius: 11px;
+}
+
+.case input:checked {
+  border-color: var(--vert);
+  background: var(--vert)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='M416 128 192 384l-96-96' fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='60'/%3E%3C/svg%3E")
+    center / 22px 22px no-repeat;
+  animation: surgit 0.35s var(--ressort);
+}
+
+.texte-complet summary {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  color: var(--vert);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.texte-complet .texte-long {
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--sable-50);
+}
+
+/* Choix en grandes tuiles (sexe, âge) : deux par ligne quand la place le permet. */
+.choix-boutons {
+  border: none;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.choix-boutons legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+
+.choix-liste {
+  display: flex;
+  flex-wrap: wrap;
+  margin: -5px;
+}
+
+.choix-boutons label {
+  position: relative;
+  flex: 1 1 130px;
+  display: flex;
+  align-items: center;
+  min-height: 62px;
+  margin: 5px;
+  padding: 8px 12px;
+  font-weight: 600;
+  background: var(--blanc);
+  border: 1.5px solid var(--trait);
+  border-radius: 20px;
+  box-shadow: var(--ombre-1);
+  transition:
+    transform 0.35s var(--ressort),
+    border-color 0.2s;
+}
+
+.choix-boutons label:active {
+  transform: scale(0.97);
+}
+
+.choix-boutons label > .icone {
+  margin-right: 8px;
+  color: var(--gris);
+}
+
+.choix-boutons label.choisi {
+  border-color: var(--vert-clair);
+  background: var(--vert-50);
+  color: var(--vert);
+}
+
+.choix-boutons label.choisi > .icone {
+  color: var(--vert);
+}
+
+/* Le vrai bouton radio couvre la tuile, invisible : le clavier et les lecteurs d'écran le voient. */
+.choix-boutons input {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  opacity: 0;
+}
+
+.choix-boutons input:focus-visible ~ .coche {
+  box-shadow: 0 0 0 3px var(--noir);
+}
+
+.coche {
+  position: absolute;
+  right: 10px;
+  top: -9px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--blanc);
+  background: var(--vert);
+  opacity: 0;
+  transform: scale(0);
+  transition: transform 0.35s var(--ressort);
+}
+
+.choisi > .coche {
+  opacity: 1;
+  transform: none;
+}
+
+/* ------------------------------------------------------------------ conseils */
+
+.video {
+  display: block;
+  margin: 0 auto;
+  width: auto;
+  max-width: 100%;
+  height: 46vh;
+  max-height: 460px;
+  aspect-ratio: 9 / 16;
+  border-radius: var(--rayon-carte);
+  background: var(--vert-900);
+  box-shadow: var(--ombre-2);
+}
+
+.video.grande {
+  height: 72vh;
+  max-height: none;
+}
+
+.conseils > li {
+  padding: 10px 0;
+}
+
+.conseils > li + li::before {
+  top: -8px;
+  height: 16px;
+}
+
+/* ------------------------------------------------------------------ bandeau réseau */
+
+.reseau {
+  background: var(--noir);
+  color: var(--blanc);
+  font-size: 0.9rem;
+  padding: 8px 16px;
+}
+
+.reseau p {
+  max-width: 600px;
+  margin: 2px auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.reseau .icone {
+  color: var(--orange-300);
+}
+
+/* ------------------------------------------------------------------ enregistrement */
+
+.ecran-enregistrement {
+  min-height: 100vh;
+  min-height: 100svh;
+  gap: 12px;
+}
+
+.progression-texte {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+/* « Il vous reste 12 phrases » : ce qu'on regarde en premier, à chaque phrase. */
+.restantes {
+  font-family: var(--titres);
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.restantes-jeton {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 18px;
+  border-radius: 999px;
+  color: var(--vert);
+  background: var(--vert-100);
+}
+
+.restantes-jeton .icone {
+  margin-right: 8px;
+  color: var(--orange-vif);
+}
+
+/* La piste : la gazelle avance vers le drapeau, phrase après phrase. */
+.piste {
+  position: relative;
+  height: 44px;
+}
+
+.piste-fond {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 17px;
+  height: 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.piste-course {
+  position: absolute;
+  left: 0;
+  right: 74px;
+  top: 0;
+  height: 44px;
+}
+
+.piste-remplie {
+  position: absolute;
+  left: 0;
+  top: 17px;
+  height: 14px;
+  min-width: 24px;
+  border-radius: 14px;
+  background: var(--orange-vif);
+  background-image: linear-gradient(90deg, #ffc27a, #ef7320);
+  transition: width 0.7s var(--ressort);
+}
+
+.piste-gazelle {
+  position: absolute;
+  top: 0;
+  width: 44px;
+  height: 44px;
+  transition: left 0.7s var(--ressort);
+}
+
+.piste-gazelle .mascotte {
+  margin: 0;
+}
+
+.piste-but {
+  position: absolute;
+  right: 0;
+  top: 7px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--orange);
+  background: var(--blanc);
+}
+
+.piste progress {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+/* La gazelle tient la phrase devant elle, comme une pancarte. */
+.pancarte {
+  position: relative;
+  padding-top: 94px;
+}
+
+.pancarte-gazelle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  text-align: center;
+  transition: transform 0.09s linear;
+}
+
+.pancarte-gazelle .mascotte {
+  width: auto;
+  height: 100px;
+  margin: 0 auto;
+}
+
+.pancarte-sabots {
+  position: absolute;
+  left: 50%;
+  top: 84px;
+  margin-left: -75px;
+}
+
+.pancarte-carte {
+  position: relative;
+  padding: 24px 18px 22px;
+  background: var(--blanc);
+  border: 1px solid var(--trait);
+  border-radius: 28px;
+  box-shadow: var(--ombre-2);
+  text-align: center;
+  animation: glisse 0.4s var(--ressort);
+}
+
+.phrase {
+  margin-top: 6px;
+  font-size: 1.6rem;
+  font-size: clamp(1.45rem, 6.6vw, 2.2rem);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.phrase + .aide {
+  margin-top: 10px;
+  font-size: 0.88rem;
 }
 
 .consigne {
-  font-size: 1.15rem;
-  margin: 0;
+  color: var(--orange);
+  font-size: 0.95rem;
+  font-weight: 700;
 }
+
+.titre-libre {
+  color: var(--vert);
+  font-size: 1.35rem;
+}
+
+.phrase.question {
+  font-size: 1.3rem;
+  font-size: clamp(1.25rem, 5.4vw, 1.75rem);
+}
+
+/* Le mot d'encouragement, dans une bulle à côté d'elle. */
+.encouragement {
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  margin-left: 52px;
+  max-width: 42%;
+  max-width: calc(50% - 52px);
+  padding: 8px 14px;
+  border-radius: 18px 18px 18px 4px;
+  font-family: var(--titres);
+  font-weight: 800;
+  font-size: 0.95rem;
+  line-height: 1.2;
+  color: var(--blanc);
+  background: var(--vert);
+  box-shadow: var(--ombre-1);
+  transform-origin: 0 100%;
+  animation: bulle 1.9s ease-out forwards;
+}
+
+.image-question {
+  min-height: 160px;
+  margin: 10px 0 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.image-question img {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  max-height: 42vh;
+  border-radius: 18px;
+}
+
+/* Le micro : gros bouton orange, anneau du temps, et la voix qui se voit de chaque côté. */
+.micro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.micro-zone {
+  position: relative;
+  width: 100%;
+  height: 158px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.anneau {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 152px;
+  height: 152px;
+  margin: -76px 0 0 -76px;
+  transform: rotate(-90deg);
+}
+
+.vague {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 124px;
+  height: 124px;
+  margin: -62px 0 0 -62px;
+  border-radius: 50%;
+  background: var(--orange-vif);
+  opacity: 0;
+  animation: vague 2.6s ease-out infinite;
+}
+
+.vague + .vague {
+  animation-delay: 1.3s;
+}
+
+.bouton-rond {
+  width: 116px;
+  height: 116px;
+  border-radius: 50%;
+  padding: 0;
+  background-color: var(--orange-vif);
+  background-image: linear-gradient(180deg, #ff9640 0%, #e86a10 48%, #b9530a 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.35),
+    0 16px 30px -10px rgba(185, 83, 10, 0.75);
+}
+
+.bouton-rond:disabled {
+  color: var(--blanc);
+  background: var(--orange-300);
+}
+
+.bouton-rond.stop {
+  background-color: #c62828;
+  background-image: linear-gradient(180deg, #ea5a4f 0%, #c62828 55%, #a31d1d 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.3),
+    0 16px 30px -10px rgba(163, 29, 29, 0.7);
+}
+
+.niveau {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+}
+
+.niveau > span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 64px;
+  margin-top: -32px;
+  border-radius: 6px;
+  background: var(--trait-fort);
+  transform: scaleY(0.1);
+  transition: transform 0.09s linear;
+}
+
+.niveau.actif > span {
+  background: var(--orange-vif);
+}
+
+.chrono {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.point-rouge {
+  width: 11px;
+  height: 11px;
+  margin-right: 9px;
+  border-radius: 50%;
+  background: #c62828;
+  animation: pouls 1s ease-in-out infinite alternate;
+}
+
+/* Après « Stop » : le verdict et les trois choix. */
+.resultat {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 26px;
+  background: var(--sable-100);
+  animation: monte 0.4s var(--ressort);
+}
+
+.resultat.bon {
+  background: var(--vert-100);
+}
+
+.verdict {
+  display: flex;
+  align-items: center;
+  font-family: var(--titres);
+  font-size: 1.1rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--succes);
+}
+
+.verdict > .icone,
+.verdict > svg {
+  flex-shrink: 0;
+  margin-right: 12px;
+}
+
+.verdict.a-revoir {
+  color: var(--alerte);
+  font-size: 1rem;
+}
+
+.trace {
+  stroke-dasharray: 60;
+  stroke-dashoffset: 60;
+  animation: trace 0.45s 0.12s ease-out forwards;
+}
+
+/* Deux boutons par ligne, ou un seul quand le texte ne tient pas : petit écran, texte agrandi.
+   Marges plutôt que « gap », inconnu des vieux navigateurs. */
+.boutons-resultat {
+  display: flex;
+  flex-wrap: wrap;
+  margin: -5px;
+}
+
+.boutons-resultat button {
+  flex: 1 1 calc(50% - 10px);
+  margin: 5px;
+  padding: 0 12px;
+}
+
+.boutons-resultat button.grand {
+  flex-basis: 100%;
+  min-height: 70px;
+  font-size: 1.25rem;
+  font-size: min(1.25rem, 8.4vw); /* texte très agrandi : le mot tient quand même */
+}
+
+/* Symbole au-dessus du mot : lisible d'un coup d'œil, et deux par ligne même sur un petit écran. */
+.boutons-resultat button.secondaire {
+  flex-direction: column;
+  min-width: 118px;
+  min-width: min-content; /* jamais plus étroit que son mot : sinon, un bouton par ligne */
+  min-height: 76px;
+  padding: 6px 4px;
+  border-radius: 22px;
+  font-size: 0.92rem;
+}
+
+.boutons-resultat button.secondaire > .icone,
+.boutons-resultat .egaliseur {
+  margin: 0 0 5px;
+}
+
+/* Pendant la réécoute : le son se voit. */
+.egaliseur {
+  display: inline-block;
+  height: 22px;
+  margin-right: 10px;
+  white-space: nowrap;
+}
+
+.egaliseur > span {
+  display: inline-block;
+  width: 4px;
+  height: 22px;
+  margin-right: 3px;
+  border-radius: 4px;
+  background: var(--orange-vif);
+  animation: egaliseur 0.7s ease-in-out infinite alternate;
+}
+
+.egaliseur > span:nth-child(2) {
+  animation-delay: -0.45s;
+}
+
+.egaliseur > span:nth-child(3) {
+  animation-delay: -0.2s;
+}
+
+/* « Je n'arrive pas à lire » et « Garder ma place », côte à côte. */
+.petites-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  margin: 0 -4px;
+}
+
+.petites-actions > * {
+  flex: 1 1 150px;
+  min-width: min-content; /* un mot plus large que le bouton : un bouton par ligne */
+  margin: 4px;
+}
+
+.petites-actions > details[open] {
+  flex-basis: 100%;
+}
+
+/* Pendant qu'on parle, elles s'effacent sans que le micro bouge. */
+.petites-actions.cachees {
+  visibility: hidden;
+}
+
+.petites-actions button.lien,
+.garder-place-replie summary {
+  width: 100%;
+  min-height: 56px;
+  padding: 6px 10px;
+  line-height: 1.25;
+  border: 1px solid var(--trait);
+  border-radius: 18px;
+  background: var(--blanc);
+  font-family: var(--police);
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.garder-place-replie summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  list-style: none;
+}
+
+.garder-place-replie summary::-webkit-details-marker {
+  display: none;
+}
+
+.garder-place-replie summary > .icone,
+.petites-actions button.lien > .icone {
+  margin-right: 8px;
+}
+
+.garder-place-replie .carte {
+  margin-top: 10px;
+}
+
+.garder-place {
+  width: 100%;
+  text-align: center;
+}
+
+/* Mode « écouter puis répéter » : gros bouton bien visible sous la phrase. */
+.modele {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.bouton-modele {
+  width: 100%;
+  min-height: 64px;
+  font-size: 1.1rem;
+}
+
+/* Ouvrir le lien dans un autre navigateur. */
+.ailleurs {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------ fin de série */
+
+.total {
+  font-weight: 600;
+  color: var(--gris);
+}
+
+.total strong {
+  display: block;
+  font-family: var(--titres);
+  font-size: 4.2rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--vert);
+  font-variant-numeric: tabular-nums;
+}
+
+.groupe {
+  width: 100%;
+}
+
+.jauge {
+  height: 16px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--vert-100);
+}
+
+.jauge > span {
+  display: block;
+  height: 100%;
+  border-radius: 16px;
+  background: var(--vert);
+  background-image: linear-gradient(90deg, #3fb56e, #0b7a34);
+  transform-origin: 0 50%;
+  animation: remplit 0.9s ease-out;
+}
+
+/* Les objets du Niger, gagnés au fil des phrases. */
+.collection {
+  width: 100%;
+}
+
+.objets {
+  display: flex;
+  flex-wrap: wrap;
+  list-style: none;
+  margin: -4px;
+  padding: 0;
+}
+
+.objets > li {
+  position: relative;
+  flex: 1 1 28%;
+  margin: 4px;
+  padding: 10px 4px;
+  border-radius: 18px;
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.2;
+  background: var(--sable-100);
+}
+
+.objets > li > svg {
+  display: block;
+  margin: 0 auto 6px;
+}
+
+.objets > .ferme {
+  color: var(--gris);
+  background: #f0f3f1;
+}
+
+.objets > .ferme > .objet {
+  opacity: 0.28;
+  filter: grayscale(1);
+}
+
+.objets > .nouveau {
+  background: var(--orange-100);
+  box-shadow: 0 0 0 2px var(--orange-300);
+  animation: surgit 0.6s 0.3s var(--ressort) both;
+}
+
+.objets .cadenas {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  color: #a5b0a9;
+}
+
+.confettis {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confetti {
+  opacity: 0;
+  animation: confetti 1.5s cubic-bezier(0.15, 0.7, 0.4, 1) forwards;
+}
+
+/* ------------------------------------------------------------------ la gazelle */
+
+.mascotte {
+  display: inline-block;
+  vertical-align: bottom;
+}
+
+.gz-tete {
+  transform-origin: 120px 210px;
+  animation: respire 3.6s ease-in-out infinite alternate;
+}
+
+.gz-yeux {
+  transform-origin: 120px 121px;
+  animation: cligne 4.8s infinite;
+}
+
+.gz-oreille {
+  transform-origin: 74px 112px;
+  animation: oreille 5.6s ease-in-out infinite;
+}
+
+.gz-main {
+  transform-origin: 176px 262px;
+  animation: salue 3.4s ease-in-out infinite;
+}
+
+.gz-dodo {
+  animation: dodo 2.6s ease-in-out infinite;
+}
+
+.gz-bravo {
+  animation: saute 0.6s ease-out 2;
+}
+
+.scene .gz-bravo {
+  animation: none;
+}
+
+/* Pendant qu'on parle, rien ne bouge dans le dessin : le téléphone garde ses forces pour le son.
+   La gazelle suit la voix d'un bloc (voir LevelMeter). */
+.gz-ecoute .gz-tete,
+.gz-ecoute .gz-yeux,
+.gz-ecoute .gz-oreille,
+.piste .gz-tete,
+.piste .gz-yeux,
+.piste .gz-oreille {
+  animation: none;
+}
+
+.gz-ecoute .gz-oreille {
+  transform: rotate(9deg) scale(1.08);
+}
+
+.gz-ecoute .gz-tete {
+  transform: rotate(4deg);
+}
+
+/* ------------------------------------------------------------------ page de preuve (équipe) */
 
 .choix {
   border: 1.5px solid var(--trait);
@@ -121,97 +1618,8 @@ select {
   min-height: 0;
 }
 
-.niveau {
-  height: 16px;
-  border-radius: 999px;
-  background: var(--sable);
-  overflow: hidden;
-}
-
-.niveau-barre {
-  height: 100%;
-  background: var(--gris);
-  transition: width 60ms linear;
-}
-
-.niveau.actif .niveau-barre {
-  background: var(--degrade);
-}
-
-.centre {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.bouton-rond {
-  width: 128px;
-  height: 128px;
-  border-radius: 50%;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--degrade);
-  box-shadow:
-    0 0 0 12px rgba(31, 92, 71, 0.12),
-    0 16px 32px -12px rgba(15, 61, 46, 0.5);
-}
-
-.bouton-rond.stop {
-  background: var(--noir);
-  box-shadow:
-    0 0 0 12px rgba(17, 17, 17, 0.1),
-    0 16px 32px -12px rgba(17, 17, 17, 0.5);
-}
-
-.carre {
-  width: 40px;
-  height: 40px;
-  border-radius: 6px;
-  background: var(--blanc);
-}
-
-.chrono {
-  font-size: 1.1rem;
-  font-variant-numeric: tabular-nums;
-  margin: 12px 0 0;
-}
-
-.carte {
-  background: var(--blanc);
-  border: 1px solid var(--trait);
-  border-radius: var(--rayon-carte);
-  padding: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
 .carte audio {
   width: 100%;
-}
-
-.message {
-  margin: 0;
-  padding: 12px 18px;
-  border-radius: 18px;
-  font-weight: 600;
-}
-
-.message.erreur {
-  background: #fbe9e7;
-  color: var(--erreur);
-}
-
-.message.alerte {
-  background: #fff4dc;
-  color: var(--alerte);
-}
-
-.message.succes {
-  background: #e3f0ea;
-  color: var(--succes);
 }
 
 .mesures {
@@ -238,454 +1646,377 @@ pre {
   font-size: 0.75rem;
 }
 
-/* ------------------------------------------------------------------ parcours des voix */
+/* ------------------------------------------------------------------ mouvements */
+
+@keyframes onde-doigt {
+  from {
+    opacity: 0.32;
+    transform: scale(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(32);
+  }
+}
+
+@keyframes monte {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes glisse {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.96);
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(60px);
+  }
+}
+
+@keyframes surgit {
+  from {
+    opacity: 0.4;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes flotte {
+  to {
+    transform: translateY(-9px);
+  }
+}
+
+@keyframes point {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes pouls {
+  to {
+    opacity: 0.25;
+  }
+}
+
+@keyframes vague {
+  0% {
+    opacity: 0.34;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.32);
+  }
+}
+
+@keyframes bulle {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  12% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  20%,
+  82% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes trace {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes egaliseur {
+  from {
+    transform: scaleY(0.25);
+  }
+}
 
-.centre-vertical {
-  min-height: 100vh;
-  min-height: 100svh;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
+@keyframes remplit {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes confetti {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(0.4);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) rotate(260deg);
+  }
+}
+
+@keyframes respire {
+  to {
+    transform: translateY(-3px) rotate(1.2deg);
+  }
+}
+
+@keyframes cligne {
+  0%,
+  92%,
+  100% {
+    transform: none;
+  }
+  95% {
+    transform: scaleY(0.08);
+  }
+}
+
+@keyframes oreille {
+  0%,
+  78%,
+  100% {
+    transform: none;
+  }
+  82%,
+  90% {
+    transform: rotate(-10deg);
+  }
+  86% {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes salue {
+  0%,
+  46%,
+  100% {
+    transform: none;
+  }
+  8%,
+  24%,
+  40% {
+    transform: rotate(13deg);
+  }
+  16%,
+  32% {
+    transform: rotate(-9deg);
+  }
+}
+
+@keyframes dodo {
+  0% {
+    opacity: 0;
+    transform: translate(-6px, 8px);
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(4px, -8px);
+  }
+}
+
+@keyframes saute {
+  40% {
+    transform: translateY(-10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .confettis,
+  .vague {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------ tailles d'écran */
+
+/* Écran bas (petit téléphone, téléphone couché) : la phrase et le micro d'abord. */
+@media (max-height: 600px) {
+  .pancarte {
+    padding-top: 64px;
+  }
+
+  .pancarte-gazelle .mascotte {
+    height: 70px;
+  }
+
+  .pancarte-sabots {
+    top: 54px;
+  }
+
+  .micro-zone {
+    height: 134px;
+  }
+
+  .bouton-rond {
+    width: 100px;
+    height: 100px;
+  }
+
+  .anneau {
+    width: 130px;
+    height: 130px;
+    margin: -65px 0 0 -65px;
+  }
+
+  .scene {
+    height: 160px;
+  }
+
+  .scene .mascotte {
+    width: auto;
+    height: 141px;
+  }
+
+  .scene::before {
+    width: 170px;
+    height: 170px;
+    margin-left: -85px;
+  }
+}
+
+/* Grand téléphone : la gazelle a de la place, et le micro se rapproche du pouce. */
+@media (min-height: 740px) {
+  .pancarte {
+    padding-top: 128px;
+  }
+
+  .pancarte-gazelle .mascotte {
+    height: 136px;
+  }
+
+  .pancarte-sabots {
+    top: 118px;
+  }
+
+  .encouragement {
+    top: 14px;
+    margin-left: 70px;
+    max-width: calc(50% - 70px);
+  }
+
+  .ecran-enregistrement .micro,
+  .ecran-enregistrement .resultat {
+    margin-top: auto;
+    margin-bottom: auto;
+  }
 }
 
-.centre-vertical > button {
-  width: 100%;
-}
-
-h1 {
-  font-size: 1.75rem;
-  line-height: 1.2;
-  letter-spacing: -0.025em;
-  margin: 0;
-}
-
-.grande-icone {
-  color: var(--vert);
-}
-
-.choix-langue {
-  width: 100%;
-  min-height: 76px;
-  font-size: 1.4rem;
-}
-
-.choix-langue:not(.secondaire) {
-  background: var(--degrade);
-}
-
-.texte-long {
-  margin: 0;
-  font-size: 1.1rem;
-}
-
-.aide {
-  color: var(--gris);
-  font-size: 0.95rem;
-  margin: 0;
-}
-
-.formulaire {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-/* Grandes cases à cocher, faciles à toucher. */
-.case {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  font-weight: 400;
-  background: var(--blanc);
-  border: 1.5px solid var(--trait);
-  border-radius: 20px;
-  padding: 16px;
-  margin: 0;
-}
-
-.case input {
-  width: 28px;
-  height: 28px;
-  min-height: 0;
-  flex-shrink: 0;
-  margin: 0;
-}
-
-/* Choix sous forme de gros boutons (sexe, âge). */
-.choix-boutons {
-  border: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  grid-gap: 8px;
-  gap: 8px;
-}
-
-.choix-boutons legend {
-  font-weight: 600;
-  margin-bottom: 6px;
-}
-
-.choix-boutons label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 56px;
-  padding: 0 16px;
-  margin: 0;
-  font-weight: 400;
-  background: var(--blanc);
-  border: 1.5px solid var(--trait);
-  border-radius: 999px;
-}
-
-.choix-boutons label.choisi {
-  border-color: var(--vert);
-  background: #e3f0ea;
-  font-weight: 700;
-}
-
-.choix-boutons input {
-  width: 22px;
-  height: 22px;
-  min-height: 0;
-  margin: 0;
-}
-
-/* Lien qui a l'aspect d'un bouton (WhatsApp). */
-a.bouton {
-  min-height: 56px;
-  padding: 8px 24px;
-  border-radius: 999px;
-  background: var(--vert);
-  color: var(--blanc);
-  font-weight: 700;
-  text-decoration: none;
-}
-
-a.bouton.secondaire {
-  background: var(--sable);
-  color: var(--noir);
-}
-
-a.bouton:focus-visible,
-summary:focus-visible {
-  outline: 3px solid var(--noir);
-  outline-offset: 2px;
-}
-
-h2 {
-  font-size: 1.2rem;
-  margin: 16px 0 0;
-}
-
-/* « Garder ma place » : le lien personnel, à s'envoyer à soi-même. */
-.garder-place {
-  width: 100%;
-  text-align: center;
-}
-
-.garder-place p {
-  margin: 0;
-}
-
-.garder-place-replie summary {
-  min-height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--vert);
-  text-decoration: underline;
-  font-weight: 600;
-  cursor: pointer;
-  list-style: none;
-}
-
-.garder-place-replie summary::-webkit-details-marker {
-  display: none;
-}
-
-.avec-icone {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-button.lien {
-  background: none;
-  color: var(--vert);
-  text-decoration: underline;
-  min-height: 48px;
-  font-weight: 600;
-}
-
-.conseils {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  grid-gap: 10px;
-  gap: 10px;
-}
-
-.conseils li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: var(--blanc);
-  border: 1px solid var(--trait);
-  border-radius: 20px;
-  padding: 14px 16px;
-  font-size: 1.05rem;
-}
-
-.conseils svg {
-  color: var(--vert);
-  flex-shrink: 0;
-}
-
-/* Vidéo verticale (format téléphone) : centrée, jamais plus haute que l'écran. */
-.video {
-  display: block;
-  margin: 0 auto;
-  width: auto;
-  max-width: 100%;
-  max-height: 72vh;
-  aspect-ratio: 9 / 16;
-  border-radius: var(--rayon-carte);
-  background: var(--noir);
-}
-
-/* Bandeau discret : réseau absent, audios en attente d'envoi. */
-.bandeau {
-  background: var(--noir);
-  color: var(--blanc);
-  font-size: 0.9rem;
-  padding: 6px 16px;
-}
-
-.bandeau p {
-  max-width: 560px;
-  margin: 2px auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-/* Écran d'enregistrement */
-.ecran-enregistrement {
-  min-height: 100vh;
-  min-height: 100svh;
-}
-
-.progression {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-variant-numeric: tabular-nums;
-}
-
-.progression-texte {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 2px 12px;
-  color: var(--gris);
-}
-
-/* « Il vous reste 12 phrases » : ce qu'on regarde en premier, à chaque phrase. */
-.restantes {
-  font-size: 1.15rem;
-  color: var(--vert);
-}
-
-.progression progress {
-  width: 100%;
-  height: 10px;
-  appearance: none;
-  border: none;
-  background: var(--sable-fonce);
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-/* Sans ces règles, Chrome dessine une barre grise et vert vif (hors couleurs de la marque). */
-.progression progress::-webkit-progress-bar {
-  background: var(--sable-fonce);
-}
-
-.progression progress::-webkit-progress-value {
-  background: var(--vert);
-  border-radius: 999px;
-}
-
-.progression progress::-moz-progress-bar {
-  background: var(--vert);
-  border-radius: 999px;
-}
-
-/* L'avancée du groupe, à la fin d'une série. */
-.groupe {
-  width: 100%;
-  text-align: center;
-}
-
-.groupe p {
-  margin: 0;
-}
-
-/* La phrase en très gros (spec §3.6), dans une carte blanche. */
-.phrase {
-  font-size: 1.75rem;
-  font-size: clamp(1.75rem, 7vw, 2.5rem);
-  font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
-  text-align: center;
-  margin: 8px 0;
-  padding: 28px 20px;
-  background: var(--blanc);
-  border: 1px solid var(--trait);
-  border-radius: 28px;
-  word-break: break-word;
-  overflow-wrap: anywhere;
-}
-
-/* Mascotte (gazelle) : centrée, un peu d'air autour. */
-.mascotte {
-  display: block;
-  margin: 4px auto 8px;
-}
-
-/* Prompt oral : la phrase est en français, à dire dans la langue de la voix. Liseré vert. */
-.phrase.prompt-oral {
-  border-color: var(--vert);
-  box-shadow: inset 0 0 0 2px var(--vert);
-}
-
-/* « Parler librement » : une question, avec parfois une image à décrire. */
-.titre-libre {
-  text-align: center;
-  color: var(--vert);
-  margin: 4px 0 0;
-}
-
-.phrase.question {
-  font-size: 1.4rem;
-  font-size: clamp(1.4rem, 5.5vw, 1.9rem);
-  padding: 20px 18px;
-  border-color: var(--vert);
-  box-shadow: inset 0 0 0 2px var(--vert);
-}
-
-.image-question {
-  min-height: 160px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.image-question img {
-  display: block;
-  max-width: 100%;
-  max-height: 320px;
-  max-height: 42vh;
-  border-radius: 18px;
-}
-
-.centre-texte {
-  text-align: center;
-}
-
-.traduire-rappel {
-  text-align: center;
-  margin-top: 2px;
-}
-
-.resultat {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-/* Deux boutons par ligne, ou un seul quand le texte ne tient pas : petit écran, texte agrandi.
-   Marges plutôt que « gap », inconnu des vieux navigateurs. */
-.boutons-resultat {
-  display: flex;
-  flex-wrap: wrap;
-  margin: -5px;
-}
-
-.boutons-resultat button {
-  flex: 1 1 calc(50% - 10px);
-  margin: 5px;
-  padding: 0 12px;
-}
-
-.boutons-resultat button:last-child:nth-child(3) {
-  flex-basis: 100%;
-  min-height: 72px;
-  font-size: 1.2rem;
-}
-
-.message {
-  display: block;
-}
-
-.message svg {
-  vertical-align: middle;
-}
-
-/* Mode « écouter puis répéter » : gros bouton bien visible sous la phrase. */
-.modele {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-}
-
-.bouton-modele {
-  width: 100%;
-  min-height: 64px;
-  font-size: 1.15rem;
-  background: var(--degrade);
-}
-
-/* Ouvrir le lien dans un autre navigateur. */
-.ailleurs {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: 100%;
-  text-align: center;
-}
-
-.ailleurs p {
-  margin: 0;
-}
-
-.ailleurs a.bouton {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.message > p {
-  margin: 0;
-}
-
-.message > p + p {
-  margin-top: 8px;
-}
-
-/* Très petits écrans, ou texte agrandi dans les réglages du téléphone. */
 @media (max-width: 339px) {
+  /* Moins de barres de chaque côté du micro : les autres sortiraient de l'écran. */
+  .niveau > span:nth-child(6n),
+  .niveau > span:nth-child(6n + 5),
+  .niveau > span:nth-child(6n + 4) {
+    display: none;
+  }
+
   button,
   a.bouton {
-    padding-left: 16px;
-    padding-right: 16px;
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .pastille {
+    margin: 0 -4px 0 8px;
+  }
+
+  .resultat {
+    padding: 11px;
+  }
+
+  .boutons-resultat button.secondaire {
+    font-size: 0.82rem;
+    padding: 6px 1px;
+  }
+}
+
+@media (min-width: 640px) {
+  .bandeau-vert,
+  .scene {
+    margin-left: 0;
+    margin-right: 0;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+  .scene {
+    height: 250px;
+  }
+}
+
+/* Ordinateur : l'accueil en deux moitiés, le décor à gauche. */
+@media (min-width: 900px) {
+  .page {
+    padding-top: 28px;
+  }
+
+  .bandeau-vert,
+  .scene {
+    margin-top: 0;
+    border-radius: 32px;
+  }
+
+  .accueil {
+    display: flex;
+    align-items: stretch;
+    max-width: 1140px;
+    min-height: 0;
+    margin: 40px auto;
+    border-radius: 36px;
+    overflow: hidden;
+    box-shadow: var(--ombre-2);
+  }
+
+  .decor,
+  .decor.grand {
+    flex: 1 1 52%;
+    height: auto;
+    min-height: 640px;
+    max-height: none;
+  }
+
+  .decor-gazelle {
+    height: 60%;
+    bottom: 0;
+  }
+
+  .parole {
+    font-size: 1rem;
+    padding: 9px 16px;
+  }
+
+  .panneau {
+    flex: 1 1 48%;
+    max-width: none;
+    margin: 0;
+    padding: 48px 44px;
+    border-radius: 0;
+    align-self: center;
   }
 }
 
@@ -702,19 +2033,19 @@ button.lien {
   margin-top: 12px;
 }
 
-.sans-gap .progression > * + *,
+/* Le logo : son symbole et son nom. */
+.sans-gap [aria-label='Murya'] > svg + svg {
+  margin-left: 9px;
+}
+
 .sans-gap .modele > * + * {
   margin-top: 8px;
 }
 
-.sans-gap .progression-texte > * + * {
-  margin-left: 12px;
+.sans-gap .carte-tete > * + * {
+  margin-left: 14px;
 }
 
-.sans-gap .avec-icone > svg,
-.sans-gap .bandeau p > svg,
-.sans-gap .choix-boutons input,
-.sans-gap .case > input,
-.sans-gap .conseils li > svg {
+.sans-gap .reseau p > .icone {
   margin-right: 10px;
 }
