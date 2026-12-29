@@ -166,6 +166,7 @@ test('lien de groupe : participer sans compte, finir une série, en refaire une'
   await page.getByText('Garder ma place').click();
   await expect(whatsapp).toBeVisible();
   await recordSentence(page);
+  await expect(page.getByText('Bravo !')).toBeVisible();
 
   // La personne rouvre le lien de groupe au milieu de sa série : elle reprend, sans se réinscrire.
   await expect.poll(() => server.confirmed.length).toBe(1);
@@ -179,6 +180,7 @@ test('lien de groupe : participer sans compte, finir une série, en refaire une'
   // lien personnel), son lien à elle, et la suite si elle veut.
   await expect(page.getByRole('heading', { name: 'Merci beaucoup !' })).toBeVisible();
   await expect(page.getByText('Vous avez enregistré 2 phrases.')).toBeVisible();
+  await expect(page.getByText("Encore 18 phrases pour découvrir : Croix d'Agadez.")).toBeVisible();
   const origin = new URL(page.url()).origin;
   await expect(page.getByText('Votre groupe a enregistré 240 phrases sur 242.')).toBeVisible({
     timeout: 15_000,

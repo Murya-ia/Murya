@@ -13,7 +13,7 @@
 @font-face {
   font-family: 'Murya Titres';
   src: url('./titres.woff2') format('woff2');
-  font-weight: 700 900;
+  font-weight: 800;
   font-display: swap;
 }
 
@@ -410,8 +410,10 @@ select:focus-visible {
   padding: 14px 8px 26px 0;
 }
 
+/* Petit écran ou texte agrandi : c'est elle qui se serre, pas le titre. */
 .bandeau-titre .mascotte {
-  flex-shrink: 0;
+  flex: 0 1 96px;
+  min-width: 44px;
   margin: 0 -4px 0 0;
 }
 
@@ -1575,7 +1577,10 @@ select {
    La gazelle suit la voix d'un bloc (voir LevelMeter). */
 .gz-ecoute .gz-tete,
 .gz-ecoute .gz-yeux,
-.gz-ecoute .gz-oreille {
+.gz-ecoute .gz-oreille,
+.piste .gz-tete,
+.piste .gz-yeux,
+.piste .gz-oreille {
   animation: none;
 }
 
@@ -1661,7 +1666,7 @@ pre {
 @keyframes glisse {
   from {
     opacity: 0;
-    transform: translateX(22px) scale(0.98);
+    transform: translateY(20px) scale(0.96);
   }
 }
 
@@ -1920,6 +1925,13 @@ pre {
 }
 
 @media (max-width: 339px) {
+  /* Moins de barres de chaque côté du micro : les autres sortiraient de l'écran. */
+  .niveau > span:nth-child(6n),
+  .niveau > span:nth-child(6n + 5),
+  .niveau > span:nth-child(6n + 4) {
+    display: none;
+  }
+
   button,
   a.bouton {
     padding-left: 14px;
@@ -2007,6 +2019,11 @@ pre {
 .sans-gap .resultat > * + *,
 .sans-gap .ailleurs > * + * {
   margin-top: 12px;
+}
+
+/* Le logo : son symbole et son nom. */
+.sans-gap [aria-label='Murya'] > svg + svg {
+  margin-left: 9px;
 }
 
 .sans-gap .modele > * + * {

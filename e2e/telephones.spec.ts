@@ -257,7 +257,11 @@ async function layoutProblems(page: Page): Promise<string[]> {
     if (document.documentElement.scrollWidth > width) problems.push('la page défile de côté');
     const label = (e: Element) => `<${e.tagName.toLowerCase()}> ${e.textContent!.slice(0, 40)}`;
     const visible = [...document.querySelectorAll<HTMLElement>('main *')].filter(
-      (e) => e.getClientRects().length > 0 && !(e instanceof SVGElement),
+      (e) =>
+        e.getClientRects().length > 0 &&
+        !(e instanceof SVGElement) &&
+        // Le contenu d'un volet replié (« Garder ma place ») ne se voit pas : il n'a pas sa taille.
+        !e.closest('details:not([open]) > :not(summary)'),
     );
     for (const element of visible) {
       const box = element.getBoundingClientRect();

@@ -374,7 +374,7 @@ export function RecordScreen({
   const good = take?.problems.length === 0;
   const humeur: HumeurMascotte = cheer
     ? 'bravo'
-    : speaking && !waiting
+    : speaking
       ? 'ecoute'
       : phase === 'resultat'
         ? good
