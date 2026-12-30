@@ -2,6 +2,7 @@
 // l'écoute) en grand, la liste « À faire », et un lien vers le tableau de bord.
 
 import { useEffect } from 'react';
+import { AlerteReception } from '../components/AlerteReception';
 import { Squelette } from '../components/Squelette';
 import { useMemoire } from '../lib/memoire';
 import { navigate } from '../lib/router';
@@ -114,6 +115,7 @@ export function AccueilPage() {
             audios ou inviter des personnes, demandez un rôle à un admin.
           </p>
         )}
+        <AlerteReception />
       </div>
       <div className="accueil-grille">
         <section className="bloc-principal">

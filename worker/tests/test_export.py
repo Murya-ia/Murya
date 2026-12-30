@@ -373,3 +373,15 @@ def test_un_export_vide_echoue_avec_un_message_clair(tmp_path: Path) -> None:
     assert run(db, source, exports, None, "essai") == {"exports": 0, "echecs": 1}
     failed = dict(db.calls)["worker_export_failed"]
     assert failed["p_error"] == "RuntimeError: aucun audio validé à exporter"
+
+
+def test_une_fiche_trafiquee_ne_met_pas_de_formule_dans_le_tableau(tmp_path: Path) -> None:
+    tampered = audio("V001", "S0001", "train") | {
+        "region": '=HYPERLINK("https://pirate.example")', "langue_maternelle": "@SUM(1+1)",
+    }
+    normal = audio("V002", "S0002", "train") | {"region": "autre_pays"}
+    source, exports = stores(tmp_path, [tampered, normal])
+    build_export(job([tampered, normal]), source, exports, tmp_path / "travail", None)
+
+    rows = list(csv.DictReader(io.StringIO(exports.get("dje/varie/v001/metadata.csv").decode("utf-8-sig"))))
+    assert {(r["region"], r["langue_maternelle"]) for r in rows} == {("", ""), ("autre_pays", "zarma")}

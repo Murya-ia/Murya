@@ -15,6 +15,20 @@ async function call<T>(session: Session, path: string, init: RequestInit = {}): 
   return data as T;
 }
 
+/**
+ * Les téléphones peuvent-ils envoyer leurs audios ? L'API pose au stockage la même question qu'un
+ * navigateur. `false` seulement si le stockage refuse : une coupure de réseau ici ne prouve rien.
+ */
+export async function voicesCanArrive(): Promise<boolean> {
+  try {
+    const response = await fetch(`${API_URL}/sante?verifier=r2`);
+    const { r2 } = (await response.json()) as { r2?: string };
+    return r2 !== 'envoi_bloque' && r2 !== 'cles_refusees';
+  } catch {
+    return true;
+  }
+}
+
 /** Adresse d'écoute signée (valable 15 minutes) d'un audio. */
 export async function audioUrl(session: Session, recordingId: string): Promise<string> {
   if (import.meta.env.DEV && session.access_token === 'demo') {

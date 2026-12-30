@@ -26,6 +26,8 @@ const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 const UI_LANGUAGES = ['dje', 'fr'];
 /** Les mesures envoyées par le navigateur sont gardées seulement si elles restent petites. */
 const MAX_CLIENT_JSON = 4000;
+/** L'accord a moins de dix cases : une liste plus longue ne vient pas de l'app. */
+const MAX_CONSENT_POINTS = 50;
 
 class BadRequest extends Error {}
 
@@ -84,7 +86,13 @@ voice.get('/session', async (c) => {
 voice.post('/consentement', async (c) => {
   const body = await readBody(c.req.raw);
   const points = body.points;
-  if (!Array.isArray(points) || !points.every((p) => typeof p === 'string')) throw new BadRequest();
+  if (
+    !Array.isArray(points) ||
+    points.length > MAX_CONSENT_POINTS ||
+    !points.every((p) => typeof p === 'string' && p.length <= 60)
+  ) {
+    throw new BadRequest();
+  }
   return c.json(
     await rpc(c.env, 'voice_consent', {
       p_token_hash: c.get('tokenHash'),
@@ -112,8 +120,8 @@ voice.post('/fiche', async (c) => {
     p_token_hash: c.get('tokenHash'),
     p_gender: optionalText(body.sexe, 20),
     p_age_range: optionalText(body.tranche_age, 10),
-    p_region: optionalText(body.region, 100),
-    p_mother_tongue: optionalText(body.langue_maternelle, 100),
+    p_region: label(body.region),
+    p_mother_tongue: label(body.langue_maternelle),
     p_phone_model: optionalText(body.telephone, 100),
   });
   return c.json({ ok: true });
@@ -266,12 +274,15 @@ voice.get('/classement', async (c) =>
 
 /** Lettres de toutes les langues, chiffres, espaces, apostrophes, traits d'union et points. */
 const NICKNAME_RE = /^[\p{L}\p{M}\p{N} '’ʼ.-]*$/u;
+/** Lettres russes et grecques : elles imitent les nôtres (« Аdmin »), et aucune langue d'ici ne s'en sert. */
+const LOOKALIKE_RE = /[\p{Script=Cyrillic}\p{Script=Greek}]/u;
 
 /** Choisir son surnom ; vide : redevenir anonyme. Les autres règles sont dans la base. */
 voice.post('/surnom', async (c) => {
   const body = await readBody(c.req.raw);
   if (typeof body.surnom !== 'string' || body.surnom.length > 100) throw new BadRequest();
-  if (!NICKNAME_RE.test(body.surnom)) return c.json({ erreur: 'surnom_invalide' }, 400);
+  if (!NICKNAME_RE.test(body.surnom) || LOOKALIKE_RE.test(body.surnom))
+    return c.json({ erreur: 'surnom_invalide' }, 400);
   await rpc(c.env, 'voice_set_nickname', {
     p_token_hash: c.get('tokenHash'),
     p_nickname: body.surnom,
@@ -314,6 +325,16 @@ function optionalText(value: unknown, max: number): string | null {
   if (value === undefined || value === null) return null;
   if (typeof value !== 'string' || value.length > max) throw new BadRequest();
   return value;
+}
+
+/**
+ * Région ou langue maternelle : un code de la liste de l'app (« niamey », « zarma »…). Un texte qui
+ * commence par « = » deviendrait une formule dans le tableau d'un export ouvert avec Excel.
+ */
+function label(value: unknown): string | null {
+  const text = optionalText(value, 40);
+  if (text && !/^\p{L}[\p{L}\p{M} _-]*$/u.test(text)) throw new BadRequest();
+  return text;
 }
 
 function smallJson(value: unknown): unknown {

@@ -25,8 +25,12 @@ describe('GET /sante', () => {
   describe('?verifier=r2', () => {
     afterEach(() => vi.unstubAllGlobals());
 
-    const checkWith = async (status: number, e = env()) => {
-      const fetchMock = vi.fn(async (_input: RequestInfo | URL) => new Response(null, { status }));
+    /** `cors` : réponse du stockage à la question que pose un navigateur avant d'envoyer un audio. */
+    const checkWith = async (status: number, e = env(), cors = 204) => {
+      const fetchMock = vi.fn(
+        async (_input: RequestInfo | URL, init?: RequestInit) =>
+          new Response(null, { status: init?.method === 'OPTIONS' ? cors : status }),
+      );
       vi.stubGlobal('fetch', fetchMock);
       const res = await app.request('/sante?verifier=r2', {}, e);
       return { res, body: (await res.json()) as Record<string, unknown>, fetchMock };
@@ -40,6 +44,18 @@ describe('GET /sante', () => {
       const url = new URL(String(fetchMock.mock.calls[0]![0]));
       expect(url.pathname).toBe('/murya-audio-staging/sante/fichier-absent.txt');
       expect(url.searchParams.get('X-Amz-Signature')).toBeTruthy();
+    });
+
+    it('signale un stockage qui refuse les envois des téléphones', async () => {
+      const { res, body, fetchMock } = await checkWith(404, env(), 403);
+      expect(res.status).toBe(503);
+      expect(body).toMatchObject({ ok: false, r2: 'envoi_bloque' });
+      // La même question qu'un navigateur : le site des voix, un envoi, et les deux en-têtes.
+      expect(fetchMock.mock.calls[1]![1]!.headers).toMatchObject({
+        Origin: 'http://localhost:5173',
+        'Access-Control-Request-Method': 'PUT',
+        'Access-Control-Request-Headers': 'content-type,if-none-match',
+      });
     });
 
     it('signale des clés refusées (403)', async () => {
@@ -122,8 +138,15 @@ describe('POST /inscription', () => {
     supabase({ jeton: 'J' });
     const limited = { limit: async () => ({ success: false }) } as unknown as RateLimit;
     expect((await post('/inscription', {}, env({ RL_TEAM: limited }))).status).toBe(429);
+    expect((await post('/inscription', {}, env({ RL_JOIN: limited }))).status).toBe(429);
     expect(calls).toEqual([]);
   });
+});
+
+it('refuse une demande énorme avant de la lire', async () => {
+  const res = await post('/inscription', { groupe: 'a'.repeat(70_000) }, env());
+  expect(res.status).toBe(413);
+  expect(await res.json()).toEqual({ erreur: 'requete_invalide' });
 });
 
 describe('page de preuve', () => {

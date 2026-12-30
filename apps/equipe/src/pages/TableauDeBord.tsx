@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { AlerteReception } from '../components/AlerteReception';
 import { Squelette } from '../components/Squelette';
 import { WeeklyChart } from '../components/WeeklyChart';
 import {
@@ -136,6 +137,7 @@ function Content({
 
   return (
     <div className="grille-tdb">
+      <AlerteReception />
       <Alerts data={data} />
 
       <div className="tuiles pleine">

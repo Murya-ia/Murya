@@ -25,6 +25,8 @@ export interface Env {
   RL_IP?: RateLimit;
   /** Limite par adresse IP des routes de l'équipe, des téléchargements et de la santé. */
   RL_TEAM?: RateLimit;
+  /** Limite par adresse IP des inscriptions, seule entrée ouverte sans lien ni compte. */
+  RL_JOIN?: RateLimit;
   /**
    * Essai de charge (infra/charge) : jusqu'à cette date (ISO), la limite par adresse IP est
    * levée, car tout l'essai part d'une seule machine. Donnée au déploiement, jamais dans le

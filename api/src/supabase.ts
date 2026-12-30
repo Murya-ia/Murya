@@ -27,6 +27,8 @@ const BUSINESS_ERRORS: Record<string, number> = {
   phrase_inconnue: 400,
   phrase_non_attribuee: 409,
   enregistrement_inconnu: 404,
+  trop_de_prises: 409,
+  trop_d_envois: 429,
   acces_refuse: 403,
   session_expiree: 401,
   voix_inconnue: 404,

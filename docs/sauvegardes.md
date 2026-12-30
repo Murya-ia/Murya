@@ -33,9 +33,14 @@ Quand un admin retire une voix (spec §5.8) :
    nom) ;
 2. la nuit suivante, la sauvegarde efface ses propres copies des fichiers de cette voix ;
 3. les copies de la base qui contiennent encore la voix sont supprimées en fin de rotation :
-   **au plus tard 30 jours après le retrait, la voix n'existe plus nulle part** ;
+   au plus tard 30 jours après le retrait, la voix n'est plus dans aucune sauvegarde ;
 4. si l'on restaure un jour une sauvegarde plus ancienne que le retrait, la restauration
    retire la voix à nouveau, grâce à la trace (étape 3 de la restauration).
+
+**Ce qui n'est pas automatique : les exports déjà faits.** Une archive créée avant le retrait (stockage
+`murya-exports`, copies téléchargées, anciennes versions sur Hugging Face) contient encore la voix.
+Après un retrait : lancer un nouvel export, puis supprimer les archives plus anciennes et les copies
+téléchargées. La fiche de version du nouvel export nomme les voix à enlever.
 
 Le bucket B2 doit donc garder **une seule version** de chaque fichier (réglage « Keep only the
 last version of the file ») : un fichier effacé disparaît vraiment, sous 24 h.

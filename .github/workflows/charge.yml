@@ -33,17 +33,20 @@ jobs:
     timeout-minutes: 60
     env:
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      # Par des variables, jamais collés dans les commandes : un texte piégé n'y serait pas exécuté.
+      VOIX: ${{ inputs.voix }}
+      PALIER: ${{ inputs.palier }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: grafana/setup-k6-action@v1
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
       - name: Préparer les voix d'essai
-        run: psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -v n=${{ inputs.voix }} -f infra/charge/preparer.sql
+        run: psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -v n="$VOIX" -f infra/charge/preparer.sql
       - name: Simuler les voix
         if: inputs.cible == 'api'
         run: >-
           k6 run --quiet --summary-export resultat.json
           -e API=https://murya-api-staging.murya-api.workers.dev
-          -e VOIX=${{ inputs.voix }} -e PALIER=${{ inputs.palier }}
+          -e VOIX="$VOIX" -e PALIER="$PALIER"
           infra/charge/voix.js
       - name: Simuler les voix, directement contre Supabase (diagnostic)
         if: inputs.cible == 'supabase'
@@ -52,7 +55,7 @@ jobs:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         run: >-
           k6 run --quiet --summary-export resultat.json
-          -e VOIX=${{ inputs.voix }} -e PALIER=${{ inputs.palier }}
+          -e VOIX="$VOIX" -e PALIER="$PALIER"
           infra/charge/direct.js
       - name: Résumé
         if: always()

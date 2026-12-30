@@ -27,7 +27,7 @@ export interface StoredWav {
 
 /**
  * Vérifie un fichier reçu dans R2 sans le télécharger en entier : taille, puis en-tête WAV
- * (les 512 premiers octets suffisent). Un fichier trop gros est supprimé.
+ * (les 512 premiers octets suffisent). Un fichier trop gros, ou qui n'est pas un audio, est supprimé.
  */
 export async function inspectStoredWav(
   env: Env,
@@ -52,6 +52,7 @@ export async function inspectStoredWav(
       durationMs: Math.round(((head.size - info.dataOffset) / bytesPerSecond) * 1000),
     };
   } catch {
+    await env.AUDIO.delete(key);
     return 'pas_un_wav';
   }
 }
@@ -90,14 +91,14 @@ export async function presignUrl(
   return signed.url;
 }
 
-export type R2Check = 'ok' | 'cles_refusees' | 'non_configure' | 'injoignable';
+export type R2Check = 'ok' | 'envoi_bloque' | 'cles_refusees' | 'non_configure' | 'injoignable';
 
 /**
  * Vérifie que les clés R2 de l'API sont acceptées, sans rien créer : on demande avec une URL
  * signée un fichier qui n'existe pas. Réponse 404 (« introuvable ») = clés acceptées ;
  * 403 (« interdit ») = clés refusées ou sans droit sur ce bucket.
  */
-export async function checkR2Credentials(env: Env): Promise<R2Check> {
+async function checkR2Credentials(env: Env): Promise<R2Check> {
   if (!env.R2_ACCOUNT_ID || !env.R2_ACCESS_KEY_ID || !env.R2_SECRET_ACCESS_KEY) {
     return 'non_configure';
   }
@@ -106,6 +107,32 @@ export async function checkR2Credentials(env: Env): Promise<R2Check> {
     if (response.status === 404) return 'ok';
     if (response.status === 403) return 'cles_refusees';
     return 'injoignable';
+  } catch {
+    return 'injoignable';
+  }
+}
+
+/**
+ * Vérifie tout ce qu'il faut pour recevoir un audio : les clés, puis la règle CORS du bucket. On pose
+ * à R2 la même question que le navigateur du téléphone avant un envoi (`OPTIONS`). Le 30/12/2026, cette
+ * règle avait perdu un en-tête : plus aucun audio n'arrivait, et rien ne le signalait.
+ */
+export async function checkR2(env: Env, voiceAppOrigin: string): Promise<R2Check> {
+  const keys = await checkR2Credentials(env);
+  if (keys !== 'ok') return keys;
+  try {
+    const { origin, pathname } = new URL(
+      await presignUrl(env, 'GET', 'sante/fichier-absent.txt', 60),
+    );
+    const response = await fetch(origin + pathname, {
+      method: 'OPTIONS',
+      headers: {
+        Origin: voiceAppOrigin,
+        'Access-Control-Request-Method': 'PUT',
+        'Access-Control-Request-Headers': 'content-type,if-none-match',
+      },
+    });
+    return response.ok ? 'ok' : 'envoi_bloque';
   } catch {
     return 'injoignable';
   }

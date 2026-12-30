@@ -1,12 +1,13 @@
 # En-têtes de sécurité appliqués par Cloudflare (Worker « fichiers statiques ») à toutes les pages.
-# connect-src autorise https: pour l'instant (API et R2 sur des domaines *.workers.dev /
-# *.r2.cloudflarestorage.com) ; à restreindre quand le nom de domaine sera acheté.
+# connect-src : seulement l'API et le stockage des audios. Une nouvelle adresse (nom de domaine acheté)
+# est à ajouter ici, sinon le navigateur la bloque et plus aucun audio ne part.
 # media-src https: : vidéo du tutoriel et audios du consentement, hébergés à part.
 /*
+  Strict-Transport-Security: max-age=31536000
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
   Permissions-Policy: microphone=(self), camera=(), geolocation=()
-  Content-Security-Policy: default-src 'self'; connect-src 'self' https:; media-src 'self' blob: https:; img-src 'self' data: blob: https://*.r2.cloudflarestorage.com; style-src 'self' 'unsafe-inline'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'
+  Content-Security-Policy: default-src 'self'; connect-src 'self' https://murya-api.murya-api.workers.dev https://murya-api-staging.murya-api.workers.dev https://*.r2.cloudflarestorage.com; media-src 'self' blob: https:; img-src 'self' data: blob: https://*.r2.cloudflarestorage.com; style-src 'self' 'unsafe-inline'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
 
 # Le service worker doit toujours être relu, sinon les mises à jour n'arrivent pas.
 /sw.js

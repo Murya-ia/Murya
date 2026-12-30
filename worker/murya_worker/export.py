@@ -24,6 +24,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import re
 import shutil
 import socket
 import tempfile
@@ -73,6 +74,11 @@ FILES = ("README.md", "metadata.csv", "metadata.jsonl", "phrases.xlsx")
 DOWNLOAD_THREADS = 16
 
 
+#: Région et langue maternelle : un code de la liste de l'app. Autre chose (« =LIEN(…) ») vient d'un
+#: envoi trafiqué, et deviendrait une formule dans metadata.csv ouvert avec Excel.
+CODE = re.compile(r"[^\W\d_][\w -]*")
+
+
 class Rpc(Protocol):
     def rpc(self, function: str, args: dict[str, Any]) -> Any: ...
 
@@ -83,6 +89,10 @@ Publisher = Callable[[Path, str, int], str]
 
 def file_name(audio: dict[str, Any]) -> str:
     return f"{audio['voix']}_{audio['phrase']}_{audio['prise']}.wav"
+
+
+def code(value: str | None) -> str:
+    return value if value and CODE.fullmatch(value) else ""
 
 
 def wav_seconds(data: bytes) -> float:
@@ -144,8 +154,8 @@ def download_audios(job: dict[str, Any], store: Store, root: Path) -> list[dict[
             "voix": audio["voix"],
             "sexe": audio.get("sexe") or "",
             "tranche_age": audio.get("age") or "",
-            "region": audio.get("region") or "",
-            "langue_maternelle": audio.get("langue_maternelle") or "",
+            "region": code(audio.get("region")),
+            "langue_maternelle": code(audio.get("langue_maternelle")),
             "duree_s": round(seconds, 3),
             "partition": audio["partition"],
             "mode": audio.get("mode") or "lecture",
