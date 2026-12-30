@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { Logo } from '@murya/commun/logo';
 import { oublierTout } from './lib/memoire';
-import { navigate, replace, usePath } from './lib/router';
+import { navigate, replace, useOpenAtTop, usePath } from './lib/router';
 import { errorText, languageName, TeamProvider, useTeam, workLanguages } from './lib/team';
 import { ChoixLangue } from './components/ChoixLangue';
 import { AccueilPage } from './pages/AccueilPage';
@@ -217,10 +217,8 @@ function Espace({
         >
           <Navigation />
         </TopBar>
-        <main className="contenu">
-          {/* Nouvelle langue : chaque page repart de zéro (ses chiffres, sa file d'écoute…). */}
-          <Page key={langue.code} />
-        </main>
+        {/* Nouvelle langue : chaque page repart de zéro (ses chiffres, sa file d'écoute…). */}
+        <Page key={langue.code} />
         <Footer />
         <MenuBas />
       </div>
@@ -373,12 +371,18 @@ function Page() {
   const path = usePath();
   const allowed = usePages().some((p) => p.path === path);
   const View = allowed ? VIEWS[path] : undefined;
+  useOpenAtTop(path);
 
   useEffect(() => {
     if (!View && path !== '/') replace('/');
   }, [View, path]);
 
-  return View ? <View /> : <AccueilPage />;
+  // Une page, un cadre neuf : son contenu arrive en fondu (doux.css).
+  return (
+    <main className="contenu" key={path}>
+      {View ? <View /> : <AccueilPage />}
+    </main>
+  );
 }
 
 /**

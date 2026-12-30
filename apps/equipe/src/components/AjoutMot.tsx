@@ -160,7 +160,7 @@ export function AjoutMot({
   useEffect(() => {
     const keyboard = !mot || matchMedia('(pointer: fine)').matches;
     (keyboard ? input : frame).current?.focus({ preventScroll: true });
-    frame.current?.scrollIntoView({ block: 'nearest' });
+    frame.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [mot]);
 
   function chooseSorte(next: Sorte) {

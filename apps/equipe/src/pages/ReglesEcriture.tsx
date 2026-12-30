@@ -175,7 +175,9 @@ function DecidedWords({
     setFrancais(info.francais ?? '');
     setNote(info.reste);
     setError(null);
-    field.current?.focus();
+    // La case peut être loin au-dessus de la liste : on y va en douceur.
+    field.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    field.current?.focus({ preventScroll: true });
   }
 
   async function remove(decision: Decision) {

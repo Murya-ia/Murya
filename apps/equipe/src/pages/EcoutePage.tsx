@@ -17,6 +17,7 @@ import { AudioPlayer, type PlayerControl } from '../components/AudioPlayer';
 import { isAddingWord } from '../components/AjoutMot';
 import { ImageQuestion } from '../components/ImageQuestion';
 import { TitreAvecAjout } from '../components/MotsSignales';
+import { Squelette } from '../components/Squelette';
 import { TexteForm } from '../components/TexteForm';
 import { useDecidedWords, usePreparedWords, type Decision as MotDecide } from '../lib/motsDecides';
 import { errorText, useTeam } from '../lib/team';
@@ -143,7 +144,12 @@ export function EcoutePage() {
         </div>
       )}
       {mode === 'valides' ? (
-        <TextesValides decisions={decisions ?? NONE} onDecided={reload} onWriting={setWriting} />
+        <TextesValides
+          decisions={decisions ?? NONE}
+          ready={decisions !== null}
+          onDecided={reload}
+          onWriting={setWriting}
+        />
       ) : (
         <FileEcoute
           mode={mode}
@@ -185,39 +191,55 @@ function FileEcoute({
   const player = useRef<PlayerControl | null>(null);
   const textArea = useRef<HTMLTextAreaElement | null>(null);
 
-  const claim = useCallback(async () => {
-    setItem(undefined);
-    setPending(null);
-    setError(null);
-    setComment('');
-    setReason('');
-    const p_skip = skipped.current[mode];
-    const { data, error: rpcError } =
-      mode === 'double'
-        ? await client.rpc('double_review_claim', { p_language: langue.code, p_skip })
-        : await client.rpc('review_claim', {
-            p_language: langue.code,
-            p_mode: mode,
-            p_skip,
-          });
-    void client
-      .rpc('review_counts', { p_language: langue.code })
-      .then(({ data: c }) => setCounts(c as ReviewCounts));
-    if (rpcError) {
-      setError(errorText(rpcError));
-      setItem(null);
-    } else {
-      const claimed = data as Item | null;
-      setItem(claimed);
-      // Le texte montré est en français : la transcription part de zéro.
-      setCorrected(claimed && !toTranscribe(claimed) ? claimed.phrase.texte : '');
-    }
-  }, [client, langue.code, mode, skipped]);
+  /** Demande l'audio suivant. Celui d'avant reste affiché, pâle, jusqu'à son arrivée : si la page
+   *  se vidait entre les deux, elle sauterait. `arrived` : ce qui change en même temps que lui. */
+  const claim = useCallback(
+    async (arrived?: () => void) => {
+      setBusy(true);
+      setError(null);
+      const p_skip = skipped.current[mode];
+      const { data, error: rpcError } =
+        mode === 'double'
+          ? await client.rpc('double_review_claim', { p_language: langue.code, p_skip })
+          : await client.rpc('review_claim', {
+              p_language: langue.code,
+              p_mode: mode,
+              p_skip,
+            });
+      void client
+        .rpc('review_counts', { p_language: langue.code })
+        .then(({ data: c }) => setCounts(c as ReviewCounts));
+      setBusy(false);
+      arrived?.();
+      setPending(null);
+      setComment('');
+      setReason('');
+      if (rpcError) {
+        setError(errorText(rpcError));
+        setItem(null);
+      } else {
+        const claimed = data as Item | null;
+        setItem(claimed);
+        // Le texte montré est en français : la transcription part de zéro.
+        setCorrected(claimed && !toTranscribe(claimed) ? claimed.phrase.texte : '');
+      }
+    },
+    [client, langue.code, mode, skipped],
+  );
 
   useEffect(() => {
     setOutcome(null);
+    setItem(undefined);
     void claim();
   }, [claim]);
+
+  // Audio suivant : la page repart du haut, là où on lit la phrase et où on écoute.
+  const opened = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (item === undefined) return;
+    if (opened.current) window.scrollTo(0, 0);
+    opened.current = item?.id ?? null;
+  }, [item]);
 
   const submit = useCallback(
     async (decision: Decision, text: string | null = null) => {
@@ -235,28 +257,31 @@ function FileEcoute({
         item.double_ecoute ? 'double_review_submit' : 'review_submit',
         args,
       );
-      setBusy(false);
-      if (rpcError) return setError(errorText(rpcError));
-      setDone((n) => n + 1);
-      setOutcome(
-        !item.double_ecoute
-          ? null
-          : data
-            ? 'Même décision que la première écoute.'
-            : 'Désaccord enregistré : votre décision s’applique à l’audio.',
-      );
-      void claim();
+      if (rpcError) {
+        setBusy(false);
+        return setError(errorText(rpcError));
+      }
+      void claim(() => {
+        setDone((n) => n + 1);
+        setOutcome(
+          !item.double_ecoute
+            ? null
+            : data
+              ? 'Même décision que la première écoute.'
+              : 'Désaccord enregistré : votre décision s’applique à l’audio.',
+        );
+      });
     },
     [item, busy, client, reason, comment, claim],
   );
 
   const skip = useCallback(async () => {
-    if (!item) return;
+    if (!item || busy) return;
+    setBusy(true);
     skipped.current[mode] = [...skipped.current[mode], item.id];
-    setOutcome(null);
     await client.rpc('review_release', { p_recording_id: item.id });
-    void claim();
-  }, [item, client, claim, mode, skipped]);
+    void claim(() => setOutcome(null));
+  }, [item, busy, client, claim, mode, skipped]);
 
   // Proposition de l'IA, déjà remise selon nos règles d'écriture et le dictionnaire.
   const proposal = useMemo(() => {
@@ -294,7 +319,7 @@ function FileEcoute({
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       const target = event.target as HTMLElement;
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || !item) return;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || !item || busy) return;
       if (isAddingWord()) return;
       if (event.key === ' ') {
         event.preventDefault();
@@ -307,7 +332,7 @@ function FileEcoute({
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [item, choose, skip]);
+  }, [item, busy, choose, skip]);
 
   return (
     <>
@@ -321,7 +346,15 @@ function FileEcoute({
       {outcome && <p className="message succes">{outcome}</p>}
       {error && <p className="message erreur">{error}</p>}
 
-      {item === undefined && <p>Chargement…</p>}
+      {item === undefined && (
+        <section className="carte verification" aria-label="Chargement de l’audio">
+          <Squelette largeur="45%" />
+          <br />
+          <Squelette largeur="90%" hauteur="5rem" />
+          <br />
+          <Squelette largeur="70%" />
+        </section>
+      )}
       {item === null && (
         <section className="carte">
           <p>
@@ -360,7 +393,7 @@ function FileEcoute({
       )}
 
       {item && (
-        <section className="carte verification">
+        <section className="carte verification" key={item.id} aria-busy={busy}>
           <div className="entete-audio">
             <span>
               Voix <strong>{item.voix}</strong> · phrase <strong>{item.phrase.code}</strong> · prise{' '}

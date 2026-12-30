@@ -1,0 +1,67 @@
+/* Rien ne change d'un coup : une page, un onglet ou une fiche arrive en fondu, une ligne réglée
+   s'en va doucement. Coupé pour qui a demandé moins de mouvements (réglage du téléphone). */
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Chaque morceau d'une page, à son arrivée. Ce qui était déjà là ne bouge pas. */
+.contenu > *,
+.contenu .complement,
+.contenu .proposition-ia,
+.contenu .mots-a-ajouter,
+.contenu .mots-inconnus,
+.contenu .ajout-mot,
+.contenu .rares,
+.contenu .message {
+  animation: arrive 0.28s ease-out;
+}
+
+/* L'audio décidé pâlit pendant que le suivant arrive : la page garde sa place. */
+.verification {
+  transition: opacity 0.2s;
+}
+
+.verification[aria-busy='true'] {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* Une phrase réglée : on la voit cochée, puis elle s'efface et la liste remonte. */
+.liste-textes li.reglee {
+  border-color: var(--vert-clair);
+  background: var(--vert-pale);
+}
+
+.liste-textes li.part {
+  overflow: hidden;
+  padding-top: 0;
+  padding-bottom: 0;
+  margin-top: -10px;
+  border-color: transparent;
+  opacity: 0;
+  transition:
+    opacity 0.25s,
+    height 0.4s ease-in-out,
+    margin 0.4s ease-in-out,
+    padding 0.4s ease-in-out;
+}
+
+.vide-regle {
+  padding: 28px 8px;
+  text-align: center;
+}
+
+.vide-regle p {
+  margin: 0 0 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contenu * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

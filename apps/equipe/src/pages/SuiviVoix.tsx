@@ -10,6 +10,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Squelette } from '../components/Squelette';
 import { sendOralConsent } from '../lib/api';
 import { useMemoire } from '../lib/memoire';
+import { scrollToTop } from '../lib/router';
 import { errorText, useTeam } from '../lib/team';
 import { IconeLecture } from '../components/Icones';
 import { EcouterVoix } from './EcouterVoix';
@@ -148,12 +149,12 @@ export function SuiviVoix({
 
   function goTo(next: number) {
     setOffset(next);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollToTop();
   }
 
   function openOralConsent(invite: VoiceRow) {
     setOral(invite);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollToTop();
   }
 
   function closeOralConsent(changed: boolean) {

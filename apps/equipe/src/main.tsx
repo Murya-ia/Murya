@@ -2,6 +2,7 @@ import '@murya/commun/vieux-navigateurs'; // en premier : complète le navigateu
 import { createRoot } from 'react-dom/client';
 import '@murya/commun/theme.css';
 import './styles.css';
+import './doux.css';
 import { App } from './App';
 import { supabase } from './supabase';
 

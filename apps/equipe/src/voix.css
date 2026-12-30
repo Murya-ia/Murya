@@ -22,33 +22,38 @@
 @media (max-width: 700px) {
   /* La voix et son étape sur une ligne, l'avancement et les boutons sur la suivante. */
   .tableau.empile.voix tr {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
     column-gap: 12px;
-    row-gap: 6px;
-    padding: 10px 14px;
+    row-gap: 8px;
   }
 
   .tableau.empile.voix td {
+    flex: none;
     padding: 0;
   }
 
   .tableau.empile.voix td.titre-ligne-tableau {
     display: block;
+    /* Laisse juste la place de l'étape : la suite passe à la ligne. */
+    flex: 1 1 calc(100% - 118px);
+    min-width: 0;
   }
 
-  .tableau.empile.voix td.etape-voix::before {
+  .tableau.empile.voix td.etape-voix::before,
+  .tableau.empile.voix td.avancement::before {
     content: none;
   }
 
   .tableau.empile.voix td.avancement {
+    flex: 1 0 auto;
     justify-content: flex-start;
-    gap: 6px;
-    white-space: nowrap;
+    color: var(--gris);
   }
 
   .tableau.empile.voix td.actions {
+    flex-shrink: 1;
     flex-wrap: wrap;
     justify-content: flex-end;
   }
@@ -59,13 +64,13 @@
 
   .tableau.empile.voix tr.ouverte td.detail {
     order: 1;
-    grid-column: 1 / -1;
     display: flex;
+    flex-basis: 100%;
   }
 
   .tableau.empile.voix tr.ouverte td.actions {
     order: 2;
-    grid-column: 1 / -1;
+    flex-basis: 100%;
     justify-content: flex-start;
   }
 

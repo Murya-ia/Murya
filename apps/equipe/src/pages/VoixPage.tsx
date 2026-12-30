@@ -8,6 +8,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useMemoire } from '../lib/memoire';
+import { scrollToTop } from '../lib/router';
 import { errorText, useTeam } from '../lib/team';
 import { InviteForm } from './InviteForm';
 import { AccordAudios } from './AccordAudios';
@@ -64,7 +65,7 @@ export function VoixPage() {
 
   function openWithdraw(target: WithdrawTarget) {
     setWithdrawTarget(target);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollToTop();
   }
 
   const tabs: { id: Tab; label: string; badge?: number }[] = [
