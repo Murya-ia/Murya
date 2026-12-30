@@ -2,6 +2,7 @@
 //   - Suivi : la liste des voix, que toute l'équipe peut écouter, et leurs actions
 //     (SuiviVoix.tsx) ;
 //   - Liens : le lien public et les liens de groupe (LiensVoix.tsx), pour ceux qui invitent ;
+//   - Classement : ce que voient les participants, et leurs surnoms (ClassementVoix.tsx) ;
 //   - Principale, Retraits, Accord : selon le rôle.
 // « + Inviter » crée un lien de groupe ou un lien personnel (InviteForm.tsx).
 
@@ -10,6 +11,7 @@ import { useMemoire } from '../lib/memoire';
 import { errorText, useTeam } from '../lib/team';
 import { InviteForm } from './InviteForm';
 import { AccordAudios } from './AccordAudios';
+import { ClassementVoix } from './ClassementVoix';
 import { LiensVoix } from './LiensVoix';
 import { SuiviVoix } from './SuiviVoix';
 import { VoixPrincipale } from './VoixPrincipale';
@@ -25,7 +27,7 @@ interface VoixData {
   requests: WithdrawalRequest[];
 }
 
-type Tab = 'suivi' | 'liens' | 'principale' | 'retraits' | 'accord';
+type Tab = 'suivi' | 'liens' | 'classement' | 'principale' | 'retraits' | 'accord';
 
 export function VoixPage() {
   const { client, member, has } = useTeam();
@@ -67,7 +69,12 @@ export function VoixPage() {
 
   const tabs: { id: Tab; label: string; badge?: number }[] = [
     { id: 'suivi', label: 'Suivi' },
-    ...(invites ? [{ id: 'liens' as const, label: 'Liens' }] : []),
+    ...(invites
+      ? [
+          { id: 'liens' as const, label: 'Liens' },
+          { id: 'classement' as const, label: 'Classement' },
+        ]
+      : []),
     ...(has('admin') || has('qualite') ? [{ id: 'principale' as const, label: 'Principale' }] : []),
     ...(has('admin')
       ? [
@@ -125,6 +132,7 @@ export function VoixPage() {
         />
       )}
       {tab === 'liens' && <LiensVoix version={version} />}
+      {tab === 'classement' && <ClassementVoix />}
       {tab === 'principale' && <VoixPrincipale />}
       {tab === 'accord' && <AccordAudios />}
       {tab === 'retraits' &&

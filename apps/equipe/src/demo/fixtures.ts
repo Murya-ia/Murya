@@ -582,6 +582,15 @@ function voicesPage(args: Record<string, unknown>) {
   };
 }
 
+/** Classement d'exemple : trois surnoms choisis, deux voix restées anonymes. */
+const RANKING = [
+  { surnom: 'Gazelle du Nord', groupe: 'Classe de Niamey', semaine: 64, total: 214 },
+  { surnom: null, groupe: 'Classe de Niamey', semaine: 41, total: 96 },
+  { surnom: 'Étoile de Dosso', groupe: null, semaine: 41, total: 41 },
+  { surnom: 'Baobab', groupe: null, semaine: 0, total: 180 },
+  { surnom: null, groupe: null, semaine: 3, total: 3 },
+].map((v, i) => ({ ...v, id: `rang-${i}`, numero: `V0${11 + i}`, masque: false }));
+
 export function rpcResult(name: string, args: Record<string, unknown>): unknown {
   switch (name) {
     case 'review_counts':
@@ -645,6 +654,13 @@ export function rpcResult(name: string, args: Record<string, unknown>): unknown 
       }));
     case 'team_activity':
       return demoActivity(Number(args.p_days ?? 7));
+    case 'ranking_overview':
+      return { participants: RANKING.length, surnoms: 3, lignes: RANKING };
+    case 'set_nickname_hidden': {
+      const voice = RANKING.find((v) => v.id === args.p_speaker_id);
+      if (voice) voice.masque = Boolean(args.p_hidden);
+      return null;
+    }
     case 'principal_overview':
       return PRINCIPAL;
     case 'exam_overview':
