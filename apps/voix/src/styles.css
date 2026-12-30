@@ -246,6 +246,19 @@ select:focus-visible {
 
 .page > * {
   flex-shrink: 0;
+  animation: monte 0.34s ease-out;
+}
+
+/* Un écran arrive en douceur ; d'une étape à l'autre, le bandeau vert ne bouge pas. */
+.page > .bandeau-vert,
+.page > .etapes {
+  animation: none;
+}
+
+.bandeau-titre > *,
+.places,
+.fondu {
+  animation: fondu 0.34s ease-out;
 }
 
 /* Un message, une fin de série : tout est centré. */
@@ -1868,6 +1881,12 @@ pre {
   to {
     opacity: 0;
     transform: scale(32);
+  }
+}
+
+@keyframes fondu {
+  from {
+    opacity: 0;
   }
 }
 

@@ -23,7 +23,7 @@ const CONSEILS: [IconName, TextKey][] = [
   ['naturel', 'tutoriel.conseil_naturel'],
 ];
 
-export function TutorialScreen({ api, onDone }: { api: Api; onDone: () => void }) {
+export function TutorialScreen({ api, onDone }: { api: Api; onDone: () => Promise<void> }) {
   const t = useT();
   const video = VIDEOS[useLanguage()] ?? VIDEOS.fr;
   const player = useRef<HTMLVideoElement>(null);
@@ -42,11 +42,11 @@ export function TutorialScreen({ api, onDone }: { api: Api; onDone: () => void }
     setBusy(true);
     try {
       await api.post('/voix/tutoriel');
-      onDone();
+      await onDone();
     } catch (e) {
       setError(e);
-      setBusy(false);
     }
+    setBusy(false);
   }
 
   return (

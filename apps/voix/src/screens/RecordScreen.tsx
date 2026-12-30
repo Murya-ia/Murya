@@ -8,7 +8,7 @@
 //     l'envoi se fait en arrière-plan (file d'envoi), pendant que la gazelle encourage ;
 //   - pause conseillée toutes les 50 phrases.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   amplify,
   analyzeSamples,
@@ -42,6 +42,7 @@ import { Mascotte, type HumeurMascotte } from '../ui/Mascotte';
 import { ModelButton } from '../ui/ModelButton';
 import { OpenElsewhere } from '../ui/OpenElsewhere';
 import { Pastille } from '../ui/Pastille';
+import { useGlideToTop } from '../ui/useScrollToTop';
 import { vibrate } from '../ui/press';
 import { QuestionImage } from '../ui/QuestionImage';
 import { Remaining } from '../ui/Remaining';
@@ -116,6 +117,7 @@ export function RecordScreen({
     // queuePending : la file d'envoi se recharge depuis le téléphone après le premier affichage.
   }, [sentences, localDone, queue, token, queuePending]);
   const current = useMemo(() => sentences.find((s) => !done.has(s.id)), [sentences, done]);
+  useGlideToTop(current?.id);
   const maxSeconds = current?.duree_max_s ?? settings.duree_max_s ?? 20;
 
   const [phase, setPhase] = useState<Phase>('pret');
@@ -138,8 +140,8 @@ export function RecordScreen({
   const startedAt = useRef(0);
   const replay = useReplay(take?.url, releaseMicrophone);
 
-  // Tout est fait : on prévient l'écran parent.
-  useEffect(() => {
+  // Tout est fait : on prévient l'écran parent, avant d'afficher quoi que ce soit (pas d'écran vide).
+  useLayoutEffect(() => {
     if (!current && phase !== 'pause') onFinished();
   }, [current, phase, onFinished]);
 

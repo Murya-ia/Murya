@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { readLanguage, readToken, saveToken, TOKEN_RE } from './data/session';
+import { createApi } from './data/api';
+import { cache, readLanguage, readToken, saveToken, TOKEN_RE, type Session } from './data/session';
 import { Home } from './Home';
 import { LanguageProvider, type UiLanguage } from './i18n/i18n';
 import { canRecord, hostApp } from './phone';
@@ -60,9 +61,13 @@ function Participation() {
   return (
     <Home
       groupCode={address.groupCode}
-      onRegistered={(created, chosen) => {
+      onRegistered={async (created, chosen) => {
         saveToken(created);
         history.replaceState(null, '', '/');
+        // La page de bienvenue reste affichée le temps que l'accord arrive.
+        await createApi(created)
+          .get<Session>('/voix/session')
+          .then(cache.saveSession, () => {});
         setLanguage(chosen);
         setToken(created);
       }}

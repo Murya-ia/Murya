@@ -61,7 +61,7 @@ async function detectPhoneModel(): Promise<string | undefined> {
   }
 }
 
-export function ProfileScreen({ api, onDone }: { api: Api; onDone: () => void }) {
+export function ProfileScreen({ api, onDone }: { api: Api; onDone: () => Promise<void> }) {
   const t = useT();
   const [gender, setGender] = useState('');
   const [age, setAge] = useState('');
@@ -86,11 +86,12 @@ export function ProfileScreen({ api, onDone }: { api: Api; onDone: () => void })
         langue_maternelle: motherTongue,
         telephone: await detectPhoneModel(),
       });
-      onDone();
+      // Écran suivant, ou bouton de nouveau prêt si le réseau s'est coupé entre les deux.
+      await onDone();
     } catch (e) {
       setError(e);
-      setBusy(false);
     }
+    setBusy(false);
   }
 
   return (

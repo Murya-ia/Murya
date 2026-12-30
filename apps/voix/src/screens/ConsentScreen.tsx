@@ -21,7 +21,7 @@ export function ConsentScreen({
 }: {
   api: Api;
   session: Session;
-  onDone: () => void;
+  onDone: () => Promise<void>;
 }) {
   const t = useT();
   const language = useLanguage();
@@ -60,11 +60,12 @@ export function ConsentScreen({
         nom: firstVisit ? name.trim() : undefined,
         contact: firstVisit && contact.trim() ? contact.trim() : undefined,
       });
-      onDone();
+      // Écran suivant, ou bouton de nouveau prêt si le réseau s'est coupé entre les deux.
+      await onDone();
     } catch (e) {
       setError(e);
-      setBusy(false);
     }
+    setBusy(false);
   }
 
   return (

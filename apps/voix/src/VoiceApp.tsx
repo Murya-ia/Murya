@@ -11,6 +11,7 @@ import {
   readLanguage,
   remainingCount,
   saveLanguage,
+  type Sentences,
   type Session,
 } from './data/session';
 import { useUploadQueue } from './data/useUploadQueue';
@@ -48,8 +49,15 @@ export function VoiceApp({
   const load = useCallback(async () => {
     try {
       const fresh = await api.get<Session>('/voix/session');
+      const first = !cache.session();
       cache.saveSession(fresh);
-      setSession(fresh);
+      if (first) setSession(fresh);
+      // Prête à enregistrer : ses phrases aussi, avant de quitter l'écran en cours. Sinon, un écran
+      // « Chargement… » clignoterait entre les deux. En cas d'échec, l'écran suivant s'en charge.
+      if (readyToRecord(fresh) && !cache.sentences()) {
+        await api.get<Sentences>('/voix/phrases').then(cache.saveSentences, () => {});
+      }
+      setSession(first ? { ...fresh } : fresh);
       setError(null);
     } catch (e) {
       // Sans réseau, on garde la dernière session connue (si elle existe).
@@ -120,7 +128,11 @@ export function VoiceApp({
           }}
         />
       )}
-      {(!showWelcome || entered) && <div hidden={showWelcome}>{renderStep()}</div>}
+      {(!showWelcome || entered) && (
+        <div className="fondu" hidden={showWelcome}>
+          {renderStep()}
+        </div>
+      )}
     </LanguageProvider>
   );
 
@@ -155,7 +167,6 @@ export function VoiceApp({
       );
     }
     const voice = session.voix;
-    const reload = () => void load();
     if (!voice || !voice.consentement_a_jour) {
       return (
         <ConsentScreen
@@ -164,13 +175,13 @@ export function VoiceApp({
           onDone={() => {
             // Les audios que le serveur refusait en attendant ce nouvel accord repartent.
             queue.retryNow();
-            reload();
+            return load();
           }}
         />
       );
     }
-    if (!voice.fiche_remplie) return <ProfileScreen api={api} onDone={reload} />;
-    if (!voice.tutoriel_vu) return <TutorialScreen api={api} onDone={reload} />;
+    if (!voice.fiche_remplie) return <ProfileScreen api={api} onDone={load} />;
+    if (!voice.tutoriel_vu) return <TutorialScreen api={api} onDone={load} />;
     return (
       <RecordingFlow
         token={token}
@@ -182,6 +193,11 @@ export function VoiceApp({
       />
     );
   }
+}
+
+/** Accord, fiche et conseils sont faits : l'écran suivant est celui des phrases. */
+function readyToRecord({ voix }: Session): boolean {
+  return Boolean(voix?.consentement_a_jour && voix.fiche_remplie && voix.tutoriel_vu);
 }
 
 /** Repart de l'accueil. Page rechargée : la file d'envoi de l'ancien lien s'arrête avec elle. */
