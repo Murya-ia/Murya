@@ -49,8 +49,9 @@ def read_wav(data: bytes) -> np.ndarray:
     import numpy as np
 
     from .arranger import louder
+    from .blancs import trim_blanks
 
-    with wave.open(io.BytesIO(louder(data))) as reader:
+    with wave.open(io.BytesIO(louder(trim_blanks(data)))) as reader:
         if (reader.getframerate(), reader.getnchannels(), reader.getsampwidth()) != (RATE, 1, 2):
             raise ValueError("format audio inattendu")
         frames = reader.readframes(reader.getnframes())

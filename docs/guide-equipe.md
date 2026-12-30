@@ -199,6 +199,9 @@ puis décidez :
 | Doute      | D      | vous ne savez pas : le responsable qualité tranchera                    |
 | Passer     | →      | laisser cet audio à quelqu'un d'autre                                   |
 
+**Blancs** : si la personne a attendu avant ou après sa phrase, vous n'entendez qu'une seconde de
+blanc de chaque côté. L'audio d'origine n'est pas modifié.
+
 Les indicateurs au-dessus des boutons (durée, volume, saturation, bruit) aident à décider ; un
 audio marqué **« Suspect »** mérite une écoute attentive. Cette page ne vous propose jamais les
 audios de vos propres recrues : un autre membre les vérifie.
@@ -347,6 +350,7 @@ Chaque question est posée à 30 personnes au plus : chacune répond autrement.
 L'export **arrange les données** pour l'entraînement, sans rien changer dans Murya :
 
 - le **volume** des enregistrements trop faibles est monté ;
+- les **blancs** avant et après la voix sont ramenés à une seconde au plus ;
 - les **textes** sont écrits dans la bonne orthographe (règles d'écriture et mots décidés) ; ce
   que l'équipe avait écrit reste dans la colonne `texte_equipe` ;
 - les **mots français** restent tels qu'ils sont dits. La colonne `texte` n'a pas de marques, la

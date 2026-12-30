@@ -80,6 +80,11 @@ export function AudioPlayer({
           {sound.gain > 10 ? 'très ' : ''}bas)
         </span>
       )}
+      {sound && sound.cutSeconds >= 1 && !compact && (
+        <span className="gain" title="Le fichier d'origine n'est pas modifié">
+          {Math.round(sound.cutSeconds)} s de blanc retirées pour l'écoute
+        </span>
+      )}
       {sound && (
         <audio
           ref={audio}
