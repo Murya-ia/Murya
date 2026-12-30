@@ -38,6 +38,24 @@ const SERIES = [
   })),
 );
 
+/** Les points du vrai accord zarma (supabase/seed/consentement_dje.sql) : leur longueur compte. */
+export const CONSENT_POINTS = {
+  enregistrement: "J'accepte d'enregistrer ma voix pour aider à créer des outils en zarma.",
+  entrainement_ia:
+    "J'accepte que mes enregistrements servent à entraîner des intelligences artificielles (des programmes qui apprennent à comprendre et parler le zarma).",
+  usage_commercial:
+    "J'accepte que mes enregistrements soient utilisés à des fins commerciales : Murya peut les vendre ou les licencier à des entreprises.",
+  cession:
+    "Je donne mes enregistrements à Murya. Murya en devient le propriétaire et peut les utiliser, les copier et les confier à d'autres, partout, sans limite de durée.",
+  benevolat:
+    'Je participe bénévolement : je comprends que je ne reçois aucune rémunération pour mes enregistrements.',
+  retrait:
+    "Je peux demander à tout moment que Murya arrête d'utiliser mes enregistrements et les efface. Je comprends que des copies déjà remises à un client avant ma demande peuvent ne pas pouvoir être rappelées.",
+  donnees_personnelles:
+    "Je comprends que mon nom et mon téléphone sont gardés à part, ne sont jamais vendus, et servent seulement à l'équipe pour me contacter.",
+  majeur: "J'ai 18 ans ou plus.",
+};
+
 /** Les autres personnes du classement : surnom, phrases de la semaine, phrases en tout. */
 const OTHERS: [string | null, number, number][] = [
   ['Gazelle du Nord', 214, 640],
@@ -198,12 +216,9 @@ export async function fakeServer(
           consentement: {
             id: server.consentVersion,
             version: server.consentVersion,
-            points: ['enregistrement', 'majeur'],
+            points: Object.keys(CONSENT_POINTS),
             textes: {
-              fr: {
-                intro: 'Accord de test.',
-                points: { enregistrement: 'J’accepte d’être enregistré.', majeur: 'J’ai 18 ans.' },
-              },
+              fr: { intro: 'Accord de test.', points: CONSENT_POINTS },
             },
             audios: {},
           },
@@ -292,6 +307,13 @@ export async function recordSentence(page: Page) {
     if (await anyway.isVisible()) return anyway.click();
   }
   throw new Error('enregistrement refusé à chaque essai');
+}
+
+/** L'accord : tous les points d'un coup, le nom (la première fois), puis « Je donne mon accord ». */
+export async function consent(page: Page, name?: string) {
+  await page.getByRole('button', { name: 'Tout accepter' }).click();
+  if (name) await page.getByLabel('Votre nom').fill(name);
+  await page.getByRole('button', { name: 'Je donne mon accord' }).click();
 }
 
 /** Première arrivée par un lien personnel : la page de bienvenue, en français. */

@@ -349,8 +349,20 @@ async function layoutProblems(page: Page): Promise<string[]> {
       if (button.getBoundingClientRect().height < 44)
         problems.push(`${label(button)} : trop petit`);
     }
+    // « Tout accepter » est fixé en bas : la page défile dessous, et ne finit jamais cachée par lui.
+    const fixed = document.querySelector('.barre-fixe');
+    if (fixed) {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      const last = visible.filter((e) => !fixed.contains(e) && !e.contains(fixed));
+      const bottom = Math.max(...last.map((e) => e.getBoundingClientRect().bottom));
+      if (bottom > fixed.querySelector('button')!.getBoundingClientRect().top) {
+        problems.push('la fin de la page est cachée par le bouton fixe');
+      }
+      window.scrollTo(0, 0);
+    }
     for (const [i, a] of buttons.entries()) {
       for (const b of buttons.slice(i + 1)) {
+        if (fixed && fixed.contains(a) !== fixed.contains(b)) continue;
         const [p, q] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
         const apart =
           p.right + 4 <= q.left ||
@@ -413,9 +425,17 @@ test('tous les écrans tiennent sur tous les téléphones', async ({ page }) => 
   await page.getByRole('button', { name: 'Participer maintenant' }).click();
   await expect(page.getByRole('heading', { name: 'Votre accord' })).toBeVisible();
   await checkScreen(page, '3-accord');
-  for (const box of await page.getByRole('checkbox').all()) await box.check();
+  // Le point le plus long.
+  for (let i = 1; i < 6; i++) {
+    await page.getByRole('button', { name: "J'accepte" }).click();
+    await expect(page.getByText(`${i + 1} / 8`)).toBeVisible();
+  }
+  await expect(page.locator('.carte-accord')).toHaveCSS('transform', 'none');
+  await checkScreen(page, '3-accord-long');
+  await page.getByRole('button', { name: 'Tout accepter' }).click();
+  await checkScreen(page, '3-accord-fin');
   await page.getByLabel('Votre nom').fill('Essai Tailles');
-  await page.getByRole('button', { name: /^J.accepte$/ }).click();
+  await page.getByRole('button', { name: 'Je donne mon accord' }).click();
 
   await expect(page.getByRole('heading', { name: 'Quelques questions' })).toBeVisible();
   await checkScreen(page, '4-fiche');

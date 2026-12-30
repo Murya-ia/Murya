@@ -3,7 +3,14 @@
 // Puis l'accès ouvert : lien de groupe → participation créée → série → « Encore ».
 
 import { expect, test, type Page } from '@playwright/test';
-import { fakeServer, recordSentence, TOKEN, welcome } from './faux-serveur';
+import {
+  consent,
+  CONSENT_POINTS,
+  fakeServer,
+  recordSentence,
+  TOKEN,
+  welcome,
+} from './faux-serveur';
 
 /** Note chaque son joué : sa force (crête, de 0 à 1) et s'il est allé jusqu'au bout. */
 async function watchPlayback(page: Page) {
@@ -38,20 +45,31 @@ test("parcours d'une nouvelle voix, du lien jusqu'à ses premières phrases", as
   await expect(page).toHaveURL('/');
   await welcome(page);
 
-  // Accord : tant que tout n'est pas coché et le nom rempli, le bouton dit ce qui manque.
+  // Accord : une carte par point, qu'on accepte l'une après l'autre.
   await expect(page.getByRole('heading', { name: 'Votre accord' })).toBeVisible();
-  const accept = page
-    .getByRole('button', { name: 'J’accepte' })
-    .or(page.getByRole('button', { name: "J'accepte" }));
-  await accept.click();
-  await expect(page.getByText('Il reste 2 points à cocher.')).toBeVisible();
-  expect(server.consent).toBeNull();
-  for (const box of await page.getByRole('checkbox').all()) await box.check();
-  await accept.click();
+  const accept = page.getByRole('button', { name: "J'accepte" });
+  const points = Object.values(CONSENT_POINTS);
+  for (const [i, point] of points.entries()) {
+    await expect(page.getByText(point)).toBeVisible();
+    await expect(page.getByText(`${i + 1} / ${points.length}`)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Tout accepter' })).toBeInViewport();
+    if (i === 2) {
+      // Retour à la carte d'avant, puis on reprend.
+      await page.getByRole('button', { name: 'Point précédent' }).click();
+      await expect(page.getByText(points[1]!)).toBeVisible();
+      await accept.click();
+      await expect(page.getByText(point)).toBeVisible();
+    }
+    await accept.click();
+  }
+  // Rien n'est envoyé avant le nom et « Je donne mon accord ».
+  await expect(page.getByText('Vous acceptez les 8 points.')).toBeVisible();
+  const give = page.getByRole('button', { name: 'Je donne mon accord' });
+  await give.click();
   await expect(page.getByText('Écrivez votre nom pour finir.')).toBeVisible();
   expect(server.consent).toBeNull();
   await page.getByLabel('Votre nom').fill('Essai Bout-en-bout');
-  await accept.click();
+  await give.click();
 
   // Fiche : l'écran s'ouvre en haut de la page.
   await expect(page.getByRole('heading', { name: 'Quelques questions' })).toBeVisible();
@@ -83,7 +101,7 @@ test("parcours d'une nouvelle voix, du lien jusqu'à ses premières phrases", as
 
   // Ce que le serveur a reçu.
   expect(server.consent).toMatchObject({
-    points: ['enregistrement', 'majeur'],
+    points: Object.keys(CONSENT_POINTS),
     nom: 'Essai Bout-en-bout',
   });
   expect(server.profile).toMatchObject({ sexe: 'femme', tranche_age: '26-40' });
@@ -160,9 +178,14 @@ test('lien de groupe : participer sans compte, finir une série, en refaire une'
 
   // L'accord d'abord, comme pour tout le monde.
   await expect(page.getByRole('heading', { name: 'Votre accord' })).toBeVisible();
-  for (const box of await page.getByRole('checkbox').all()) await box.check();
+  // « Tout accepter » : la page suivante montre tout ce qu'on accepte, avant de donner son accord.
+  await page.getByRole('button', { name: 'Tout accepter' }).click();
+  for (const point of Object.values(CONSENT_POINTS)) {
+    await expect(page.getByText(point)).toBeVisible();
+  }
+  expect(server.consent).toBeNull();
   await page.getByLabel('Votre nom').fill('Essai Groupe');
-  await page.getByRole('button', { name: /^J.accepte$/ }).click();
+  await page.getByRole('button', { name: 'Je donne mon accord' }).click();
   await page.getByText('Un homme').click();
   await page.getByText('18 à 25 ans').click();
   await page.getByLabel('Région où vous avez grandi').selectOption({ index: 1 });
@@ -206,6 +229,7 @@ test('lien de groupe : participer sans compte, finir une série, en refaire une'
     .getAttribute('href');
   expect(decodeURIComponent(invitation!)).toContain(`${origin}/g/k7mpq2x`);
   expect(invitation).not.toContain(TOKEN);
+  await page.getByText('Garder ma place').click();
   const href = await whatsapp.getAttribute('href');
   expect(decodeURIComponent(href!)).toContain(`${origin}/i/${TOKEN}`);
   const more = page.getByRole('button', { name: 'Encore 2 phrases' });
@@ -277,11 +301,7 @@ test("nouvelle version de l'accord : on la relit tout de suite, et rien n'est pe
   expect(server.confirmed).toHaveLength(0);
 
   // Accord donné : l'audio gardé dans le téléphone part, et la série reprend où elle en était.
-  const accept = async () => {
-    for (const box of await page.getByRole('checkbox').all()) await box.check();
-    await page.getByRole('button', { name: /^J.accepte$/ }).click();
-  };
-  await accept();
+  await consent(page);
   await expect.poll(() => server.confirmed.map((c) => c.phrase_id)).toEqual([201]);
   await expect(page.getByText('Phrase de série 202.')).toBeVisible();
   await recordSentence(page);
@@ -292,7 +312,7 @@ test("nouvelle version de l'accord : on la relit tout de suite, et rien n'est pe
   server.consentVersion = 3;
   await more.click();
   await expect(changed).toBeVisible();
-  await accept();
+  await consent(page);
   await expect(more).toBeEnabled({ timeout: 15_000 });
   await more.click();
   await expect(page.getByText('Phrase de série 203.')).toBeVisible();

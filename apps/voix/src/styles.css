@@ -740,50 +740,7 @@ select {
     no-repeat right 16px center / 20px 20px;
 }
 
-/* Grandes cases à cocher : toute la ligne se touche. */
-.case {
-  display: flex;
-  align-items: center;
-  margin: 0;
-  padding: 14px 16px;
-  font-weight: 400;
-  background: var(--blanc);
-  border: 1.5px solid var(--trait);
-  border-radius: 20px;
-  box-shadow: var(--ombre-1);
-  transition:
-    border-color 0.2s,
-    background-color 0.2s;
-}
-
-.case.choisi {
-  border-color: var(--vert-clair);
-  background: var(--vert-50);
-}
-
-.case input {
-  -webkit-appearance: none;
-  appearance: none;
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  min-height: 0;
-  margin: 0 14px 0 0;
-  padding: 0;
-  border: 2px solid var(--trait-fort);
-  border-radius: 11px;
-}
-
-.case input:checked {
-  border-color: var(--vert);
-  background: var(--vert)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='M416 128 192 384l-96-96' fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='60'/%3E%3C/svg%3E")
-    center / 22px 22px no-repeat;
-  animation: surgit 0.35s var(--ressort);
-}
-
 /* Ce qui manque, quand on a touché le bouton trop tôt. */
-label.case.manque,
 .choix-boutons.manque label,
 .manque > input,
 .manque > select {
@@ -810,6 +767,342 @@ label.case.manque,
   border-radius: 18px;
   background: var(--sable-50);
 }
+
+/* ------------------------------------------------------------------ l'accord : une carte par point */
+
+/* Place pour « Tout accepter », fixé en bas de l'écran. */
+.ecran-accord {
+  padding-bottom: 116px;
+}
+
+/* La carte d'abord : un bandeau bas, avec une petite gazelle. */
+.ecran-accord .bandeau-titre {
+  min-height: 62px;
+}
+
+.ecran-accord .bandeau-titre h1 {
+  padding: 6px 8px 20px 0;
+}
+
+.ecran-accord .bandeau-titre .mascotte {
+  width: auto;
+  height: 78px;
+}
+
+/* La carte du dessus, et le bord des suivantes. */
+.paquet {
+  position: relative;
+  margin-bottom: 22px;
+}
+
+.paquet::before,
+.paquet::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: -11px;
+  height: 80px;
+  border: 1px solid var(--trait);
+  border-radius: 28px;
+  background: #fbfdfb;
+  box-shadow: var(--ombre-1);
+}
+
+.paquet::before {
+  left: 28px;
+  right: 28px;
+  bottom: -21px;
+  background: #f1f6f2;
+}
+
+.paquet.reste-2::before,
+.paquet.reste-1::before,
+.paquet.reste-1::after {
+  display: none;
+}
+
+.carte-accord {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 396px;
+  padding: 0 20px 20px;
+  overflow: hidden;
+  text-align: center;
+  background: var(--blanc);
+  border: 1px solid var(--trait);
+  border-radius: 28px;
+  box-shadow: var(--ombre-2);
+  animation: carte-vient 0.38s var(--ressort);
+}
+
+.carte-image {
+  align-self: stretch;
+  position: relative;
+  height: 98px;
+  margin: 0 -20px 52px;
+  background-color: #0b6b30;
+  background-image: var(--motif), linear-gradient(150deg, #17a04b 0%, #0b6b30 100%);
+}
+
+.orange > .carte-image {
+  background-color: #c9560a;
+  background-image: var(--motif), linear-gradient(150deg, #f58a34 0%, #c9560a 100%);
+}
+
+.carte-image .jeton {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+}
+
+.carte-image .precedent {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  width: 48px;
+  min-height: 48px;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: rotate(180deg);
+}
+
+.medaillon {
+  position: absolute;
+  left: 50%;
+  bottom: -44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 92px;
+  height: 92px;
+  margin-left: -46px;
+  border: 5px solid var(--blanc);
+  border-radius: 50%;
+  color: var(--vert);
+  background: var(--vert-100);
+  background-image: linear-gradient(160deg, #f0faf3 0%, #cfe9d8 100%);
+  box-shadow: var(--ombre-1);
+}
+
+.orange .medaillon {
+  color: var(--orange);
+  background-image: linear-gradient(160deg, #fff6ee 0%, #ffd9b8 100%);
+}
+
+.carte-accord h2 {
+  font-size: 1.45rem;
+}
+
+.carte-accord > p {
+  margin: 8px 0 20px;
+  font-size: 1.08rem;
+  line-height: 1.5;
+}
+
+/* Toujours à la même place, pour enchaîner les cartes sans chercher le bouton. */
+.carte-accord > button {
+  width: 100%;
+  margin-top: auto;
+}
+
+/* Un point accepté : la coche verte se pose, et la carte s'envole. */
+.carte-accord.acceptee {
+  animation: envole 0.42s ease-in forwards;
+}
+
+.sceau {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 54px;
+  height: 54px;
+  border: 4px solid var(--blanc);
+  border-radius: 50%;
+  color: var(--blanc);
+  background: var(--vert);
+  box-shadow: var(--ombre-1);
+  animation: surgit 0.35s var(--ressort);
+}
+
+.carte-accord > .sceau {
+  position: absolute;
+  top: 50px;
+  left: 50%;
+  width: 92px;
+  height: 92px;
+  margin-left: -46px;
+}
+
+/* Écran haut : toutes les cartes ont la taille de la plus longue. */
+@media (min-height: 740px) {
+  .carte-accord {
+    min-height: 474px;
+  }
+}
+
+/* Écran bas : le bouton « J'accepte » d'abord. */
+@media (max-height: 660px) {
+  .ecran-accord .etapes,
+  .ecran-accord .bandeau-titre .mascotte {
+    display: none;
+  }
+
+  .ecran-accord .bandeau-titre {
+    min-height: 0;
+  }
+
+  .ecran-accord .bandeau-titre h1 {
+    padding: 2px 0 14px;
+    font-size: 1.3rem;
+  }
+
+  .carte-accord {
+    min-height: 340px;
+  }
+
+  .carte-accord h2 {
+    font-size: 1.25rem;
+  }
+
+  .carte-accord > p {
+    margin: 6px 0 12px;
+    font-size: 0.96rem;
+    line-height: 1.38;
+  }
+
+  .carte-accord > button,
+  .barre-fixe > button {
+    min-height: 50px;
+  }
+
+  .carte-image {
+    height: 68px;
+    margin-bottom: 40px;
+  }
+
+  .medaillon {
+    bottom: -36px;
+    width: 76px;
+    height: 76px;
+    margin-left: -38px;
+  }
+
+  .carte-accord > .sceau {
+    top: 28px;
+    width: 76px;
+    height: 76px;
+    margin-left: -38px;
+  }
+
+  .barre-fixe {
+    padding-top: 18px;
+  }
+}
+
+@keyframes carte-vient {
+  from {
+    opacity: 0.4;
+    transform: translateY(16px) scale(0.94);
+  }
+}
+
+@keyframes envole {
+  45% {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: translate(60%, -24px) rotate(9deg);
+  }
+}
+
+/* « Tout accepter » : à part des cartes, visible en haut comme en bas de la page. */
+.barre-fixe {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  padding: 26px 16px 14px;
+  padding-bottom: max(14px, env(safe-area-inset-bottom));
+  background-image: linear-gradient(rgba(246, 248, 246, 0) 0%, #f6f8f6 34%);
+  pointer-events: none;
+}
+
+.barre-fixe > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 568px;
+  margin: 0 auto;
+  border-color: var(--vert);
+  box-shadow: 0 10px 26px -10px rgba(6, 61, 28, 0.45);
+  pointer-events: auto;
+}
+
+.barre-fixe .icone,
+.points-acceptes button .icone {
+  margin-right: 10px;
+}
+
+.tout-accepte {
+  display: flex;
+  align-items: center;
+  font-size: 1.04rem;
+  color: var(--vert);
+}
+
+.tout-accepte > .sceau {
+  margin-right: 12px;
+}
+
+.tout-accepte,
+.points-acceptes {
+  padding: 14px 16px;
+  border: 1px solid var(--vert-200);
+  border-radius: 24px;
+  background: var(--vert-50);
+}
+
+.points-acceptes {
+  padding: 4px 18px;
+  border-color: var(--trait);
+  background: var(--blanc);
+  box-shadow: var(--ombre-1);
+}
+
+.points-acceptes button {
+  width: 100%;
+  margin-bottom: 14px;
+}
+
+.points-acceptes ol {
+  list-style: none;
+  margin: 4px 0 16px;
+  padding: 0;
+}
+
+.points-acceptes li {
+  display: flex;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--trait);
+}
+
+.points-acceptes .tuile {
+  margin-right: 14px;
+}
+
+/* ------------------------------------------------------------------ choix */
 
 /* Choix en grandes tuiles (sexe, âge) : deux par ligne quand la place le permet. */
 .choix-boutons {
