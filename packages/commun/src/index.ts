@@ -1,5 +1,6 @@
 export * from './audio/wav';
-export * from './audio/analysis';
+export { analyzeSamples, type AudioMetrics } from './audio/analysis';
+export { trimBlanks } from './audio/blancs';
 export * from './audio/checks';
 export * from './uuid';
 export * from './csv';

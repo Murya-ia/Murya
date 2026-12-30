@@ -3,7 +3,7 @@
 // de la configuration du serveur.
 
 /** Durée d'une trame d'analyse : 20 ms est un découpage classique pour la parole. */
-const FRAME_MS = 20;
+export const FRAME_MS = 20;
 /** Une trame compte comme « parole » si elle dépasse le bruit de fond d'au moins ce nombre de dB. */
 const SPEECH_ABOVE_NOISE_DB = 15;
 /** …et si elle dépasse ce niveau absolu (évite de prendre du souffle pour de la parole).
@@ -36,9 +36,6 @@ export interface AudioMetrics {
 
 export function analyzeSamples(samples: Float32Array, sampleRate: number): AudioMetrics {
   const durationMs = (samples.length / sampleRate) * 1000;
-  const frameSize = Math.max(1, Math.round((sampleRate * FRAME_MS) / 1000));
-  const frameCount = Math.floor(samples.length / frameSize);
-
   let sumSquares = 0;
   let peak = 0;
   let clipped = 0;
@@ -50,12 +47,8 @@ export function analyzeSamples(samples: Float32Array, sampleRate: number): Audio
     if (a >= CLIP_LEVEL) clipped++;
   }
 
-  const frameDb = new Float64Array(frameCount);
-  for (let f = 0; f < frameCount; f++) {
-    let sum = 0;
-    for (let i = f * frameSize; i < (f + 1) * frameSize; i++) sum += samples[i]! * samples[i]!;
-    frameDb[f] = toDbfs(Math.sqrt(sum / frameSize));
-  }
+  const frameDb = frameLevels(samples, sampleRate);
+  const frameCount = frameDb.length;
 
   // Bruit de fond = 10e centile des trames : robuste même si la personne parle presque tout le temps.
   const noiseDbfs = frameCount > 0 ? percentile(frameDb, 0.1) : FLOOR_DBFS;
@@ -88,11 +81,23 @@ export function analyzeSamples(samples: Float32Array, sampleRate: number): Audio
   };
 }
 
+/** Niveau de chaque trame de 20 ms, en dBFS (la fin, plus courte qu'une trame, est ignorée). */
+export function frameLevels(samples: Float32Array, sampleRate: number): Float64Array {
+  const frameSize = Math.max(1, Math.round((sampleRate * FRAME_MS) / 1000));
+  const levels = new Float64Array(Math.floor(samples.length / frameSize));
+  for (let f = 0; f < levels.length; f++) {
+    let sum = 0;
+    for (let i = f * frameSize; i < (f + 1) * frameSize; i++) sum += samples[i]! * samples[i]!;
+    levels[f] = toDbfs(Math.sqrt(sum / frameSize));
+  }
+  return levels;
+}
+
 function toDbfs(rms: number): number {
   return rms > 0 ? Math.max(FLOOR_DBFS, 20 * Math.log10(rms)) : FLOOR_DBFS;
 }
 
-function percentile(values: Float64Array, p: number): number {
+export function percentile(values: Float64Array, p: number): number {
   const sorted = Float64Array.from(values).sort();
   return sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))]!;
 }
