@@ -376,8 +376,21 @@ async function layoutProblems(page: Page): Promise<string[]> {
   });
 }
 
+/** Un message, une carte arrivent en glissant : on ne mesure qu'une fois tout à sa place. */
+async function settled(page: Page) {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ).then(() => undefined),
+  );
+}
+
 /** Contrôle l'écran affiché sur toutes les tailles, puis avec le texte agrandi de moitié. */
 async function checkScreen(page: Page, screen: string) {
+  await settled(page);
   // Chaque téléphone a sa police : on contrôle celle de la machine, puis une police très large
   // (Verdana sur Windows, DejaVu sur Linux).
   for (const police of ['', 'Verdana, "DejaVu Sans", sans-serif']) {
