@@ -535,7 +535,13 @@ export function RecordScreen({
         {mode === 'lot' && (
           <button className="lien" onClick={() => void skip()}>
             <Icon name="passer" size={20} />
-            {t(isFree ? 'libre.passer' : 'enregistrement.ne_peux_pas_lire')}
+            {t(
+              isFree
+                ? 'libre.passer'
+                : isPrompt
+                  ? 'enregistrement.passer'
+                  : 'enregistrement.ne_peux_pas_lire',
+            )}
           </button>
         )}
         <KeepPlaceToggle token={token} />

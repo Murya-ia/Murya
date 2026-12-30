@@ -465,8 +465,8 @@ select:focus-visible {
 
 .photo {
   position: relative;
-  flex: 1 0 34vh;
-  min-height: 170px;
+  flex: 1 0 30vh;
+  min-height: 150px;
   margin-bottom: -58px;
   overflow: hidden;
   background: linear-gradient(#c8c8c8, #e4e4e4 60%, #fff);
@@ -520,6 +520,28 @@ select:focus-visible {
 
 .panneau > p {
   margin-top: 8px;
+}
+
+/* Pour qui revient : le nombre de phrases qui restent, puis le rappel de l'accord. */
+.retour > * {
+  margin-top: 10px;
+}
+
+.retour > .aide {
+  font-size: 0.88rem;
+}
+
+.retour > .restantes-jeton {
+  padding: 5px 16px;
+  font-size: 1.1rem;
+}
+
+/* La langue est déjà choisie : le titre reste pour les lecteurs d'écran, la place pour le bouton. */
+.retour ~ .pilules legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
 }
 
 .panneau > .aide:empty {
@@ -747,6 +769,20 @@ select {
   animation: surgit 0.35s var(--ressort);
 }
 
+/* Ce qui manque, quand on a touché le bouton trop tôt. */
+label.case.manque,
+.choix-boutons.manque label,
+.manque > input,
+.manque > select {
+  border-color: var(--orange-vif);
+  background-color: var(--orange-50);
+}
+
+.manque > label,
+.manque > legend {
+  color: var(--orange);
+}
+
 .texte-complet summary {
   min-height: 48px;
   display: flex;
@@ -883,22 +919,52 @@ select {
 
 /* ------------------------------------------------------------------ conseils */
 
+.voir-video {
+  justify-content: flex-start;
+  padding: 12px 18px 12px 12px;
+  border-radius: var(--rayon-carte);
+  text-align: left;
+}
+
+.voir-video .rond {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 60px;
+  height: 60px;
+  margin-right: 14px;
+  padding-left: 4px;
+  border-radius: 50%;
+  color: var(--blanc);
+  background: var(--orange-vif);
+  background-image: linear-gradient(180deg, #ff9640 0%, #e86a10 48%, #b9530a 100%);
+}
+
+.voir-video small {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--police);
+  font-size: 0.88rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--gris);
+}
+
 .video {
   display: block;
   margin: 0 auto;
   width: auto;
   max-width: 100%;
-  height: 46vh;
-  max-height: 460px;
+  height: 72vh;
   aspect-ratio: 9 / 16;
   border-radius: var(--rayon-carte);
   background: var(--vert-900);
   box-shadow: var(--ombre-2);
 }
 
-.video.grande {
-  height: 72vh;
-  max-height: none;
+.video[hidden] {
+  display: none;
 }
 
 .conseils > li {
@@ -1133,7 +1199,7 @@ select {
 }
 
 .image-question {
-  min-height: 160px;
+  min-height: 120px;
   margin: 10px 0 4px;
   display: flex;
   align-items: center;
@@ -1143,8 +1209,8 @@ select {
 .image-question img {
   display: block;
   max-width: 100%;
-  max-height: 320px;
-  max-height: 42vh;
+  max-height: 200px;
+  max-height: 27vh;
   border-radius: 18px;
 }
 
@@ -1421,6 +1487,10 @@ select {
   margin-right: 8px;
 }
 
+.centre-vertical > .garder-place-replie {
+  width: 100%;
+}
+
 .garder-place-replie .carte {
   margin-top: 10px;
 }
@@ -1490,6 +1560,124 @@ select {
   background-image: linear-gradient(90deg, #3fb56e, #0b7a34);
   transform-origin: 0 50%;
   animation: remplit 0.9s ease-out;
+}
+
+/* Classement : deux onglets, ma place, puis les premiers. */
+.classement {
+  width: 100%;
+}
+
+.onglets {
+  display: flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--vert-50);
+}
+
+.onglets > button {
+  flex: 1 1 50%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 4px 8px;
+  font-size: 0.92rem;
+  color: var(--vert);
+  background: transparent;
+  box-shadow: none;
+}
+
+.onglets > .actif {
+  color: var(--blanc);
+  background: var(--vert);
+}
+
+.ma-place strong {
+  display: block;
+  font-family: var(--titres);
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--vert);
+}
+
+.places {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.places > li {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 6px 12px 6px 8px;
+  border-radius: 16px;
+  text-align: left;
+}
+
+.places > .moi {
+  background: var(--orange-50);
+  box-shadow: inset 0 0 0 1.5px var(--orange-300);
+}
+
+/* Ma place, plus bas que les lignes montrées. */
+.places > .loin {
+  margin-top: 14px;
+}
+
+.rang {
+  flex-shrink: 0;
+  min-width: 34px;
+  margin-right: 12px;
+  padding: 0 4px;
+  border-radius: 17px;
+  font-weight: 700;
+  line-height: 34px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  background: var(--ivoire);
+}
+
+/* Or, argent, bronze. */
+.rang-1 {
+  background: #ffd65c;
+}
+
+.rang-2 {
+  background: #d5dde2;
+}
+
+.rang-3 {
+  background: #f0b583;
+}
+
+.qui {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.qui small {
+  display: block;
+  color: var(--gris);
+}
+
+.places strong {
+  margin-left: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.surnom {
+  text-align: left;
+}
+
+.surnom > button {
+  width: 100%;
+  margin-top: 12px;
+}
+
+.surnom > .aide,
+.surnom > .message {
+  margin-top: 8px;
 }
 
 /* Les objets du Niger, gagnés au fil des phrases. */

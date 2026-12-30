@@ -1,6 +1,6 @@
 // La page de bienvenue, reprise d'e-citoyen communauté : la photo du téléphone en main (l'écran de
 // Murya en couleurs), le choix de la langue, un seul grand bouton. La même page pour tout le
-// monde : adresse du site, lien de groupe ou lien personnel.
+// monde, à chaque visite : adresse du site, lien de groupe, lien personnel, retour après une pause.
 //
 // La photo n'est téléchargée qu'ici, et le texte ne l'attend pas : elle apparaît en fondu.
 
@@ -20,6 +20,7 @@ export function Bienvenue({
   bouton,
   onContinue,
   occupe = false,
+  retour,
   message,
   children,
 }: {
@@ -29,6 +30,8 @@ export function Bienvenue({
   bouton: string;
   onContinue: () => void;
   occupe?: boolean;
+  /** Pour qui revient, à la place de l'explication : ce qu'il lui reste à faire. */
+  retour?: ReactNode;
   /** Juste au-dessus du bouton (une erreur). */
   message?: ReactNode;
   /** Plus bas dans la page, pour qui veut en savoir plus. */
@@ -58,23 +61,25 @@ export function Bienvenue({
         <div className="panneau">
           <Logo size={34} />
           <h1>{t('accueil.bienvenue')}</h1>
-          <p>{t('accueil.explication')}</p>
-          <Choix
-            pilules
-            name="langue"
-            title={t('langue.titre')}
-            options={langues.map((value) => ({ value, label: NOMS[value] }))}
-            value={langue}
-            onChange={onLangue}
-          />
+          {retour ? <div className="retour">{retour}</div> : <p>{t('accueil.explication')}</p>}
+          {langues.length > 1 && (
+            <Choix
+              pilules
+              name="langue"
+              title={t('langue.titre')}
+              options={langues.map((value) => ({ value, label: NOMS[value] }))}
+              value={langue}
+              onChange={onLangue}
+            />
+          )}
           <p className="aide" aria-live="polite">
-            {!isTranslated(langue) && t('langue.bientot')}
+            {langues.length > 1 && !isTranslated(langue) && t('langue.bientot')}
           </p>
           {message}
           <button onClick={onContinue} disabled={occupe}>
             {occupe ? t('enregistrement.traitement') : bouton} <Pastille />
           </button>
-          <p className="aide centre-texte">{t('accueil.facile')}</p>
+          {!retour && <p className="aide centre-texte">{t('accueil.facile')}</p>}
         </div>
       </div>
       {children}

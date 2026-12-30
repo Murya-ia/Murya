@@ -1,5 +1,5 @@
-// Parcours complet d'une voix (spec §3) : langue → consentement (ou rappel) → fiche →
-// tutoriel → enregistrement. Chaque étape est décidée par la réponse du serveur ;
+// Parcours complet d'une voix (spec §3) : page de bienvenue (à chaque visite) → consentement →
+// fiche → tutoriel → enregistrement. Chaque étape est décidée par la réponse du serveur ;
 // sans réseau, l'app reprend la dernière réponse connue.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -16,15 +16,17 @@ import {
 import { useUploadQueue } from './data/useUploadQueue';
 import { LanguageProvider, translate, uiLanguagesFor, type UiLanguage } from './i18n/i18n';
 import { ConsentScreen } from './screens/ConsentScreen';
-import { LanguageScreen } from './screens/LanguageScreen';
 import { MessageScreen } from './screens/MessageScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
 import { RecordingFlow } from './screens/RecordingFlow';
-import { ReminderScreen } from './screens/ReminderScreen';
 import { TutorialScreen } from './screens/TutorialScreen';
+import { WelcomeScreen } from './screens/WelcomeScreen';
 import { Banner } from './ui/Banner';
 import { ErrorMessage } from './ui/ErrorMessage';
 import { useScrollToTop } from './ui/useScrollToTop';
+
+/** Page restée ouverte sans être regardée aussi longtemps : c'est une nouvelle visite. */
+const NEW_VISIT_MS = 30 * 60_000;
 
 export function VoiceApp({
   token,
@@ -38,8 +40,10 @@ export function VoiceApp({
   const api = useMemo(() => createApi(token), [token]);
   const [session, setSession] = useState<Session | null>(() => cache.session());
   const [error, setError] = useState<unknown>(null);
-  // Le rappel du consentement est montré une fois par ouverture de l'app.
-  const [reminderSeen, setReminderSeen] = useState(false);
+  // La page de bienvenue ouvre chaque visite, sauf si la personne en vient à l'instant.
+  const [welcome, setWelcome] = useState(!justChosen);
+  // Déjà entrée une fois : son écran reste en place derrière la page de bienvenue.
+  const [entered, setEntered] = useState(Boolean(justChosen));
 
   const load = useCallback(async () => {
     try {
@@ -67,6 +71,20 @@ export function VoiceApp({
     void load();
   }, [load]);
 
+  // De retour sur une page restée ouverte (l'onglet n'a pas été fermé) : la page de bienvenue aussi.
+  useEffect(() => {
+    let hiddenAt = Infinity;
+    const onVisibility = () => {
+      if (document.visibilityState !== 'visible') hiddenAt = Date.now();
+      else if (Date.now() - hiddenAt > NEW_VISIT_MS) {
+        setWelcome(true);
+        void load();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [load]);
+
   // Nouvelle version de l'accord publiée pendant que la personne enregistre : le serveur refuse
   // ses audios (ils restent dans le téléphone). On lui montre l'accord tout de suite, sans
   // attendre qu'elle rouvre l'app.
@@ -76,41 +94,38 @@ export function VoiceApp({
   }, [consentOutdated, load]);
 
   // Langues d'interface proposées à cette voix (sa langue si elle est traduite, et le
-  // français). Un choix fait pour une autre voix sur ce téléphone ne compte pas ; une seule
-  // langue possible : pas de question.
+  // français). Un choix fait pour une autre voix sur ce téléphone ne compte pas.
   const options = session ? uiLanguagesFor(session.langue) : null;
-  const language: UiLanguage | null = !options
-    ? null
-    : chosen && options.includes(chosen)
-      ? chosen
-      : options.length === 1
-        ? options[0]!
-        : null;
-
-  useScrollToTop(currentStep(language, session, error, reminderSeen));
-
-  if (options && !language) {
-    return (
-      <LanguageScreen
-        options={options}
-        onChoose={(l) => {
-          saveLanguage(l);
-          setChosen(l);
-        }}
-      />
-    );
-  }
-
   // Avant la première réponse du serveur (chargement, erreur) : en français.
+  const language: UiLanguage = chosen && options?.includes(chosen) ? chosen : 'fr';
+  const showWelcome = welcome && session?.consentement != null && !isLinkRefused(error);
+
+  useScrollToTop(showWelcome ? 'bienvenue' : currentStep(session, error));
+
   return (
-    <LanguageProvider language={language ?? 'fr'}>
+    <LanguageProvider language={language}>
       <Banner queue={queueState} />
-      {renderStep()}
+      {showWelcome && (
+        <WelcomeScreen
+          api={api}
+          session={session}
+          options={options!}
+          initial={language}
+          remaining={remainingCount(cache.sentences(), queue.recordedSentenceIds(token))}
+          onContinue={(l) => {
+            saveLanguage(l);
+            setChosen(l);
+            setWelcome(false);
+            setEntered(true);
+          }}
+        />
+      )}
+      {(!showWelcome || entered) && <div hidden={showWelcome}>{renderStep()}</div>}
     </LanguageProvider>
   );
 
   function renderStep() {
-    const t = (key: Parameters<typeof translate>[1]) => translate(language ?? 'fr', key);
+    const t = (key: Parameters<typeof translate>[1]) => translate(language, key);
     // Lien refusé (expiré, retiré) : les dernières réponses connues ne servent plus à rien, les
     // audios ne partiraient pas. La personne peut repartir de l'accueil.
     if (isLinkRefused(error)) {
@@ -154,16 +169,6 @@ export function VoiceApp({
         />
       );
     }
-    if (voice.rappel_requis && !reminderSeen) {
-      return (
-        <ReminderScreen
-          api={api}
-          session={session}
-          remaining={remainingCount(cache.sentences(), queue.recordedSentenceIds(token))}
-          onDone={() => setReminderSeen(true)}
-        />
-      );
-    }
     if (!voice.fiche_remplie) return <ProfileScreen api={api} onDone={reload} />;
     if (!voice.tutoriel_vu) return <TutorialScreen api={api} onDone={reload} />;
     return (
@@ -187,19 +192,12 @@ function startOver(): void {
 
 /** Nom de l'écran affiché (même logique que `renderStep`), pour remonter en haut à chaque
  * changement d'écran. */
-function currentStep(
-  language: UiLanguage | null,
-  session: Session | null,
-  error: unknown,
-  reminderSeen: boolean,
-): string {
+function currentStep(session: Session | null, error: unknown): string {
   if (isLinkRefused(error)) return 'lien-refuse';
   if (!session) return error ? 'erreur' : 'chargement';
-  if (!language) return 'langue';
   const voice = session.voix;
   if (!session.consentement) return 'indisponible';
   if (!voice || !voice.consentement_a_jour) return 'consentement';
-  if (voice.rappel_requis && !reminderSeen) return 'rappel';
   if (!voice.fiche_remplie) return 'fiche';
   if (!voice.tutoriel_vu) return 'tutoriel';
   return 'enregistrement';

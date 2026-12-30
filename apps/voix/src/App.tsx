@@ -28,7 +28,11 @@ function readAddress(): { token: string | null; groupCode: string | null } {
 }
 
 export function App() {
-  if (location.pathname.startsWith('/preuve')) return <ProofPage />;
+  // Essai du son sur de vrais téléphones, pour l'équipe : jamais dans l'appli publique (ce serait
+  // du poids en plus pour tout le monde). « npm run dev », ou « vite build --mode preuve ».
+  if (import.meta.env.MODE !== 'production' && location.pathname.startsWith('/preuve')) {
+    return <ProofPage />;
+  }
   return <Participation />;
 }
 

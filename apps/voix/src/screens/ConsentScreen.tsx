@@ -1,7 +1,8 @@
 // Consentement (spec §3.2) : texte versionné, une case à cocher par point, et un lien
 // « Lire le texte complet » (le texte important est sur les cases elles-mêmes). Pas d'audio :
 // les personnes qui lisent peu passent par le consentement oral assisté (recruteur).
-// « J'accepte » n'est actif que si toutes les cases sont cochées (et le nom saisi la première fois).
+// Rien n'est accepté tant que toutes les cases ne sont pas cochées (et le nom écrit la première
+// fois) : « J'accepte » conduit alors à ce qui manque.
 
 import { useState, type FormEvent } from 'react';
 import type { Api } from '../data/api';
@@ -10,6 +11,7 @@ import type { Session } from '../data/session';
 import { useLanguage, useT } from '../i18n/i18n';
 import { EnTete } from '../ui/EnTete';
 import { ErrorMessage } from '../ui/ErrorMessage';
+import { useMissing } from '../ui/manque';
 import { Pastille } from '../ui/Pastille';
 
 export function ConsentScreen({
@@ -34,7 +36,9 @@ export function ConsentScreen({
   const [error, setError] = useState<unknown>(null);
 
   const allChecked = consent.points.every((p) => checked.has(p));
-  const canAccept = allChecked && (!firstVisit || name.trim().length > 0) && !busy;
+  const needsName = firstVisit && !name.trim();
+  const missing = useMissing(allChecked && !needsName);
+  const left = consent.points.length - checked.size;
 
   function toggle(point: string) {
     const next = new Set(checked);
@@ -45,6 +49,7 @@ export function ConsentScreen({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (busy || !missing.check()) return;
     setBusy(true);
     setError(null);
     try {
@@ -67,10 +72,13 @@ export function ConsentScreen({
       <EnTete titre={t('consentement.titre')} etape={1} />
       {!firstVisit && <p className="message alerte">{t('consentement.nouvelle_version')}</p>}
 
-      <form className="formulaire" onSubmit={(e) => void submit(e)}>
+      <form className="formulaire" ref={missing.form} noValidate onSubmit={(e) => void submit(e)}>
         <p>{t('consentement.cocher')}</p>
         {consent.points.map((point) => (
-          <label key={point} className={`case${checked.has(point) ? ' choisi' : ''}`}>
+          <label
+            key={point}
+            className={`case${checked.has(point) ? ' choisi' : missing.tried ? ' manque' : ''}`}
+          >
             <input type="checkbox" checked={checked.has(point)} onChange={() => toggle(point)} />
             <span>{text.points?.[point] ?? point}</span>
           </label>
@@ -85,7 +93,7 @@ export function ConsentScreen({
 
         {firstVisit && (
           <>
-            <div>
+            <div className={missing.tried && needsName ? 'manque' : ''}>
               <label htmlFor="nom">{t('consentement.nom')}</label>
               <input
                 id="nom"
@@ -111,10 +119,18 @@ export function ConsentScreen({
         )}
 
         <ErrorMessage error={error} />
-        <p className="aide centre-texte">
-          {t('consentement.compte', { n: checked.size, total: consent.points.length })}
-        </p>
-        <button type="submit" disabled={!canAccept}>
+        {missing.tried && (left > 0 || needsName) ? (
+          <p className="message alerte" role="status">
+            {left > 1
+              ? t('consentement.manque_points', { n: left })
+              : t(left === 1 ? 'consentement.manque_point' : 'consentement.manque_nom')}
+          </p>
+        ) : (
+          <p className="aide centre-texte">
+            {t('consentement.compte', { n: checked.size, total: consent.points.length })}
+          </p>
+        )}
+        <button type="submit" disabled={busy}>
           {t('consentement.accepter')} <Pastille icone="valider" />
         </button>
       </form>
