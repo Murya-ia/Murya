@@ -17,6 +17,7 @@ import {
   encodeWav,
   newUuid,
   speechGain,
+  trimBlanks,
   type AudioMetrics,
   type ClientProblem,
 } from '@murya/commun';
@@ -62,11 +63,13 @@ type Phase = 'pret' | 'ouverture' | 'enregistrement' | 'traitement' | 'resultat'
 export type RecordMode = 'lot' | 'refaire';
 
 interface Take {
-  /** Le fichier envoyé : le son brut du micro. */
+  /** Le fichier envoyé : le son brut du micro, sans les blancs trop longs. */
   wav: Uint8Array<ArrayBuffer>;
   /** Le même, amplifié, pour « Réécouter » : tel quel, on ne l'entendrait presque pas. */
   url: string;
   metrics: AudioMetrics;
+  /** Blanc retiré avant et après la voix. */
+  cutMs: number;
   problems: ClientProblem[];
   /** Réglages du micro pour cette prise (il peut être libéré avant « Valider »). */
   mic: Record<string, unknown>;
@@ -256,7 +259,8 @@ export function RecordScreen({
       return;
     }
     const rate = principal ? rec.sampleRate : VARIED_RATE;
-    const samples = await resample(raw, rec.sampleRate, rate);
+    const whole = await resample(raw, rec.sampleRate, rate);
+    const samples = trimBlanks(whole, rate);
     const metrics = analyzeSamples(samples, rate);
     const problems = clientProblems(metrics, thresholds);
     const wav = encodeWav(samples, rate);
@@ -269,6 +273,7 @@ export function RecordScreen({
         }),
       ),
       metrics,
+      cutMs: ((whole.length - samples.length) / rate) * 1000,
       problems,
       mic: rec.micSettings,
     });
@@ -298,6 +303,7 @@ export function RecordScreen({
         saturation: m.clippedRatio,
         silence_avant_ms: Math.round(m.leadingSilenceMs),
         silence_apres_ms: Math.round(m.trailingSilenceMs),
+        blanc_retire_ms: Math.round(take.cutMs),
         problemes: take.problems,
         valide_quand_meme: override,
       },
