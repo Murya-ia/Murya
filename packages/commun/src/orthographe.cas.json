@@ -454,6 +454,56 @@
     "attendu": "Nya bang ou"
   },
   {
+    "cas": "Un mot français ajouté par l'équipe est gardé avec une terminaison",
+    "langue": "dje",
+    "texte": "ay na taxito nda taxitowey di",
+    "decisions": [
+      {
+        "word": "taxito",
+        "chosen_spelling": "taxito",
+        "rejected_variants": [],
+        "note": "Mot français · vu à Boukoki"
+      }
+    ],
+    "attendu": "Ay na taxito nda taxitowey di",
+    "francais_reconnus": ["taxitowey"]
+  },
+  {
+    "cas": "Le mot français d'où vient un mot modifié est reconnu aussi",
+    "langue": "dje",
+    "texte": "choucho go choucha ra",
+    "decisions": [
+      {
+        "word": "choucho",
+        "chosen_spelling": "choucho",
+        "rejected_variants": [],
+        "note": "Mot français modifié : chouche"
+      }
+    ],
+    "attendu": "Choucho go choucha ra",
+    "francais_reconnus": ["choucha"]
+  },
+  {
+    "cas": "Un mot de la langue ajouté par l'équipe ne protège que lui",
+    "langue": "dje",
+    "texte": "tchermeyo nda tchermey",
+    "decisions": [
+      {
+        "word": "cermey",
+        "chosen_spelling": "cermey",
+        "rejected_variants": ["tchermey"],
+        "note": "Vu à Boukoki"
+      }
+    ],
+    "attendu": "Cermeyo nda cermey"
+  },
+  {
+    "cas": "Les sigles connus restent en majuscules, et « lokkol » est zarma",
+    "langue": "dje",
+    "texte": "ONG di koy lokkol, bepc wane",
+    "attendu": "ONG di koy lokkol, BEPC wane"
+  },
+  {
     "cas": "Texte vide",
     "langue": "dje",
     "texte": "  \n ",

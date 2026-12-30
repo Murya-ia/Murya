@@ -20,6 +20,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Iterable
 
+from .dictionnaire import read_note
+
 RULES_FILE = Path(__file__).resolve().parents[2] / "packages" / "commun" / "src" / "orthographe.json"
 FRENCH_FILE = RULES_FILE.with_name("mots-francais.json")
 COMMON_FRENCH_FILE = RULES_FILE.with_name("mots-francais-courants.json")
@@ -152,6 +154,14 @@ def _french_words() -> tuple[frozenset[str], tuple[str, ...]]:
     return words, tuple(data["verbes_en_er"])
 
 
+@lru_cache(maxsize=None)
+def _french_nouns() -> frozenset[str]:
+    """Les noms choisis à la main, qui prennent les terminaisons de la langue même courts."""
+    data = json.loads(FRENCH_FILE.read_text(encoding="utf-8"))
+    groups = [text for name, text in data["mots"].items() if name not in data["sans_terminaison"]]
+    return frozenset(_simple(word) for text in groups for word in text.split(" "))
+
+
 def _in_french_list(word: str) -> bool:
     """« Voisins », « demandé » : le mot de la liste, son pluriel, ou une forme de son verbe."""
     words, endings = _french_words()
@@ -171,18 +181,39 @@ def _confirmed_words() -> frozenset[str]:
     )
 
 
-def _french_part(word: str, sentence: tuple[str, ...], endings: Iterable[str]) -> int:
+def _team_french(decisions: Iterable[dict[str, Any]]) -> frozenset[str]:
+    """Les mots français ajoutés par l'équipe (« WhatsApp »), et ceux d'où viennent ses mots modifiés
+    (« cuisine », pour « cuisino ») : reconnus aussi avec une terminaison (« whatsappo »)."""
+    words = []
+    for decision in decisions:
+        kind, french, _ = read_note(decision.get("note"))
+        if kind == "mot français":
+            words.append(decision["chosen_spelling"])
+        elif kind == "mot français modifié":
+            words.append(french or "")
+    return frozenset(word for word in (_simple(clean(w)) for w in words) if len(word) >= 4)
+
+
+def _french_part(
+    word: str, sentence: tuple[str, ...], endings: Iterable[str], team: frozenset[str]
+) -> int:
     """Longueur du mot français au début de ce mot, 0 sinon : 6 pour « voisino » (« voisin », et la
-    terminaison zarma « o », qui suit les règles). `sentence` : les mots de la phrase française."""
+    terminaison zarma « o », qui suit les règles). `sentence` : les mots de la phrase française ;
+    `team` : ceux de l'équipe."""
     simple = _simple(word)
     if word.lower() in _confirmed_words():
         return 0
-    if _in_french_list(simple):
+    if _in_french_list(simple) or simple in team:
         return len(word)
     for end in endings:
         if word.lower().endswith(end):
             stem = _simple(word[: len(word) - len(end)])
-            if len(stem) >= 5 and (_in_french_list(stem) or _in_french_list(stem + "e")):
+            if any(
+                form in team
+                or (len(stem) >= 5 and _in_french_list(form))
+                or (len(stem) == 4 and form in _french_nouns())
+                for form in (stem, stem + "e")
+            ):
                 return len(word) - len(end)
     return len(word) if sentence and simple.startswith(sentence) else 0
 
@@ -240,7 +271,8 @@ def correct(
     s = _regex(SOUND_MARK).sub(lambda m: aside.put(f"[{m.group(1).lower()}]"), s)
 
     # 1. Mots décidés par l'équipe : la bonne écriture, à l'abri des règles de lettres.
-    decided_regex, table = _decided_words(json.dumps(list(decisions)))
+    decisions = list(decisions)
+    decided_regex, table = _decided_words(json.dumps(decisions))
 
     def decide(match: re.Match[str]) -> str:
         nonlocal decided
@@ -261,6 +293,7 @@ def correct(
     shouting = s == s.upper()
     acronyms = {w for w in french_words if len(w) > 1 and w == w.upper() and w != w.lower()}
     borrowed = tuple({_simple(w) for w in french_words if len(w) >= 4})
+    team = _team_french(decisions)
 
     def sort_out(match: re.Match[str]) -> str:
         word = match.group(0)
@@ -271,7 +304,7 @@ def correct(
                 word = word.lower()
         if not letters:
             return word
-        length = _french_part(word, borrowed, language_rules.get("terminaisons", ()))
+        length = _french_part(word, borrowed, language_rules.get("terminaisons", ()), team)
         if length:
             recognized.append(word)
             return aside.put(word[:length]) + word[length:]

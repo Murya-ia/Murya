@@ -434,11 +434,13 @@ export function tableRows(table: string): unknown[] {
   return TABLES[table] ?? [];
 }
 
-/** Textes validés d'exemple : l'un est déjà bien écrit, les autres sont arrangés à l'export. */
+/** Textes validés d'exemple : l'un est déjà bien écrit, deux sont arrangés à l'export, un
+ *  autre a un mot à ajouter. */
 const VALIDATED = [
   ['S0009', 'V011', 'Ay ga koy habu.', 'Je vais au marché.'],
   ['S0014', 'V008', 'irma tchi ngwari hanno', 'Mangeons bien.'],
   ['S0021', 'V012', 'ay ga ba ay ma dey [fr]machine[/fr] kang', 'Je veux acheter une machine.'],
+  ['S0033', 'V015', 'ay go kwizino ra', 'Je suis dans la cuisine.'],
 ].map(([phrase, voix, texte, francais], i) => ({
   id: `valide-${i}`,
   phrase,

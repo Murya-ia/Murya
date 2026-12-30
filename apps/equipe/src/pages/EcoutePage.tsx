@@ -1,14 +1,24 @@
 // Écoute et vérification (spec §5.4) : un audio à la fois, réservé quelques minutes.
 // Raccourcis : Espace = lecture, 1 = Validé, 2 = À corriger, 3 = Rejeté, D = Doute,
-// flèche droite = Passer. Le responsable qualité a aussi la file des « Doutes », celle de la
+// flèche droite = Passer. Aucun ne compte pendant l'ajout d'un mot. Le responsable qualité a aussi la file des « Doutes », celle de la
 // « Double écoute » (spec §5.5), à l'aveugle, et les « Textes validés », à corriger après coup.
 
-import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MutableRefObject,
+} from 'react';
 import { adviseSpelling, correctOrthography } from '@murya/commun';
 import { AudioPlayer, type PlayerControl } from '../components/AudioPlayer';
+import { isAddingWord } from '../components/AjoutMot';
 import { ImageQuestion } from '../components/ImageQuestion';
+import { TitreAvecAjout } from '../components/MotsSignales';
 import { TexteForm } from '../components/TexteForm';
-import { useDecidedWords, type Decision as MotDecide } from '../lib/motsDecides';
+import { useDecidedWords, usePreparedWords, type Decision as MotDecide } from '../lib/motsDecides';
 import { errorText, useTeam } from '../lib/team';
 import { ownRecruits, type ReviewCounts } from './AccueilPage';
 import { TextesValides } from './TextesValides';
@@ -105,10 +115,18 @@ export function EcoutePage() {
   // Audios passés pendant cette séance : la file ne les repropose pas.
   const skipped = useRef<Record<Queue, string[]>>({ premiere: [], doute: [], double: [] });
   const { decisions, reload } = useDecidedWords();
+  usePreparedWords();
+  // Un texte s'écrit : « + Ajouter un mot » est alors sous la case, et connaît le mot touché.
+  const [writing, setWriting] = useState(false);
 
   return (
     <>
-      <h1>Écoute</h1>
+      <TitreAvecAjout
+        titre="Écoute"
+        bouton={!writing}
+        decisions={decisions ?? NONE}
+        onDecided={reload}
+      />
       {canArbitrate && (
         <div className="segments quatre" role="tablist" aria-label="Files d’écoute">
           {MODES.map(([value, label]) => (
@@ -125,13 +143,14 @@ export function EcoutePage() {
         </div>
       )}
       {mode === 'valides' ? (
-        <TextesValides decisions={decisions ?? NONE} onDecided={reload} />
+        <TextesValides decisions={decisions ?? NONE} onDecided={reload} onWriting={setWriting} />
       ) : (
         <FileEcoute
           mode={mode}
           skipped={skipped}
           decisions={decisions ?? NONE}
           onDecided={reload}
+          onWriting={setWriting}
         />
       )}
     </>
@@ -144,11 +163,13 @@ function FileEcoute({
   skipped,
   decisions,
   onDecided,
+  onWriting,
 }: {
   mode: Queue;
   skipped: MutableRefObject<Record<Queue, string[]>>;
   decisions: MotDecide[];
   onDecided: () => Promise<void>;
+  onWriting: (writing: boolean) => void;
 }) {
   const { client, langue } = useTeam();
   const [counts, setCounts] = useState<ReviewCounts | null>(null);
@@ -263,11 +284,18 @@ function FileEcoute({
     [submit],
   );
 
-  // Raccourcis clavier (sauf pendant la saisie d'un texte).
+  const writing = !!item && pending === 'corrige';
+  useLayoutEffect(() => {
+    onWriting(writing);
+    return () => onWriting(false);
+  }, [writing, onWriting]);
+
+  // Raccourcis clavier (sauf pendant la saisie d'un texte ou l'ajout d'un mot).
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       const target = event.target as HTMLElement;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || !item) return;
+      if (isAddingWord()) return;
       if (event.key === ' ') {
         event.preventDefault();
         player.current?.toggle();

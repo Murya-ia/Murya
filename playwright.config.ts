@@ -1,6 +1,7 @@
 // Essais de bout en bout (spec §9) : le parcours complet d'une voix, dans un vrai navigateur,
 // avec un micro simulé (un fichier WAV : silence, « voix », silence). L'API est remplacée par
-// un faux serveur dans l'essai : on vérifie l'appli, ses écrans et ses envois.
+// un faux serveur dans l'essai : on vérifie l'appli, ses écrans et ses envois. L'espace équipe est
+// essayé avec ses données de démonstration (`?demo=`).
 //
 //   npx playwright install chromium   (une seule fois)
 //   npm run e2e                       (E2E_PORT=… si le port 5173 sert déjà une autre copie)
@@ -45,6 +46,7 @@ const PORT = Number(process.env.E2E_PORT ?? 5173);
 /** L'app construite, telle que les téléphones la reçoivent (le serveur de développement ne sert que
  * du code récent). Dossier à part : jamais confondue avec ce qu'on met en ligne. */
 const BUILT_PORT = PORT + 1000;
+const TEAM_PORT = PORT + 2000;
 const BUILT = '--outDir ../../node_modules/.cache/voix-essai';
 
 export default defineConfig({
@@ -74,6 +76,11 @@ export default defineConfig({
       // Le service worker cacherait les requêtes au faux serveur.
       use: { baseURL: `http://localhost:${BUILT_PORT}`, serviceWorkers: 'block' },
     },
+    {
+      name: 'equipe',
+      testMatch: 'equipe.spec.ts',
+      use: { baseURL: `http://localhost:${TEAM_PORT}` },
+    },
   ],
   webServer: [
     {
@@ -89,6 +96,12 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 120_000,
       env: { VITE_API_URL: 'https://api.essai' },
+    },
+    {
+      command: `npm run dev -w @murya/equipe -- --port ${TEAM_PORT} --strictPort`,
+      url: `http://localhost:${TEAM_PORT}`,
+      reuseExistingServer: false,
+      timeout: 120_000,
     },
   ],
 });
