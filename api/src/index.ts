@@ -1,10 +1,11 @@
 import { Hono, type MiddlewareHandler } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
 import { secureHeaders } from 'hono/secure-headers';
 import type { Env } from './env';
 import { processPendingErasures } from './erasure';
 import { downloads } from './exports';
-import { checkR2Credentials } from './r2';
+import { checkR2 } from './r2';
 import { proof } from './routes/proof';
 import { team } from './routes/team';
 import { voice } from './routes/voice';
@@ -24,6 +25,19 @@ app.use('*', (c, next) =>
 // Le jeton des voix est dans l'URL de l'app : aucun « Referer » ne doit le transmettre ailleurs.
 app.use('*', secureHeaders({ referrerPolicy: 'no-referrer' }));
 
+// Aucune demande des voix ne dépasse quelques Ko (les audios vont droit dans R2) : un corps énorme
+// est refusé avant d'être lu.
+const MAX_BODY_BYTES = 64 * 1024;
+for (const path of ['/inscription', '/voix/*', '/preuve/*']) {
+  app.use(
+    path,
+    bodyLimit({
+      maxSize: MAX_BODY_BYTES,
+      onError: (c) => c.json({ erreur: 'requete_invalide' }, 413),
+    }),
+  );
+}
+
 // Routes hors parcours des voix (celles-ci ont leur propre limite, par jeton et par adresse) :
 // limite par adresse IP, pour freiner les essais en série et les envois répétés.
 const limitByIp: MiddlewareHandler<{ Bindings: Env }> = async (c, next) => {
@@ -37,11 +51,12 @@ for (const path of ['/sante', '/inscription', '/telechargement/*', '/preuve/*', 
 }
 
 // Page de santé (spec §10, observabilité).
-// `/sante?verifier=r2` vérifie en plus les clés R2 (une lecture, sans rien créer).
+// `/sante?verifier=r2` vérifie en plus que les téléphones peuvent envoyer leurs audios : clés R2, puis
+// autorisation donnée au site des voix (deux questions, sans rien créer).
 app.get('/sante', async (c) => {
   const health = { environnement: c.env.ENVIRONMENT, heure: new Date().toISOString() };
   if (c.req.query('verifier') !== 'r2') return c.json({ ok: true, ...health });
-  const r2 = await checkR2Credentials(c.env);
+  const r2 = await checkR2(c.env, allowedOrigins(c.env.ALLOWED_ORIGINS)[0] ?? '');
   return c.json({ ok: r2 === 'ok', ...health, r2 }, r2 === 'ok' ? 200 : 503);
 });
 
@@ -51,6 +66,10 @@ app.get('/sante', async (c) => {
 const LANGUAGE_RE = /^[a-z]{2,3}$/;
 const GROUP_RE = /^[a-z0-9]{1,20}$/;
 app.post('/inscription', async (c) => {
+  const ip = c.req.header('CF-Connecting-IP') ?? 'inconnue';
+  if ((await c.env.RL_JOIN?.limit({ key: ip }))?.success === false) {
+    return c.json({ erreur: 'trop_de_requetes' }, 429);
+  }
   const body = (await c.req.json().catch(() => ({}))) as { langue?: unknown; groupe?: unknown };
   const langue = typeof body.langue === 'string' ? body.langue : 'dje';
   if (!LANGUAGE_RE.test(langue)) return c.json({ erreur: 'requete_invalide' }, 400);

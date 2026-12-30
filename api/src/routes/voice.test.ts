@@ -188,6 +188,41 @@ describe('« Encore 20 phrases »', () => {
   });
 });
 
+describe('textes venus du téléphone', () => {
+  it('refuse une liste de points démesurée', async () => {
+    for (const points of [Array(51).fill('majeur'), ['a'.repeat(61)]]) {
+      const res = await request('POST', '/voix/consentement', {
+        version_id: 1,
+        points,
+        langue_ecran: 'fr',
+        nom_complet: 'Personne Test',
+      });
+      expect(res.status).toBe(400);
+    }
+    expect(calls).toEqual([]);
+  });
+
+  it('n’accepte qu’un mot pour la région et la langue maternelle, jamais une formule', async () => {
+    const profile = (region: string, langue_maternelle: string) =>
+      request('POST', '/voix/fiche', {
+        sexe: 'femme',
+        tranche_age: '26-40',
+        region,
+        langue_maternelle,
+      });
+    expect((await profile('autre_pays', 'gourmantche')).status).toBe(200);
+    expect(calls[0]!.args).toMatchObject({
+      p_region: 'autre_pays',
+      p_mother_tongue: 'gourmantche',
+    });
+    for (const bad of ['=HYPERLINK("https://x.example")', '@SUM(1+1)', '+1', '-1', 'a\tb']) {
+      expect((await profile(bad, 'zarma')).status, bad).toBe(400);
+      expect((await profile('niamey', bad)).status, bad).toBe(400);
+    }
+    expect(calls).toHaveLength(1);
+  });
+});
+
 describe('classement et surnom', () => {
   it('renvoie le classement de la base tel quel', async () => {
     const reply = { surnom: null, masque: false, tableaux: {} };
@@ -213,7 +248,7 @@ describe('classement et surnom', () => {
   });
 
   it('refuse les symboles et les textes trop longs, sans appeler la base', async () => {
-    for (const surnom of ['<b>Ali</b>', 'ali@exemple', '😀😀', 'a\nb']) {
+    for (const surnom of ['<b>Ali</b>', 'ali@exemple', '😀😀', 'a\nb', 'Аdmin', 'Μurya']) {
       const res = await request('POST', '/voix/surnom', { surnom });
       expect(await res.json(), surnom).toEqual({ erreur: 'surnom_invalide' });
     }
