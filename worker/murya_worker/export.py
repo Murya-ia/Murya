@@ -4,8 +4,8 @@ pour entraîner l'IA.
 Pour chaque tâche « exporter » :
   1. la base donne la liste des audios validés (texte corrigé s'il y a lieu), avec la partie
      de chaque voix (`train`, ou `test` pour les voix examen) ;
-  2. les audios sont copiés depuis R2, volume monté, et leurs textes remis selon les règles
-     d'écriture (voir arranger.py). Ils sont alors triés : `pret/` (à donner tel quel au programme
+  2. les audios sont copiés depuis R2, volume monté, blancs trop longs coupés (voir blancs.py), et
+     leurs textes remis selon les règles d'écriture (voir arranger.py). Ils sont alors triés : `pret/` (à donner tel quel au programme
      d'entraînement, une partie par sous-dossier), `a_corriger/` (un texte à revoir) et
      `en_double/` (phrase d'essai déjà dite par assez de voix) ;
   3. on écrit `metadata.csv`, `metadata.jsonl`, le tableau Excel de l'équipe (`phrases.xlsx`), son
@@ -38,6 +38,7 @@ from typing import Any, Callable, Protocol
 
 from . import dictionnaire
 from .arranger import arrange_text, louder
+from .blancs import trim_blanks
 from .orthographe import without_marks
 from .stores import Store
 from .tableau import write_table
@@ -138,7 +139,7 @@ def download_audios(job: dict[str, Any], store: Store, root: Path) -> list[dict[
     audios, decisions = job["audios"], job.get("mots_decides") or []
 
     def one(audio: dict[str, Any]) -> dict[str, Any]:
-        data = store.get(audio["cle"])
+        data = trim_blanks(store.get(audio["cle"]))
         name = file_name(audio)
         (incoming / name).write_bytes(louder(data))
         seconds = wav_seconds(data)
@@ -314,6 +315,8 @@ def readme(job: dict[str, Any], stats: dict[str, Any], diff: dict[str, Any] | No
         "- **Mots français** : gardés tels que la personne les a dits (« voisin », « porte »). Ce "
         "n'est pas une faute. `texte_balises` montre ceux que l'équipe a marqués `[fr]`.",
         "- **Volume** : monté quand la voix était enregistrée trop bas.",
+        "- **Blancs** : une seconde gardée, au plus, avant et après la voix. Le bruit du doigt sur "
+        "le bouton est retiré.",
         "",
         "## Ce qui est mis de côté",
         "",

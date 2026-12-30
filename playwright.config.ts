@@ -7,40 +7,7 @@
 //   npm run e2e                       (E2E_PORT=… si le port 5173 sert déjà une autre copie)
 
 import { defineConfig, devices } from '@playwright/test';
-import { writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-
-/**
- * 3 s de micro simulé à 48 kHz : 0,8 s de silence léger, 1,4 s de « voix », 0,8 s de silence.
- * La voix est aussi basse que sur un vrai iPhone (-41 dBFS, voir docs/appareils.md).
- */
-function fakeMicrophone(): string {
-  const rate = 48_000;
-  const samples = rate * 3;
-  const buffer = Buffer.alloc(44 + samples * 2);
-  buffer.write('RIFF', 0);
-  buffer.writeUInt32LE(36 + samples * 2, 4);
-  buffer.write('WAVEfmt ', 8);
-  buffer.writeUInt32LE(16, 16);
-  buffer.writeUInt16LE(1, 20);
-  buffer.writeUInt16LE(1, 22);
-  buffer.writeUInt32LE(rate, 24);
-  buffer.writeUInt32LE(rate * 2, 28);
-  buffer.writeUInt16LE(2, 32);
-  buffer.writeUInt16LE(16, 34);
-  buffer.write('data', 36);
-  buffer.writeUInt32LE(samples * 2, 40);
-  for (let i = 0; i < samples; i++) {
-    const t = i / rate;
-    const voice = t > 0.8 && t < 2.2;
-    const value = voice ? 0.0126 * Math.sin(2 * Math.PI * 220 * t) : (Math.random() - 0.5) * 0.0005;
-    buffer.writeInt16LE(Math.round(value * 32767), 44 + i * 2);
-  }
-  const path = join(tmpdir(), 'murya-micro-essai.wav');
-  writeFileSync(path, buffer);
-  return path;
-}
+import { microphone } from './e2e/faux-micro';
 
 const PORT = Number(process.env.E2E_PORT ?? 5173);
 /** L'app construite, telle que les téléphones la reçoivent (le serveur de développement ne sert que
@@ -61,15 +28,12 @@ export default defineConfig({
     // En local : le Chrome de l'ordinateur. Dans la CI : le Chromium installé par Playwright.
     channel: process.env.CI ? undefined : 'chrome',
     launchOptions: {
-      args: [
-        '--use-fake-ui-for-media-stream',
-        '--use-fake-device-for-media-stream',
-        `--use-file-for-fake-audio-capture=${fakeMicrophone()}`,
-      ],
+      // 0,8 s de silence, 1,4 s de « voix », 0,8 s de silence, en boucle.
+      args: microphone({ before: 0.8, voice: 1.4, after: 0.8 }),
     },
   },
   projects: [
-    { name: 'parcours', testMatch: 'parcours-voix.spec.ts' },
+    { name: 'parcours', testMatch: ['parcours-voix.spec.ts', 'blancs.spec.ts'] },
     {
       name: 'telephones',
       testMatch: 'telephones.spec.ts',

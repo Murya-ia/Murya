@@ -1,9 +1,11 @@
 // Un audio de la collecte, prêt à écouter : téléchargé une seule fois (adresse signée de 15 min),
 // décodé avec notre propre lecteur WAV (packages/commun), puis lu depuis la mémoire du
-// navigateur. Il est amplifié pour l'écoute seulement : le fichier du stockage reste brut.
+// navigateur. Pour l'écoute seulement, il est amplifié et ses blancs trop longs sont coupés (l'app
+// des voix le fait avant l'envoi, mais pas les plus anciens audios) : le fichier du stockage ne
+// change pas.
 
 import type { Session } from '@supabase/supabase-js';
-import { amplify, decodeWavPcm16, encodeWav, listeningGain } from '@murya/commun';
+import { amplify, decodeWavPcm16, encodeWav, listeningGain, trimBlanks } from '@murya/commun';
 import { audioUrl } from './api';
 
 /** Nombre de traits d'une forme d'onde. */
@@ -16,18 +18,23 @@ export interface Sound {
   peaks: Float32Array;
   /** Amplification appliquée pour l'écoute. */
   gain: number;
+  /** Blanc retiré pour l'écoute, avant et après la voix, en secondes. */
+  cutSeconds: number;
 }
 
 export async function loadSound(session: Session, recordingId: string): Promise<Sound> {
   const response = await fetch(await audioUrl(session, recordingId));
   const bytes = new Uint8Array(await response.arrayBuffer());
-  const { samples, info } = decodeWavPcm16(bytes);
+  const { samples: whole, info } = decodeWavPcm16(bytes);
+  const samples = trimBlanks(whole, info.sampleRate);
   const gain = listeningGain(samples);
-  const playable = gain > 1.05 ? encodeWav(amplify(samples, gain), info.sampleRate) : bytes;
+  const changed = gain > 1.05 || samples.length < whole.length;
+  const playable = changed ? encodeWav(amplify(samples, gain), info.sampleRate) : bytes;
   return {
     url: URL.createObjectURL(new Blob([playable], { type: 'audio/wav' })),
     peaks: computePeaks(samples),
     gain,
+    cutSeconds: (whole.length - samples.length) / info.sampleRate,
   };
 }
 
