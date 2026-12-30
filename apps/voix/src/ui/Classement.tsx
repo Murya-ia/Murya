@@ -68,7 +68,7 @@ export function Classement({
   const me = board.moi;
 
   return (
-    <section className="carte classement">
+    <section className="carte classement" aria-label={t('classement.titre')}>
       <div className="carte-tete">
         <Tuile icone="trophee" orange />
         <h2>{t('classement.titre')}</h2>

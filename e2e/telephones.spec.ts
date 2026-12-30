@@ -466,6 +466,10 @@ test('la question libre et l’écran de fin tiennent aussi sur tous les télép
   const finished = await fakeServer(page, { open: true });
   Object.assign(finished, ready, { confirmed: [{ phrase_id: 201 }, { phrase_id: 202 }] });
   await page.reload();
+  await expect(page.getByText('Il vous reste')).toHaveCount(0);
+  await checkScreen(page, '2-retour');
+  await welcome(page);
   await expect(page.getByRole('link', { name: 'Inviter sur WhatsApp' })).toBeVisible();
+  await page.getByRole('button', { name: 'Choisir mon surnom' }).click();
   await checkScreen(page, '9-fin');
 });

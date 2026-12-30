@@ -1,5 +1,12 @@
-import { describe, expect, it } from 'vitest';
-import { invitePath, recordedCount, type Sentences } from './session';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  cache,
+  invitePath,
+  recordedCount,
+  remainingCount,
+  saveToken,
+  type Sentences,
+} from './session';
 
 const lot = (total: number | undefined, done: boolean[]): Sentences => ({
   etape: 'lot',
@@ -41,5 +48,37 @@ describe('recordedCount', () => {
 
   it('ne compte pas une phrase d’une autre série', () => {
     expect(recordedCount(lot(5, [false]), new Set([99]))).toBe(5);
+  });
+});
+
+describe('markDone', () => {
+  const token = 'a'.repeat(43);
+
+  beforeEach(() => {
+    const memory = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => memory.get(key) ?? null,
+      setItem: (key: string, value: string) => void memory.set(key, value),
+      removeItem: (key: string) => void memory.delete(key),
+    });
+    saveToken(token);
+    cache.saveSentences({ ...lot(40, [false, false, false]), a_refaire: [] });
+    return () => vi.unstubAllGlobals();
+  });
+
+  it('au retour sans réseau, une phrase envoyée ou passée n’est plus à faire', () => {
+    cache.markDone(token, 1);
+    cache.markDone(token, 2, 'sautee');
+    const data = cache.sentences()!;
+    expect(remainingCount(data, new Set())).toBe(1);
+    expect(recordedCount(data, new Set())).toBe(41);
+    // Le même audio confirmé deux fois ne compte qu'une fois.
+    cache.markDone(token, 1);
+    expect(cache.sentences()!.total).toBe(41);
+  });
+
+  it('ne touche pas aux phrases d’une autre voix', () => {
+    cache.markDone('b'.repeat(43), 1);
+    expect(remainingCount(cache.sentences(), new Set())).toBe(3);
   });
 });

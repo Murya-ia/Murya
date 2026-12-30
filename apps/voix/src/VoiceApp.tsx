@@ -2,7 +2,7 @@
 // fiche → tutoriel → enregistrement. Chaque étape est décidée par la réponse du serveur ;
 // sans réseau, l'app reprend la dernière réponse connue.
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createApi, isLinkRefused } from './data/api';
 import {
   cache,
@@ -46,15 +46,19 @@ export function VoiceApp({
   // Déjà entrée une fois : son écran reste en place derrière la page de bienvenue.
   const [entered, setEntered] = useState(Boolean(justChosen));
 
+  const welcoming = useRef(welcome);
+  welcoming.current = welcome;
+
   const load = useCallback(async () => {
     try {
       const fresh = await api.get<Session>('/voix/session');
       const first = !cache.session();
       cache.saveSession(fresh);
       if (first) setSession(fresh);
-      // Prête à enregistrer : ses phrases aussi, avant de quitter l'écran en cours. Sinon, un écran
-      // « Chargement… » clignoterait entre les deux. En cas d'échec, l'écran suivant s'en charge.
-      if (readyToRecord(fresh) && !cache.sentences()) {
+      // Ses phrases aussi, avant de quitter l'écran en cours : le bon nombre sur la page de
+      // bienvenue, et pas d'écran « Chargement… » qui clignote entre les deux. En cas d'échec,
+      // l'écran suivant s'en charge.
+      if (readyToRecord(fresh) && (welcoming.current || !cache.sentences())) {
         await api.get<Sentences>('/voix/phrases').then(cache.saveSentences, () => {});
       }
       setSession(first ? { ...fresh } : fresh);

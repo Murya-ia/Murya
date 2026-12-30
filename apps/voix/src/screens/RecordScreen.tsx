@@ -30,7 +30,7 @@ import { resample } from '../audio/resample';
 import { useReplay } from '../audio/useReplay';
 import type { Api } from '../data/api';
 import type { UploadQueue } from '../data/queue';
-import { isOffline, type Sentence, type Session } from '../data/session';
+import { cache, isOffline, type Sentence, type Session } from '../data/session';
 import { useT, type TextKey } from '../i18n/i18n';
 import { inLanguage } from '../i18n/langues';
 import { hostApp, iphoneBrowser, isChrome, phoneKind } from '../phone';
@@ -322,6 +322,7 @@ export function RecordScreen({
     if (!current) return;
     try {
       await api.post('/voix/sauter', { phrase_id: current.id });
+      cache.markDone(token, current.id, 'sautee');
       next(current.id, validatedHere);
     } catch (error) {
       setSkipError(isOffline(error) ? t('enregistrement.sauter_hors_ligne') : t('erreur.interne'));

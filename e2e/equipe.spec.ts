@@ -74,10 +74,58 @@ test('Textes validés et essai des règles : les mots s’ajoutent aussi', async
   await expect(card(page).getByLabel('Le mot français d’origine')).toHaveValue('cuisine');
   await add(page).click();
   await expect(page.getByText('« kwizino » (mot français modifié) est dans')).toBeVisible();
+  await expect(page.getByText('✓ Réglée')).toBeVisible();
 
   await page.goto('/phrases?demo=awa');
   await page.getByLabel(/^Essayez/).fill('barfoya kaa');
   await page.getByRole('button', { name: /^Ajouter « barfoya »/i }).click();
   await add(page).click();
   await expect(page.getByText('« barfoya » est dans le dictionnaire')).toBeVisible();
+});
+
+test('Textes validés : une phrase sans mot inconnu quitte la liste', async ({ page }) => {
+  await open(page, '/ecoute?demo=awa');
+  await page.getByRole('tab', { name: 'Textes validés' }).click();
+  const lines = page.locator('.liste-textes li');
+  await expect(page.getByRole('button', { name: 'À régler · 2' })).toBeVisible();
+  await expect(lines).toHaveCount(2);
+
+  // Mot ajouté : la phrase est cochée, puis s'en va.
+  await page.getByRole('button', { name: 'Ajouter « dey » au dictionnaire' }).click();
+  await add(page).click();
+  await expect(page.getByText('✓ Réglée')).toBeVisible();
+  await expect(lines).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'À régler · 1' })).toBeVisible();
+
+  // Texte corrigé : pareil. Puis plus rien à régler, et tous les textes restent là.
+  await lines.getByRole('button', { name: 'Corriger' }).click();
+  await lines.getByRole('textbox').fill('ay go fuwo ra');
+  await lines.getByRole('button', { name: /^Enregistrer/ }).click();
+  await expect(page.getByText('Tout est réglé.')).toBeVisible();
+  await page.getByRole('button', { name: 'Voir tous les textes' }).click();
+  await expect(lines).toHaveCount(4);
+});
+
+test('une page et l’audio suivant s’ouvrent en haut', async ({ page }) => {
+  const down = async () => {
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+  };
+  const top = () => expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await open(page, '/voix?demo=awa');
+  await expect(page.getByRole('heading', { name: 'Voix', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Écouter/ }).first()).toBeVisible();
+  await down();
+  await page.getByRole('link', { name: 'Écoute', exact: true }).filter({ visible: true }).click();
+  await expect(page.getByRole('heading', { name: 'Écoute', exact: true })).toBeVisible();
+  await top();
+
+  await transcribe(page);
+  const number = page.locator('.entete-audio').first();
+  const before = await number.innerText();
+  await page.locator('#texte-audio').fill('ay go koy habu');
+  await down();
+  await page.getByRole('button', { name: /^Enregistrer/ }).click();
+  await expect(number).not.toHaveText(before, { useInnerText: true });
+  await top();
 });
