@@ -1098,6 +1098,11 @@ select {
   border-bottom: 1px solid var(--trait);
 }
 
+.points-acceptes li > span:last-child {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
 .points-acceptes .tuile {
   margin-right: 14px;
 }
@@ -1889,6 +1894,10 @@ select {
   color: var(--vert);
   background: transparent;
   box-shadow: none;
+}
+
+.onglets > button + button {
+  margin-left: 5px;
 }
 
 .onglets > .actif {

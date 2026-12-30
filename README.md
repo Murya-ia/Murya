@@ -58,6 +58,7 @@ npm run dev:equipe
 ```
 
 - App de la voix : http://localhost:5173 — page de preuve audio : http://localhost:5173/preuve
+  (jamais dans l'appli publique ; pour l'essayer sur un téléphone : `vite build --mode preuve`)
 - Espace équipe : http://localhost:5174 — avec des données d'exemple, sans compte :
   http://localhost:5174/?demo
 - API : http://localhost:8787/sante

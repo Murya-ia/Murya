@@ -208,6 +208,9 @@ Tous les textes de phrases sont normalisés en Unicode **NFC** (contrôlé par l
 | 29/12/2026 | **Le mélange avec le français est normal** : un mot français n'est jamais corrigé ni signalé ; marques `[fr]`, `[inaudible]`, `[bruit]`, `[rire]` ; l'export donne le texte avec et sans marques. À l'écoute, Entrée enregistre le texte tapé, plus le texte proposé. |
 | 29/12/2026 | **Dictionnaire commun** fait de recueils libres (licences vérifiées), pour proposer une seule écriture par mot. L'équipe le complète en transcrivant, dans la table des mots décidés qui existait déjà : une seule liste, pas deux. La sorte du mot et son équivalent français sont dans la note, et l'export en fait `dictionnaire.csv`. |
 | 29/12/2026 | **Un mot s'ajoute de partout** : Écoute (fiche vide ou mot touché), Textes validés, essai des règles. Les mots français écrits au son sont montrés à part, avec leur écriture ; rien n'est remplacé sans un geste de la personne. |
+| 30/12/2026 | **Classement des participants** (`voice_ranking`) : semaine ou depuis le début, groupe ou tout le monde. Pour l'honneur : la participation est bénévole. Jamais le vrai nom : « Voix anonyme », ou un surnom choisi (`prive.nicknames`), refusé si c'est le nom donné, et que l'équipe peut masquer. |
+| 30/12/2026 | **La page de bienvenue ouvre chaque visite** (plus de 30 minutes sans regarder la page = nouvelle visite), avec « Continuer », ce qu'il reste à faire, et le rappel de l'accord s'il est dû. |
+| 30/12/2026 | **Accord présenté carte par carte**, avec « Tout accepter » toujours à l'écran. Le texte des points vient de la base, mot pour mot ; seuls le dessin et le titre de chaque carte sont dans l'appli. Une dernière page rappelle tous les points acceptés avant « Je donne mon accord ». |
 
 ### Questions encore ouvertes
 
@@ -219,13 +222,14 @@ Tous les textes de phrases sont normalisés en Unicode **NFC** (contrôlé par l
 
 ## Consentement
 
-1. **Première visite** : consentement complet (spec §3.2) — texte versionné, bouton « Écouter »,
-   une case par point, « J'accepte » actif seulement quand tout est coché. Enregistré dans `consents`.
-2. **Chaque retour pour enregistrer** : écran de rappel court, avec bouton « Écouter »
-   (audio pré-enregistré par langue), qui rappelle ce à quoi la voix a consenti et comment se
-   retirer. Bouton « Je continue ». L'heure de confirmation est enregistrée.
+1. **Première visite** : consentement complet (spec §3.2) — texte versionné, une carte par
+   point (« J'accepte »), ou « Tout accepter » ; puis une page qui les rappelle tous, le nom, et
+   « Je donne mon accord ». Enregistré dans `consents` à ce moment-là seulement.
+2. **Chaque retour pour enregistrer** : rappel court sur la page de bienvenue, avec bouton
+   « Écouter » (audio pré-enregistré par langue), qui rappelle ce à quoi la voix a consenti et comment se
+   retirer. Bouton « Continuer ». L'heure de confirmation est enregistrée.
    - « Retour » = ouverture de l'app après plus d'une heure sans activité (réglage
-     `consent_reminder_hours`), pour ne pas réafficher l'écran après un simple rechargement.
+     `consent_reminder_hours`), pour ne pas répéter le rappel après un simple rechargement.
    - Le texte et l'audio du rappel font partie de la version du consentement
      (`texts.<langue>.rappel`, `audio_keys.<langue>.rappel`) : modifier le rappel = nouvelle version.
 3. **Nouvelle version publiée** : au retour suivant, la voix voit le consentement complet de la

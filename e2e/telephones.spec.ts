@@ -414,13 +414,17 @@ async function checkScreen(page: Page, screen: string) {
   }
 }
 
+/** La photo de la bienvenue arrive en fondu, un peu agrandie : on attend qu'elle soit posée. */
+async function photoReady(page: Page) {
+  await expect(page.locator('.photo img')).toHaveCSS('transform', 'none');
+  await expect(page.locator('.photo img')).toHaveCSS('opacity', '1');
+}
+
 test('tous les écrans tiennent sur tous les téléphones', async ({ page }) => {
   await fakeServer(page, { open: true });
   await page.goto('/g/k7mpq2x');
   await expect(page.getByRole('button', { name: 'Participer maintenant' })).toBeVisible();
-  // La photo arrive en fondu, un peu agrandie : on attend qu'elle soit posée.
-  await expect(page.locator('.photo img')).toHaveCSS('transform', 'none');
-  await expect(page.locator('.photo img')).toHaveCSS('opacity', '1');
+  await photoReady(page);
   await checkScreen(page, '1-accueil');
   await page.getByRole('button', { name: 'Participer maintenant' }).click();
   await expect(page.getByRole('heading', { name: 'Votre accord' })).toBeVisible();
@@ -487,6 +491,7 @@ test('la question libre et l’écran de fin tiennent aussi sur tous les télép
   Object.assign(finished, ready, { confirmed: [{ phrase_id: 201 }, { phrase_id: 202 }] });
   await page.reload();
   await expect(page.getByText('Il vous reste')).toHaveCount(0);
+  await photoReady(page);
   await checkScreen(page, '2-retour');
   await welcome(page);
   await expect(page.getByRole('link', { name: 'Inviter sur WhatsApp' })).toBeVisible();

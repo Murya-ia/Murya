@@ -78,6 +78,14 @@ avant d'enregistrer.
 Chaque personne qui touche ce lien a sa propre participation : elle choisit la langue de
 l'écran, donne son accord, répond à quelques questions, regarde le tutoriel, puis enregistre tout
 de suite sa première série. En haut de l'écran, elle voit toujours combien de phrases il lui reste.
+
+L'accord se lit carte par carte, avec **« J'accepte »**. **« Tout accepter »**, en bas de l'écran, va
+droit à la dernière page : elle rappelle tous les points et demande le nom. Rien n'est enregistré
+avant **« Je donne mon accord »**.
+
+À chaque visite, la même page de bienvenue s'ouvre. Pour qui a déjà commencé, le bouton dit
+**« Continuer »**, avec le nombre de phrases qui restent.
+
 À la fin d'une série, elle peut s'arrêter ou toucher **« Encore »** pour en recevoir une autre,
 autant de fois qu'elle veut.
 
@@ -140,6 +148,20 @@ et l'avancement. Les boutons du haut filtrent (« Liens personnels » cache les 
 par un lien de groupe ou par le lien public). Une personne venue par un lien ouvert n'apparaît
 qu'après avoir donné son accord. Une voix n'est jamais connue autrement que par son numéro dans
 les audios.
+
+**« Écouter »** est sur chaque ligne. **« Plus »** montre le reste : faire répéter, révoquer,
+identité, retirer la voix.
+
+### Onglet « Classement » (recruteurs et admins)
+
+À la fin d'une série, chaque participant voit sa place : **cette semaine** (elle repart de zéro
+chaque lundi) ou **depuis le début**, dans **son groupe** ou parmi **tout le monde**. Une phrase
+rejetée ne compte pas. C'est pour l'honneur : il n'y a rien à gagner.
+
+- Personne n'y voit de vrai nom. Un participant est « Voix anonyme » tant qu'il n'a pas choisi un
+  **surnom**, et il peut l'enlever quand il veut.
+- Un surnom gênant ? Dans cet onglet, touchez **« Masquer »** : il disparaît du classement, et la
+  personne peut en choisir un autre.
 
 ### Retrait d'une voix (droit à l'effacement)
 
@@ -263,6 +285,10 @@ audios validés sont réécoutés par une deuxième personne) et **Textes valid�
 qualité et admins) : retrouvez un audio déjà validé par le numéro de sa phrase, sa voix ou un mot,
 réécoutez-le et corrigez son texte. L'enregistrement ne change pas ; la correction est dans
 l'export suivant.
+
+Dans **Textes validés**, **« À régler »** ne montre que les textes où il reste un mot que Murya ne
+connaît pas. Ajoutez le mot, ou corrigez le texte : la phrase est cochée, puis quitte la liste.
+**« Tous »** montre les 100 derniers textes validés.
 
 ## Phrases
 

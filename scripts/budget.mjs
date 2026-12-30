@@ -2,7 +2,7 @@
 // Objectif : utilisable en moins de 3 s en 3G (spec §10). Échoue si le budget est dépassé.
 //
 // On compte index.html + les fichiers JS et CSS qu'il charge directement, compressés en gzip
-// (les pages chargées à part, comme la page de preuve, ne comptent pas).
+// (la page de preuve n'y est pas : elle n'est jamais dans l'appli publique).
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
