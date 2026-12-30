@@ -2,13 +2,15 @@
 //   - chaque voix : contactée → d'accord → en cours → série finie ;
 //   - toute l'équipe voit toutes les voix de ses langues et les écoute (EcouterVoix.tsx) ; le nom
 //     d'une personne reste visible seulement par celui qui l'a invitée et par les admins ;
-//   - enregistrer un consentement oral, révoquer un lien ;
+//   - enregistrer un consentement oral, révoquer un lien (derrière « Plus », comme les autres
+//     actions rares : la liste reste courte, surtout sur téléphone) ;
 //   - demander le retrait d'une voix (recruteur), la retirer (admin) — voir RetraitVoix.tsx.
 
 import { useCallback, useEffect, useState } from 'react';
 import { Squelette } from '../components/Squelette';
 import { sendOralConsent } from '../lib/api';
 import { useMemoire } from '../lib/memoire';
+import { scrollToTop } from '../lib/router';
 import { errorText, useTeam } from '../lib/team';
 import { IconeLecture } from '../components/Icones';
 import { EcouterVoix } from './EcouterVoix';
@@ -20,6 +22,7 @@ import {
   type WithdrawalRequest,
   type WithdrawTarget,
 } from './RetraitVoix';
+import '../voix.css';
 
 interface Speaker {
   id: string;
@@ -101,6 +104,8 @@ export function SuiviVoix({
   const [counts, setCounts] = useMemoire<Counts>(`${memory}:compteurs`);
   const [oral, setOral] = useState<VoiceRow | null>(null);
   const [listening, setListening] = useState<{ id: string; number: string; origin: string }>();
+  /** La voix dont on a touché « Plus ». */
+  const [opened, setOpened] = useState<string>();
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -144,12 +149,12 @@ export function SuiviVoix({
 
   function goTo(next: number) {
     setOffset(next);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollToTop();
   }
 
   function openOralConsent(invite: VoiceRow) {
     setOral(invite);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollToTop();
   }
 
   function closeOralConsent(changed: boolean) {
@@ -207,7 +212,7 @@ export function SuiviVoix({
           <p className="aide">Aucune voix dans ce filtre.</p>
         ) : (
           <div className="tableau-defilant">
-            <table className="tableau empile">
+            <table className="tableau empile voix">
               <thead>
                 <tr>
                   <th>Voix</th>
@@ -232,8 +237,9 @@ export function SuiviVoix({
                   const mine =
                     has('admin') || (has('recruteur') && invite.recruiter_id === member.user_id);
                   const request = speaker ? requestOf.get(speaker.id) : undefined;
+                  const open = opened === invite.id;
                   return (
-                    <tr key={invite.id}>
+                    <tr key={invite.id} className={open ? 'ouverte' : ''}>
                       <td className="titre-ligne-tableau">
                         <span className="nom-voix">
                           <strong>{speaker?.number ?? invite.label}</strong>
@@ -253,17 +259,19 @@ export function SuiviVoix({
                         </span>
                         {speaker && invite.label && <small>{invite.label}</small>}
                       </td>
-                      <td data-label="Étape">
+                      <td data-label="Étape" className="etape-voix">
                         <span className={`etape ${stage.className}`}>{stage.label}</span>
                       </td>
-                      <td data-label="Avancement">
+                      <td data-label="Avancement" className="avancement">
                         {progress && progress.total > 0
                           ? `${progress.enregistrees + progress.sautees} / ${progress.total}`
                           : '—'}
                       </td>
-                      <td data-label="Invitée par">{inviterOf(invite)}</td>
+                      <td data-label="Invitée par" className="detail">
+                        {inviterOf(invite)}
+                      </td>
                       {invites && (
-                        <td data-label="Lien" className="aide">
+                        <td data-label="Lien" className="aide detail">
                           {linkState}
                         </td>
                       )}
@@ -295,51 +303,65 @@ export function SuiviVoix({
                             Consentement oral
                           </button>
                         )}
-                        {/* Mode réservé aux voix qui ont un recruteur pour les accompagner. */}
-                        {mine &&
-                          invite.recruiter_id &&
-                          speaker &&
-                          speaker.status !== 'terminee' && (
-                            <button
-                              className="petit secondaire"
-                              title="Pour une personne qui ne lit pas : l’appli lui fait entendre chaque phrase avant qu’elle la dise."
-                              onClick={() =>
-                                void toggleAssisted(speaker.id, !speaker.assisted_reading)
-                              }
-                            >
-                              {speaker.assisted_reading ? 'Ne plus faire répéter' : 'Faire répéter'}
-                            </button>
-                          )}
-                        {mine && !invite.revoked_at && (
-                          <RevokeButton onConfirm={() => void revoke(invite)} />
-                        )}
                         {speaker && request && (
-                          <>
-                            <span className="etape alerte">Retrait demandé</span>
-                            {(has('admin') || request.requested_by === member.user_id) && (
-                              <CancelRequestButton speakerId={speaker.id} onDone={onChanged} />
+                          <span className="etape alerte">Retrait demandé</span>
+                        )}
+                        <button
+                          className="petit lien plus"
+                          aria-expanded={open}
+                          aria-label={`${open ? 'Moins' : 'Plus'} pour la voix ${speaker?.number ?? invite.label}`}
+                          onClick={() => setOpened(open ? undefined : invite.id)}
+                        >
+                          {open ? 'Moins' : 'Plus'}
+                        </button>
+                        {open && (
+                          <div className="rares">
+                            {/* Mode réservé aux voix qui ont un recruteur pour les accompagner. */}
+                            {mine &&
+                              invite.recruiter_id &&
+                              speaker &&
+                              speaker.status !== 'terminee' && (
+                                <button
+                                  className="petit secondaire"
+                                  title="Pour une personne qui ne lit pas : l’appli lui fait entendre chaque phrase avant qu’elle la dise."
+                                  onClick={() =>
+                                    void toggleAssisted(speaker.id, !speaker.assisted_reading)
+                                  }
+                                >
+                                  {speaker.assisted_reading
+                                    ? 'Ne plus faire répéter'
+                                    : 'Faire répéter'}
+                                </button>
+                              )}
+                            {mine && !invite.revoked_at && (
+                              <RevokeButton onConfirm={() => void revoke(invite)} />
                             )}
-                          </>
-                        )}
-                        {speaker && !request && !has('admin') && mine && (
-                          <RequestWithdrawalButton speakerId={speaker.id} onDone={onChanged} />
-                        )}
-                        {speaker && has('admin') && (
-                          <>
-                            <IdentityButton speakerId={speaker.id} />
-                            <button
-                              className="petit lien danger-texte"
-                              onClick={() =>
-                                onWithdraw({
-                                  id: speaker.id,
-                                  number: speaker.number,
-                                  label: invite.label ?? speaker.number,
-                                })
-                              }
-                            >
-                              Retirer…
-                            </button>
-                          </>
+                            {speaker &&
+                              request &&
+                              (has('admin') || request.requested_by === member.user_id) && (
+                                <CancelRequestButton speakerId={speaker.id} onDone={onChanged} />
+                              )}
+                            {speaker && !request && !has('admin') && mine && (
+                              <RequestWithdrawalButton speakerId={speaker.id} onDone={onChanged} />
+                            )}
+                            {speaker && has('admin') && (
+                              <>
+                                <IdentityButton speakerId={speaker.id} />
+                                <button
+                                  className="petit lien danger-texte"
+                                  onClick={() =>
+                                    onWithdraw({
+                                      id: speaker.id,
+                                      number: speaker.number,
+                                      label: invite.label ?? speaker.number,
+                                    })
+                                  }
+                                >
+                                  Retirer…
+                                </button>
+                              </>
+                            )}
+                          </div>
                         )}
                       </td>
                     </tr>

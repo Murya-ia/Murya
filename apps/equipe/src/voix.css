@@ -1,0 +1,142 @@
+/* Page « Voix » : cartes courtes sur téléphone, et classement des participants. */
+
+/* Un paragraphe d'aide juste au-dessus des filtres. */
+.aide + .filtres {
+  margin-top: 14px;
+}
+
+/* Les actions rares sont derrière « Plus » : la liste reste courte et facile à parcourir. */
+.rares {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.mise-en-page .actions button.plus {
+  min-width: 44px;
+}
+
+@media (max-width: 700px) {
+  /* La voix et son étape sur une ligne, l'avancement et les boutons sur la suivante. */
+  .tableau.empile.voix tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 8px;
+  }
+
+  .tableau.empile.voix td {
+    flex: none;
+    padding: 0;
+  }
+
+  .tableau.empile.voix td.titre-ligne-tableau {
+    display: block;
+    /* Laisse juste la place de l'étape : la suite passe à la ligne. */
+    flex: 1 1 calc(100% - 118px);
+    min-width: 0;
+  }
+
+  .tableau.empile.voix td.etape-voix::before,
+  .tableau.empile.voix td.avancement::before {
+    content: none;
+  }
+
+  .tableau.empile.voix td.avancement {
+    flex: 1 0 auto;
+    justify-content: flex-start;
+    color: var(--gris);
+  }
+
+  .tableau.empile.voix td.actions {
+    flex-shrink: 1;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .tableau.empile.voix td.detail {
+    display: none;
+  }
+
+  .tableau.empile.voix tr.ouverte td.detail {
+    order: 1;
+    display: flex;
+    flex-basis: 100%;
+  }
+
+  .tableau.empile.voix tr.ouverte td.actions {
+    order: 2;
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+
+  .rares {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+}
+
+.rangs {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.rangs li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 6px 0;
+}
+
+.rangs li + li {
+  border-top: 1px solid var(--trait);
+}
+
+.rangs .rang {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  line-height: 34px;
+  text-align: center;
+  font-weight: 700;
+  border-radius: 50%;
+  background: var(--fond);
+}
+
+.rangs li:nth-child(1) .rang {
+  background: #ffd75e;
+}
+
+.rangs li:nth-child(2) .rang {
+  background: #d5dbe3;
+}
+
+.rangs li:nth-child(3) .rang {
+  background: #f0b48a;
+}
+
+.rangs .qui {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rangs .qui small {
+  display: block;
+  color: var(--gris);
+}
+
+.rangs .masque {
+  text-decoration: line-through;
+  color: var(--gris);
+}
+
+.rangs .phrases {
+  font-weight: 700;
+}

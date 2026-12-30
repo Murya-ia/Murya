@@ -1316,10 +1316,18 @@ progress {
 
 .mots-inconnus li {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
   padding: 8px 0;
+}
+
+.mots-inconnus li > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
 }
 
 .mots-inconnus li + li {
@@ -1341,9 +1349,60 @@ progress {
   font-weight: 600;
 }
 
-.mots-inconnus .lien {
+:is(.mise-en-page, .feuille) button.proposition.francais {
+  background: var(--ambre-pale);
+  color: var(--alerte);
+}
+
+.mots-inconnus li small {
+  color: var(--gris);
+}
+
+@media (hover: hover) {
+  :is(.mise-en-page, .feuille) button.proposition:not(:disabled):hover {
+    background: var(--vert);
+    color: var(--blanc);
+  }
+}
+
+.mise-en-page .mots-inconnus button.lien {
+  flex: none;
   min-height: 40px;
-  margin-left: auto;
+  margin: 0;
+  padding: 0;
+}
+
+.mots-a-ajouter {
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.mots-a-ajouter p,
+.ecritures-francaises {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.mots-a-ajouter > p:first-child span {
+  color: var(--alerte);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+:is(.mots-a-ajouter, .ecritures-francaises) .proposition {
+  overflow-wrap: anywhere;
+}
+
+.ecritures-francaises {
+  margin-top: 8px;
+}
+
+.ajout-en-haut {
+  margin-bottom: 16px;
 }
 
 .ajout-mot {

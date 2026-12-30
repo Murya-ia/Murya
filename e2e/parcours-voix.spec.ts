@@ -3,7 +3,14 @@
 // Puis l'accès ouvert : lien de groupe → participation créée → série → « Encore ».
 
 import { expect, test, type Page } from '@playwright/test';
-import { fakeServer, recordSentence, TOKEN, welcome } from './faux-serveur';
+import {
+  consent,
+  CONSENT_POINTS,
+  fakeServer,
+  recordSentence,
+  TOKEN,
+  welcome,
+} from './faux-serveur';
 
 /** Note chaque son joué : sa force (crête, de 0 à 1) et s'il est allé jusqu'au bout. */
 async function watchPlayback(page: Page) {
@@ -38,19 +45,38 @@ test("parcours d'une nouvelle voix, du lien jusqu'à ses premières phrases", as
   await expect(page).toHaveURL('/');
   await welcome(page);
 
-  // Accord : bouton désactivé tant que tout n'est pas coché et le nom rempli.
+  // Accord : une carte par point, qu'on accepte l'une après l'autre.
   await expect(page.getByRole('heading', { name: 'Votre accord' })).toBeVisible();
-  const accept = page
-    .getByRole('button', { name: 'J’accepte' })
-    .or(page.getByRole('button', { name: "J'accepte" }));
-  await expect(accept).toBeDisabled();
-  for (const box of await page.getByRole('checkbox').all()) await box.check();
+  const accept = page.getByRole('button', { name: "J'accepte" });
+  const points = Object.values(CONSENT_POINTS);
+  for (const [i, point] of points.entries()) {
+    await expect(page.getByText(point)).toBeVisible();
+    await expect(page.getByText(`${i + 1} / ${points.length}`)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Tout accepter' })).toBeInViewport();
+    if (i === 2) {
+      // Retour à la carte d'avant, puis on reprend.
+      await page.getByRole('button', { name: 'Point précédent' }).click();
+      await expect(page.getByText(points[1]!)).toBeVisible();
+      await accept.click();
+      await expect(page.getByText(point)).toBeVisible();
+    }
+    await accept.click();
+  }
+  // Rien n'est envoyé avant le nom et « Je donne mon accord ».
+  await expect(page.getByText('Vous acceptez les 8 points.')).toBeVisible();
+  const give = page.getByRole('button', { name: 'Je donne mon accord' });
+  await give.click();
+  await expect(page.getByText('Écrivez votre nom pour finir.')).toBeVisible();
+  expect(server.consent).toBeNull();
   await page.getByLabel('Votre nom').fill('Essai Bout-en-bout');
-  await accept.click();
+  await give.click();
 
   // Fiche : l'écran s'ouvre en haut de la page.
   await expect(page.getByRole('heading', { name: 'Quelques questions' })).toBeVisible();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await page.getByRole('button', { name: 'Continuer' }).click();
+  await expect(page.getByText('Répondez à ce qui est en orange pour continuer.')).toBeVisible();
+  expect(server.profile).toBeNull();
   await page.getByText('Une femme').click();
   await page.getByText('26 à 40 ans').click();
   await page.getByLabel('Région où vous avez grandi').selectOption({ index: 1 });
@@ -75,7 +101,7 @@ test("parcours d'une nouvelle voix, du lien jusqu'à ses premières phrases", as
 
   // Ce que le serveur a reçu.
   expect(server.consent).toMatchObject({
-    points: ['enregistrement', 'majeur'],
+    points: Object.keys(CONSENT_POINTS),
     nom: 'Essai Bout-en-bout',
   });
   expect(server.profile).toMatchObject({ sexe: 'femme', tranche_age: '26-40' });
@@ -152,9 +178,14 @@ test('lien de groupe : participer sans compte, finir une série, en refaire une'
 
   // L'accord d'abord, comme pour tout le monde.
   await expect(page.getByRole('heading', { name: 'Votre accord' })).toBeVisible();
-  for (const box of await page.getByRole('checkbox').all()) await box.check();
+  // « Tout accepter » : la page suivante montre tout ce qu'on accepte, avant de donner son accord.
+  await page.getByRole('button', { name: 'Tout accepter' }).click();
+  for (const point of Object.values(CONSENT_POINTS)) {
+    await expect(page.getByText(point)).toBeVisible();
+  }
+  expect(server.consent).toBeNull();
   await page.getByLabel('Votre nom').fill('Essai Groupe');
-  await page.getByRole('button', { name: /^J.accepte$/ }).click();
+  await page.getByRole('button', { name: 'Je donne mon accord' }).click();
   await page.getByText('Un homme').click();
   await page.getByText('18 à 25 ans').click();
   await page.getByLabel('Région où vous avez grandi').selectOption({ index: 1 });
@@ -172,9 +203,13 @@ test('lien de groupe : participer sans compte, finir une série, en refaire une'
   await recordSentence(page);
   await expect(page.getByText('Bravo !')).toBeVisible();
 
-  // La personne rouvre le lien de groupe au milieu de sa série : elle reprend, sans se réinscrire.
+  // La personne rouvre le lien de groupe au milieu de sa série : la page de bienvenue, ce qu'il lui
+  // reste, et elle reprend, sans se réinscrire.
   await expect.poll(() => server.confirmed.length).toBe(1);
   await page.goto('/g/k7mpq2x');
+  await expect(page.getByRole('heading', { name: 'Bienvenue sur Murya' })).toBeVisible();
+  await expect(page.getByText("C'est la dernière phrase !")).toBeVisible();
+  await welcome(page);
   await expect(page.getByText('Phrase de série 202.')).toBeVisible();
   await expect(page).toHaveURL('/');
   expect(server.registrations).toHaveLength(1);
@@ -194,6 +229,7 @@ test('lien de groupe : participer sans compte, finir une série, en refaire une'
     .getAttribute('href');
   expect(decodeURIComponent(invitation!)).toContain(`${origin}/g/k7mpq2x`);
   expect(invitation).not.toContain(TOKEN);
+  await page.getByText('Garder ma place').click();
   const href = await whatsapp.getAttribute('href');
   expect(decodeURIComponent(href!)).toContain(`${origin}/i/${TOKEN}`);
   const more = page.getByRole('button', { name: 'Encore 2 phrases' });
@@ -232,15 +268,11 @@ test('parler librement : une question, une image, et une réponse plus longue', 
     .toBeGreaterThan(0);
   await expect(page.getByRole('button', { name: 'Passer cette question' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Touchez pour enregistrer' }).click();
-  await expect(page.getByText(/Parlez maintenant… [2-9] \/ 35 s/)).toBeVisible({
+  await expect(page.getByText('Il vous reste 13 phrases')).toBeVisible();
+  const longer = expect(page.getByText(/Parlez maintenant… [0-9] \/ 35 s/)).toBeVisible({
     timeout: 15_000,
   });
-  await page.getByRole('button', { name: 'Parlez maintenant…' }).click();
-  await page
-    .getByRole('button', { name: 'Valider', exact: true })
-    .or(page.getByRole('button', { name: 'Valider quand même' }))
-    .click();
+  await Promise.all([longer, recordSentence(page)]);
   await expect.poll(() => server.confirmed.map((c) => c.phrase_id)).toEqual([901]);
 
   // Puis les phrases, comme d'habitude.
@@ -269,11 +301,7 @@ test("nouvelle version de l'accord : on la relit tout de suite, et rien n'est pe
   expect(server.confirmed).toHaveLength(0);
 
   // Accord donné : l'audio gardé dans le téléphone part, et la série reprend où elle en était.
-  const accept = async () => {
-    for (const box of await page.getByRole('checkbox').all()) await box.check();
-    await page.getByRole('button', { name: /^J.accepte$/ }).click();
-  };
-  await accept();
+  await consent(page);
   await expect.poll(() => server.confirmed.map((c) => c.phrase_id)).toEqual([201]);
   await expect(page.getByText('Phrase de série 202.')).toBeVisible();
   await recordSentence(page);
@@ -284,7 +312,7 @@ test("nouvelle version de l'accord : on la relit tout de suite, et rien n'est pe
   server.consentVersion = 3;
   await more.click();
   await expect(changed).toBeVisible();
-  await accept();
+  await consent(page);
   await expect(more).toBeEnabled({ timeout: 15_000 });
   await more.click();
   await expect(page.getByText('Phrase de série 203.')).toBeVisible();
@@ -300,4 +328,64 @@ test('lien de groupe fermé : on le dit, et on peut participer quand même', asy
   await participate.click();
   await expect(page.getByRole('heading', { name: 'Votre accord' })).toBeVisible();
   expect(server.registrations).toEqual([{ groupe: 'ferme22' }, { langue: 'dje' }]);
+});
+
+test('au retour : toujours la page de bienvenue, « Continuer », même sans réseau', async ({
+  page,
+}) => {
+  const server = await fakeServer(page);
+  Object.assign(server, { consent: { consentement_id: 1 }, profile: {}, tutorial: true });
+  server.reminder = true;
+  await page.goto(`/i/${TOKEN}`);
+  const title = page.getByRole('heading', { name: 'Bienvenue sur Murya' });
+  await expect(title).toBeVisible();
+  await expect(page.getByText('Il vous reste 12 phrases')).toBeVisible();
+  await welcome(page);
+  await recordSentence(page);
+  await expect(page.getByText('Phrase du lot numéro 2.')).toBeVisible();
+  await expect.poll(() => server.confirmed.length).toBe(1);
+
+  // Elle revient plus tard, sans réseau : la même page, avec ce qu'il lui reste.
+  await page.route('https://api.essai/**', (route) => route.abort('internetdisconnected'));
+  await page.reload();
+  await expect(title).toBeVisible();
+  await expect(page.getByText('Il vous reste 11 phrases')).toBeVisible();
+  await welcome(page);
+  await expect(page.getByText('Phrase du lot numéro 2.')).toBeVisible();
+});
+
+test('classement : sa place, puis un surnom à la place de « Voix anonyme »', async ({ page }) => {
+  const server = await fakeServer(page, { open: true });
+  Object.assign(server, { consent: { consentement_id: 1 }, profile: {}, tutorial: true });
+  await page.goto(`/i/${TOKEN}`);
+  await welcome(page);
+  for (const id of [201, 202]) {
+    await expect(page.getByText(`Phrase de série ${id}.`)).toBeVisible();
+    await recordSentence(page);
+  }
+  const board = page.getByRole('region', { name: 'Classement' });
+  await expect(board.getByText(/^Vous êtes à la \d+(re|e) place/)).toBeVisible({ timeout: 15_000 });
+
+  await board.getByRole('button', { name: 'Choisir mon surnom' }).click();
+  const field = board.getByLabel('Votre surnom');
+  const keep = board.getByRole('button', { name: 'Garder ce surnom' });
+  await field.fill('Baobab');
+  await keep.click();
+  await expect(board.getByText('Une autre personne a déjà ce surnom.')).toBeVisible();
+  await field.fill('Étoile du Sahel');
+  await keep.click();
+  await expect(board.getByRole('button', { name: 'Changer mon surnom' })).toBeVisible();
+  await expect(board.getByText('Étoile du Sahel')).toBeVisible();
+  expect(server.nickname).toBe('Étoile du Sahel');
+});
+
+test('phrase validée en bas de page : la suivante s’ouvre en haut', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  const server = await fakeServer(page);
+  Object.assign(server, { consent: { consentement_id: 1 }, profile: {}, tutorial: true });
+  await page.goto(`/i/${TOKEN}`);
+  await welcome(page);
+  await recordSentence(page);
+  await expect(page.getByText('Phrase du lot numéro 2.')).toBeInViewport();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(2);
 });

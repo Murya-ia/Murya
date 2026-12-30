@@ -195,13 +195,19 @@
         top: 268px;
         background: #fff;
         border-radius: 40px;
-        padding: 40px 30px;
-        font-size: 52px;
+        padding: 34px 24px 32px;
+        font-size: 46px;
         line-height: 1.25;
         font-weight: 800;
         text-align: center;
         border: 2px solid #e1e7e2;
         box-shadow: 0 24px 44px -26px rgba(16, 40, 24, 0.4);
+      }
+      .phrase small {
+        display: block;
+        margin-bottom: 12px;
+        font-size: 30px;
+        color: #b45309;
       }
       .micro {
         position: absolute;
@@ -318,15 +324,17 @@
       const D = window.DUREES;
       const PAD_BEFORE = 0.6,
         PAD_AFTER = 0.9;
+      // La consigne de l'app, au-dessus de chaque phrase : on la dit dans sa langue, on ne la lit pas.
+      const CONSIGNE = '<small>Dites dans votre langue :</small>';
       const TEXTS = {
         s1: 'Bienvenue sur Murya. Avec votre voix, vous aidez à créer une intelligence artificielle qui comprend les langues locales africaines.',
-        s2: "C'est simple : l'application vous montre une phrase, et vous la lisez à voix haute.",
+        s2: "C'est simple : l'application vous montre une phrase. Vous la dites dans votre langue.",
         s3: "D'abord, installez-vous dans un endroit calme : pas de télévision, pas de moto, pas de foule.",
         s4: 'Tenez le téléphone à une main de votre bouche. Pas trop près, pas trop loin.',
-        s5: 'Touchez le bouton pour enregistrer. Attendez une seconde. Puis lisez la phrase, normalement.',
+        s5: 'Touchez le bouton pour enregistrer. Attendez une seconde. Puis parlez, comme tous les jours.',
         s6: 'Quand vous avez fini, touchez encore le bouton. Réécoutez, recommencez, ou validez.',
         s7: 'Pas de réseau ? Pas de souci. Vos enregistrements partent tout seuls quand le réseau revient.',
-        s8: 'Une phrase trop difficile ? Touchez « Je n’arrive pas à lire ».',
+        s8: 'Une phrase trop difficile ? Touchez &laquo;&nbsp;Passer cette phrase&nbsp;&raquo;.',
         s9: 'Merci pour votre aide. Chaque voix compte.',
       };
       const scenes = [];
@@ -361,14 +369,14 @@
     </div>`;
         caption(p, TEXTS.s1);
       }
-      // Scène 2 — le principe : une phrase à lire
+      // Scène 2 — le principe : une phrase à dire dans sa langue
       {
         const p = planOf.s2;
         p.innerHTML = `
     <div class="etiquette">Le principe</div>
     <div class="titre">Une phrase. <span class="doux">Votre voix.</span></div>
     <div class="telephone" id="s2-tel"><div class="ecran">${mini}${tient('pret')}
-      <div class="phrase" id="s2-phrase">Ay ga koy habu suba.</div>
+      <div class="phrase" id="s2-phrase">${CONSIGNE}Je vais au marché demain.</div>
       <div id="s2-onde" style="position:absolute;left:60px;right:60px;top:600px;height:140px;display:flex;align-items:center;justify-content:center;gap:10px"></div>
     </div></div>`;
         const onde = p.querySelector('#s2-onde');
@@ -417,10 +425,10 @@
         const p = planOf.s5;
         p.innerHTML = `
     <div class="etiquette">Enregistrer</div>
-    <div class="titre" style="font-size:80px">Toucher, <span class="doux">attendre 1 s, lire.</span></div>
+    <div class="titre" style="font-size:80px">Toucher, <span class="doux">attendre 1 s, parler.</span></div>
     <div class="telephone"><div class="ecran">${mini}
       <div id="s5-g1">${tient('pret')}</div><div id="s5-g2">${tient('ecoute')}</div>
-      <div class="phrase">Ay ga koy habu suba.</div>
+      <div class="phrase">${CONSIGNE}Je vais au marché demain.</div>
       <div id="s5-onde" style="position:absolute;left:14px;right:14px;top:600px;height:110px;display:flex;align-items:center;justify-content:center;gap:9px"></div>
       <div class="micro" id="s5-micro"><svg width="90" height="90" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
       <svg id="s5-anneau" width="300" height="300" viewBox="0 0 300 300" style="position:absolute;left:50%;top:505px;margin-left:-150px"><circle cx="150" cy="150" r="138" fill="none" stroke="#c62828" stroke-width="12" stroke-linecap="round" stroke-dasharray="867" stroke-dashoffset="867" transform="rotate(-90 150 150)"/></svg>
@@ -442,7 +450,7 @@
     <div class="titre">Vous gardez <span class="doux">la main.</span></div>
     <div class="telephone"><div class="ecran">${mini}
       ${tient('bravo')}
-      <div class="phrase">Ay ga koy habu suba.</div>
+      <div class="phrase">${CONSIGNE}Je vais au marché demain.</div>
       <div id="s6-bien" style="position:absolute;left:20px;right:20px;top:488px;height:352px;padding:22px 26px;border-radius:44px;background:#d8eedf;color:#0b6b30;font:800 34px Titres;display:flex;gap:16px"><svg width="46" height="46" viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="24" fill="#0F8A3C"/><path d="m14 25 7 7 14-15" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>C'est bien !</div>
       <div class="bouton doux-b s6-b" style="top:568px;right:264px"><svg width="40" height="40" viewBox="0 0 24 24" fill="#0b7a34"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.7l-12-7.6A1 1 0 0 0 7 4.500Z"/></svg>Réécouter</div>
       <div class="bouton doux-b s6-b" style="top:568px;left:264px"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#0b7a34" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.600-5.900M20 3v4.500h-4.500"/></svg>Recommencer</div>
@@ -475,10 +483,10 @@
     <div class="titre">Pas de souci, <span class="doux">on passe.</span></div>
     <div class="telephone"><div class="ecran">${mini}
       ${tient('pret')}
-      <div class="phrase" id="s8-a">Wayboro di zanka cine.</div>
-      <div class="phrase" id="s8-b">Ay ga koy habu suba.</div>
+      <div class="phrase" id="s8-a">${CONSIGNE}La falaise s’effrite.</div>
+      <div class="phrase" id="s8-b">${CONSIGNE}Je vais au marché demain.</div>
       <div class="micro" style="top:520px;transform:scale(.86)"><svg width="90" height="90" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="#fff"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
-      <div class="bouton" id="s8-lien" style="top:736px;height:96px;border-radius:32px;border:2px solid #cfd9d0;background:#fff;color:#0b7a34;font-size:33px">Je n'arrive pas à lire</div>
+      <div class="bouton" id="s8-lien" style="top:736px;height:96px;border-radius:32px;border:2px solid #cfd9d0;background:#fff;color:#0b7a34;font-size:33px">Passer cette phrase</div>
       <div class="doigt" id="s8-doigt"></div>
     </div></div>`;
         caption(p, TEXTS.s8);

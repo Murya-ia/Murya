@@ -11,6 +11,7 @@ export function Choix<V extends string>({
   value,
   onChange,
   pilules = false,
+  manque = false,
 }: {
   name: string;
   title: string;
@@ -19,9 +20,11 @@ export function Choix<V extends string>({
   value: V | '';
   onChange: (value: V) => void;
   pilules?: boolean;
+  /** La réponse manque : la question se colore. */
+  manque?: boolean;
 }) {
   return (
-    <fieldset className={`choix-boutons${pilules ? ' pilules' : ''}`}>
+    <fieldset className={`choix-boutons${pilules ? ' pilules' : ''}${manque ? ' manque' : ''}`}>
       <legend>{title}</legend>
       <div className="choix-liste">
         {options.map((option) => (

@@ -349,8 +349,20 @@ async function layoutProblems(page: Page): Promise<string[]> {
       if (button.getBoundingClientRect().height < 44)
         problems.push(`${label(button)} : trop petit`);
     }
+    // « Tout accepter » est fixé en bas : la page défile dessous, et ne finit jamais cachée par lui.
+    const fixed = document.querySelector('.barre-fixe');
+    if (fixed) {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      const last = visible.filter((e) => !fixed.contains(e) && !e.contains(fixed));
+      const bottom = Math.max(...last.map((e) => e.getBoundingClientRect().bottom));
+      if (bottom > fixed.querySelector('button')!.getBoundingClientRect().top) {
+        problems.push('la fin de la page est cachée par le bouton fixe');
+      }
+      window.scrollTo(0, 0);
+    }
     for (const [i, a] of buttons.entries()) {
       for (const b of buttons.slice(i + 1)) {
+        if (fixed && fixed.contains(a) !== fixed.contains(b)) continue;
         const [p, q] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
         const apart =
           p.right + 4 <= q.left ||
@@ -364,8 +376,21 @@ async function layoutProblems(page: Page): Promise<string[]> {
   });
 }
 
+/** Un message, une carte arrivent en glissant : on ne mesure qu'une fois tout à sa place. */
+async function settled(page: Page) {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ).then(() => undefined),
+  );
+}
+
 /** Contrôle l'écran affiché sur toutes les tailles, puis avec le texte agrandi de moitié. */
 async function checkScreen(page: Page, screen: string) {
+  await settled(page);
   // Chaque téléphone a sa police : on contrôle celle de la machine, puis une police très large
   // (Verdana sur Windows, DejaVu sur Linux).
   for (const police of ['', 'Verdana, "DejaVu Sans", sans-serif']) {
@@ -402,20 +427,32 @@ async function checkScreen(page: Page, screen: string) {
   }
 }
 
+/** La photo de la bienvenue arrive en fondu, un peu agrandie : on attend qu'elle soit posée. */
+async function photoReady(page: Page) {
+  await expect(page.locator('.photo img')).toHaveCSS('transform', 'none');
+  await expect(page.locator('.photo img')).toHaveCSS('opacity', '1');
+}
+
 test('tous les écrans tiennent sur tous les téléphones', async ({ page }) => {
   await fakeServer(page, { open: true });
   await page.goto('/g/k7mpq2x');
   await expect(page.getByRole('button', { name: 'Participer maintenant' })).toBeVisible();
-  // La photo arrive en fondu, un peu agrandie : on attend qu'elle soit posée.
-  await expect(page.locator('.photo img')).toHaveCSS('transform', 'none');
-  await expect(page.locator('.photo img')).toHaveCSS('opacity', '1');
+  await photoReady(page);
   await checkScreen(page, '1-accueil');
   await page.getByRole('button', { name: 'Participer maintenant' }).click();
   await expect(page.getByRole('heading', { name: 'Votre accord' })).toBeVisible();
   await checkScreen(page, '3-accord');
-  for (const box of await page.getByRole('checkbox').all()) await box.check();
+  // Le point le plus long.
+  for (let i = 1; i < 6; i++) {
+    await page.getByRole('button', { name: "J'accepte" }).click();
+    await expect(page.getByText(`${i + 1} / 8`)).toBeVisible();
+  }
+  await expect(page.locator('.carte-accord')).toHaveCSS('transform', 'none');
+  await checkScreen(page, '3-accord-long');
+  await page.getByRole('button', { name: 'Tout accepter' }).click();
+  await checkScreen(page, '3-accord-fin');
   await page.getByLabel('Votre nom').fill('Essai Tailles');
-  await page.getByRole('button', { name: /^J.accepte$/ }).click();
+  await page.getByRole('button', { name: 'Je donne mon accord' }).click();
 
   await expect(page.getByRole('heading', { name: 'Quelques questions' })).toBeVisible();
   await checkScreen(page, '4-fiche');
@@ -466,6 +503,11 @@ test('la question libre et l’écran de fin tiennent aussi sur tous les télép
   const finished = await fakeServer(page, { open: true });
   Object.assign(finished, ready, { confirmed: [{ phrase_id: 201 }, { phrase_id: 202 }] });
   await page.reload();
+  await expect(page.getByText('Il vous reste')).toHaveCount(0);
+  await photoReady(page);
+  await checkScreen(page, '2-retour');
+  await welcome(page);
   await expect(page.getByRole('link', { name: 'Inviter sur WhatsApp' })).toBeVisible();
+  await page.getByRole('button', { name: 'Choisir mon surnom' }).click();
   await checkScreen(page, '9-fin');
 });

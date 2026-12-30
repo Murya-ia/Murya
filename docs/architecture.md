@@ -207,6 +207,10 @@ Tous les textes de phrases sont normalisés en Unicode **NFC** (contrôlé par l
 | 25/12/2026 | **Aide à l'écriture** : essai sur un corpus public (`facebook/omnilingual-asr-corpus`, zarma, 12 audios) avec le modèle CTC 1B : 26,3 % de lettres fausses quand l'audio est coupé en morceaux de 4 à 8 s, 74 % en morceaux de 30 s. D'où la coupe aux silences. La proposition ne remplit pas la case toute seule, et l'enregistrer sans rien changer demande une confirmation : un texte faux validé trop vite abîmerait les données. |
 | 29/12/2026 | **Le mélange avec le français est normal** : un mot français n'est jamais corrigé ni signalé ; marques `[fr]`, `[inaudible]`, `[bruit]`, `[rire]` ; l'export donne le texte avec et sans marques. À l'écoute, Entrée enregistre le texte tapé, plus le texte proposé. |
 | 29/12/2026 | **Dictionnaire commun** fait de recueils libres (licences vérifiées), pour proposer une seule écriture par mot. L'équipe le complète en transcrivant, dans la table des mots décidés qui existait déjà : une seule liste, pas deux. La sorte du mot et son équivalent français sont dans la note, et l'export en fait `dictionnaire.csv`. |
+| 29/12/2026 | **Un mot s'ajoute de partout** : Écoute (fiche vide ou mot touché), Textes validés, essai des règles. Les mots français écrits au son sont montrés à part, avec leur écriture ; rien n'est remplacé sans un geste de la personne. |
+| 30/12/2026 | **Classement des participants** (`voice_ranking`) : semaine ou depuis le début, groupe ou tout le monde. Pour l'honneur : la participation est bénévole. Jamais le vrai nom : « Voix anonyme », ou un surnom choisi (`prive.nicknames`), refusé si c'est le nom donné, et que l'équipe peut masquer. |
+| 30/12/2026 | **La page de bienvenue ouvre chaque visite** (plus de 30 minutes sans regarder la page = nouvelle visite), avec « Continuer », ce qu'il reste à faire, et le rappel de l'accord s'il est dû. |
+| 30/12/2026 | **Accord présenté carte par carte**, avec « Tout accepter » toujours à l'écran. Le texte des points vient de la base, mot pour mot ; seuls le dessin et le titre de chaque carte sont dans l'appli. Une dernière page rappelle tous les points acceptés avant « Je donne mon accord ». |
 
 ### Questions encore ouvertes
 
@@ -218,13 +222,14 @@ Tous les textes de phrases sont normalisés en Unicode **NFC** (contrôlé par l
 
 ## Consentement
 
-1. **Première visite** : consentement complet (spec §3.2) — texte versionné, bouton « Écouter »,
-   une case par point, « J'accepte » actif seulement quand tout est coché. Enregistré dans `consents`.
-2. **Chaque retour pour enregistrer** : écran de rappel court, avec bouton « Écouter »
-   (audio pré-enregistré par langue), qui rappelle ce à quoi la voix a consenti et comment se
-   retirer. Bouton « Je continue ». L'heure de confirmation est enregistrée.
+1. **Première visite** : consentement complet (spec §3.2) — texte versionné, une carte par
+   point (« J'accepte »), ou « Tout accepter » ; puis une page qui les rappelle tous, le nom, et
+   « Je donne mon accord ». Enregistré dans `consents` à ce moment-là seulement.
+2. **Chaque retour pour enregistrer** : rappel court sur la page de bienvenue, avec bouton
+   « Écouter » (audio pré-enregistré par langue), qui rappelle ce à quoi la voix a consenti et comment se
+   retirer. Bouton « Continuer ». L'heure de confirmation est enregistrée.
    - « Retour » = ouverture de l'app après plus d'une heure sans activité (réglage
-     `consent_reminder_hours`), pour ne pas réafficher l'écran après un simple rechargement.
+     `consent_reminder_hours`), pour ne pas répéter le rappel après un simple rechargement.
    - Le texte et l'audio du rappel font partie de la version du consentement
      (`texts.<langue>.rappel`, `audio_keys.<langue>.rappel`) : modifier le rappel = nouvelle version.
 3. **Nouvelle version publiée** : au retour suivant, la voix voit le consentement complet de la
@@ -266,15 +271,17 @@ majuscules et ponctuation de la phrase française, puis la liste de ce qu'une pe
 regarder.
 
 **Un mot français n'est pas une faute** (les gens mélangent leur langue et le français) : les règles
-n'y touchent jamais et ne le signalent pas. Il est reconnu de trois façons :
+n'y touchent jamais et ne le signalent pas. Il est reconnu de quatre façons :
 
 1. l'équipe l'a marqué `[fr]…[/fr]` (`packages/commun/src/marques.ts`) : même un mot décidé ne le
    change pas ;
 2. il est dans la phrase française affichée ;
-3. il est dans `mots-francais.json` (environ 2 500 mots, choisis à la main) ou
+3. il est dans `mots-francais.json` (environ 2 800 mots, choisis à la main) ou
    `mots-francais-courants.json` (environ 26 600 mots de Lexique, sans ceux qui ressemblent à un mot
    zarma), avec les pluriels, les formes des verbes en « -er », et les terminaisons zarma
-   (« voisino »).
+   (« voisino », et « routo » pour un nom court choisi à la main) ;
+4. l'équipe l'a ajouté comme « mot français », ou comme origine d'un mot modifié : il est reconnu
+   tel quel et avec une terminaison (« whatsappo »).
 
 Un mot inconnu qui a l'air français (`semble_francais` : « v », « x », « ch », « è »…) reste aussi
 comme il est, mais une personne le regarde. À l'export, `texte` n'a pas de marques, `texte_balises`
@@ -287,8 +294,18 @@ règles, pour que tout le monde écrive le même mot de la même façon :
 - même son qu'un seul mot connu, bien plus courant (« kwara » → « kwaara ») : écriture proposée ;
 - dans le doute : jusqu'à trois mots proches, à toucher. Seul le texte proposé par l'IA prend le
   premier tout seul, car une personne l'écoute et le corrige de toute façon ;
+- **un mot français écrit au son** (`emprunts.ts`) : « kwizino » est lu à voix haute, comme les mots
+  français (`lecture.ts`), et les deux sons sont comparés, avec et sans terminaison. Plus le mot
+  français est rare, plus il faut de lettres ; un mot de la phrase française affichée passe en
+  premier. Un mot zarma au même son passe avant tout, et c'est toujours une proposition ;
 - l'export n'utilise pas ce dictionnaire : un mot inconnu peut être un vrai mot d'un village. Il
   applique seulement les règles et les mots décidés.
+
+Mesures du 29/12/2026, sur des listes de mots faites pour cela : 277 mots français courants sur 279
+reconnus tels quels, 73 sur 79 avec une terminaison, 92 sur 125 écrits au son reconnus ou proposés.
+Sur 4 742 mots zarma que le dictionnaire n'a pas (recueils publics), 119 sont rapprochés du
+français, souvent à raison (« dimanchi »). Les listes se préparent par petits morceaux pendant
+l'écoute (`prepareWords`), pour qu'un téléphone modeste ne bloque pas pendant la saisie.
 
 `scripts/dictionnaire.py` le fabrique à partir de recueils libres. Seuls des mots et leur fréquence
 en sortent, aucune phrase, et aucune donnée de Murya n'y entre :
@@ -316,6 +333,9 @@ base **avant** l'espace équipe : sinon, l'ajout d'un mot est refusé aux vérif
 - **Ajouter ou changer une règle** : modifier `orthographe.json`, compléter les exemples dans
   `orthographe.cas.json` (lus par les tests des deux programmes), puis lancer `npm test` et
   `pytest`.
+- **Ajouter un mot français pour tout le monde** : l'écrire dans son groupe, dans
+  `mots-francais.json`. Les groupes de `sans_terminaison` (verbes, petits mots…) ne prennent pas les
+  terminaisons zarma. Ne pas y mettre un mot qui ressemble à du zarma.
 - **« ng » n'est pas toujours une faute** : l'arrêté écrit « ng » devant une voyelle (`zangu`) et
   « ŋ » à la fin d'une syllabe ou devant une consonne. La règle suit cette différence.
 - **Vérifié** le 29/12/2026 : les deux programmes donnent le même résultat sur 26 473 textes, dont

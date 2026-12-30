@@ -259,6 +259,26 @@ voice.post('/sauter', async (c) => {
   return c.json({ ok: true });
 });
 
+/** Classement des voix, avec les surnoms choisis (jamais les noms). */
+voice.get('/classement', async (c) =>
+  c.json(await rpc(c.env, 'voice_ranking', { p_token_hash: c.get('tokenHash') })),
+);
+
+/** Lettres de toutes les langues, chiffres, espaces, apostrophes, traits d'union et points. */
+const NICKNAME_RE = /^[\p{L}\p{M}\p{N} '’ʼ.-]*$/u;
+
+/** Choisir son surnom ; vide : redevenir anonyme. Les autres règles sont dans la base. */
+voice.post('/surnom', async (c) => {
+  const body = await readBody(c.req.raw);
+  if (typeof body.surnom !== 'string' || body.surnom.length > 100) throw new BadRequest();
+  if (!NICKNAME_RE.test(body.surnom)) return c.json({ erreur: 'surnom_invalide' }, 400);
+  await rpc(c.env, 'voice_set_nickname', {
+    p_token_hash: c.get('tokenHash'),
+    p_nickname: body.surnom,
+  });
+  return c.json({ ok: true });
+});
+
 /** Jeton d'envoi : signature de (voix, enregistrement, clé du fichier). */
 function uploadTicket(env: Env, tokenHash: string, recordingId: string, key: string) {
   return hmacHex(env.SUPABASE_SECRET_KEY, 'envois', `${tokenHash}:${recordingId}:${key}`);

@@ -188,6 +188,49 @@ describe('« Encore 20 phrases »', () => {
   });
 });
 
+describe('classement et surnom', () => {
+  it('renvoie le classement de la base tel quel', async () => {
+    const reply = { surnom: null, masque: false, tableaux: {} };
+    replies.voice_ranking = { body: reply };
+    const res = await request('GET', '/voix/classement');
+    expect(await res.json()).toEqual(reply);
+    expect(calls).toEqual([
+      { fn: 'voice_ranking', args: { p_token_hash: await sha256Hex(TOKEN) } },
+    ]);
+  });
+
+  it('garde un surnom, dans toutes les écritures ; vide : redevenir anonyme', async () => {
+    for (const surnom of ['Gazelle du Nord', 'Ɓaaba-26', 'محمد', '']) {
+      const res = await request('POST', '/voix/surnom', { surnom });
+      expect(res.status, surnom).toBe(200);
+    }
+    expect(calls.map((c) => c.args.p_nickname)).toEqual([
+      'Gazelle du Nord',
+      'Ɓaaba-26',
+      'محمد',
+      '',
+    ]);
+  });
+
+  it('refuse les symboles et les textes trop longs, sans appeler la base', async () => {
+    for (const surnom of ['<b>Ali</b>', 'ali@exemple', '😀😀', 'a\nb']) {
+      const res = await request('POST', '/voix/surnom', { surnom });
+      expect(await res.json(), surnom).toEqual({ erreur: 'surnom_invalide' });
+    }
+    for (const surnom of [12, null, 'a'.repeat(101)]) {
+      expect((await request('POST', '/voix/surnom', { surnom })).status).toBe(400);
+    }
+    expect(calls).toEqual([]);
+  });
+
+  it('dit qu’un surnom est déjà pris', async () => {
+    replies.voice_set_nickname = { status: 400, body: { code: 'P0001', message: 'surnom_pris' } };
+    const res = await request('POST', '/voix/surnom', { surnom: 'Baobab' });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ erreur: 'surnom_pris' });
+  });
+});
+
 describe('envoi des audios', () => {
   it('prépare un envoi : URL signée vers R2 pour la clé fixée par la base', async () => {
     replies.voice_prepare_upload = { body: { cle: KEY, prise: 1, statut: 'en_envoi' } };

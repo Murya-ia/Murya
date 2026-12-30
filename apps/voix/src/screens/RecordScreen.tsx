@@ -8,7 +8,7 @@
 //     l'envoi se fait en arrière-plan (file d'envoi), pendant que la gazelle encourage ;
 //   - pause conseillée toutes les 50 phrases.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   amplify,
   analyzeSamples,
@@ -30,7 +30,7 @@ import { resample } from '../audio/resample';
 import { useReplay } from '../audio/useReplay';
 import type { Api } from '../data/api';
 import type { UploadQueue } from '../data/queue';
-import { isOffline, type Sentence, type Session } from '../data/session';
+import { cache, isOffline, type Sentence, type Session } from '../data/session';
 import { useT, type TextKey } from '../i18n/i18n';
 import { inLanguage } from '../i18n/langues';
 import { hostApp, iphoneBrowser, isChrome, phoneKind } from '../phone';
@@ -42,6 +42,7 @@ import { Mascotte, type HumeurMascotte } from '../ui/Mascotte';
 import { ModelButton } from '../ui/ModelButton';
 import { OpenElsewhere } from '../ui/OpenElsewhere';
 import { Pastille } from '../ui/Pastille';
+import { useGlideToTop } from '../ui/useScrollToTop';
 import { vibrate } from '../ui/press';
 import { QuestionImage } from '../ui/QuestionImage';
 import { Remaining } from '../ui/Remaining';
@@ -116,6 +117,7 @@ export function RecordScreen({
     // queuePending : la file d'envoi se recharge depuis le téléphone après le premier affichage.
   }, [sentences, localDone, queue, token, queuePending]);
   const current = useMemo(() => sentences.find((s) => !done.has(s.id)), [sentences, done]);
+  useGlideToTop(current?.id);
   const maxSeconds = current?.duree_max_s ?? settings.duree_max_s ?? 20;
 
   const [phase, setPhase] = useState<Phase>('pret');
@@ -138,8 +140,8 @@ export function RecordScreen({
   const startedAt = useRef(0);
   const replay = useReplay(take?.url, releaseMicrophone);
 
-  // Tout est fait : on prévient l'écran parent.
-  useEffect(() => {
+  // Tout est fait : on prévient l'écran parent, avant d'afficher quoi que ce soit (pas d'écran vide).
+  useLayoutEffect(() => {
     if (!current && phase !== 'pause') onFinished();
   }, [current, phase, onFinished]);
 
@@ -320,6 +322,7 @@ export function RecordScreen({
     if (!current) return;
     try {
       await api.post('/voix/sauter', { phrase_id: current.id });
+      cache.markDone(token, current.id, 'sautee');
       next(current.id, validatedHere);
     } catch (error) {
       setSkipError(isOffline(error) ? t('enregistrement.sauter_hors_ligne') : t('erreur.interne'));
@@ -535,7 +538,13 @@ export function RecordScreen({
         {mode === 'lot' && (
           <button className="lien" onClick={() => void skip()}>
             <Icon name="passer" size={20} />
-            {t(isFree ? 'libre.passer' : 'enregistrement.ne_peux_pas_lire')}
+            {t(
+              isFree
+                ? 'libre.passer'
+                : isPrompt
+                  ? 'enregistrement.passer'
+                  : 'enregistrement.ne_peux_pas_lire',
+            )}
           </button>
         )}
         <KeepPlaceToggle token={token} />

@@ -24,15 +24,52 @@ const QUESTION = {
 const IMAGE = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="700">
   <rect width="1000" height="700" fill="#E3B27C"/><circle cx="500" cy="350" r="200" fill="#113D2F"/></svg>`;
 
-/** Accès ouvert : séries de deux phrases, pour un essai court. */
+/** Accès ouvert : séries de deux phrases en français, à dire dans sa langue (essai court). */
 const SERIES = [
   [201, 202],
   [203, 204],
 ].map((ids) =>
-  ids.map((id) => ({ id, code: `S${id}`, texte: `Phrase de série ${id}.`, version: 1 })),
+  ids.map((id) => ({
+    id,
+    code: `S${id}`,
+    texte: `Phrase de série ${id}.`,
+    version: 1,
+    mode: 'traduction_orale',
+  })),
 );
 
+/** Les points du vrai accord zarma (supabase/seed/consentement_dje.sql) : leur longueur compte. */
+export const CONSENT_POINTS = {
+  enregistrement: "J'accepte d'enregistrer ma voix pour aider à créer des outils en zarma.",
+  entrainement_ia:
+    "J'accepte que mes enregistrements servent à entraîner des intelligences artificielles (des programmes qui apprennent à comprendre et parler le zarma).",
+  usage_commercial:
+    "J'accepte que mes enregistrements soient utilisés à des fins commerciales : Murya peut les vendre ou les licencier à des entreprises.",
+  cession:
+    "Je donne mes enregistrements à Murya. Murya en devient le propriétaire et peut les utiliser, les copier et les confier à d'autres, partout, sans limite de durée.",
+  benevolat:
+    'Je participe bénévolement : je comprends que je ne reçois aucune rémunération pour mes enregistrements.',
+  retrait:
+    "Je peux demander à tout moment que Murya arrête d'utiliser mes enregistrements et les efface. Je comprends que des copies déjà remises à un client avant ma demande peuvent ne pas pouvoir être rappelées.",
+  donnees_personnelles:
+    "Je comprends que mon nom et mon téléphone sont gardés à part, ne sont jamais vendus, et servent seulement à l'équipe pour me contacter.",
+  majeur: "J'ai 18 ans ou plus.",
+};
+
+/** Les autres personnes du classement : surnom, phrases de la semaine, phrases en tout. */
+const OTHERS: [string | null, number, number][] = [
+  ['Gazelle du Nord', 214, 640],
+  ['Baobab', 180, 402],
+  [null, 96, 1250],
+  ['Étoile de Dosso', 41, 41],
+  ['La voix de Gaya', 20, 380],
+  ['Petit frère', 3, 88],
+  [null, 1, 12],
+];
+
 export interface Server {
+  /** Surnom choisi pour le classement. */
+  nickname: string | null;
   /** Séries de deux phrases (accès ouvert) au lieu du lot ; `current` : série en cours. */
   series: { current: number } | null;
   registrations: Record<string, unknown>[];
@@ -41,6 +78,8 @@ export interface Server {
   consent: Record<string, unknown> | null;
   profile: Record<string, unknown> | null;
   tutorial: boolean;
+  /** Vrai : la personne revient après une pause, l'accord est rappelé. */
+  reminder: boolean;
   deposits: string[];
   /** Fichiers WAV reçus, tels que l'appli les a envoyés. */
   files: Buffer[];
@@ -53,12 +92,14 @@ export async function fakeServer(
   options: { open?: boolean; question?: boolean } = {},
 ): Promise<Server> {
   const server: Server = {
+    nickname: null,
     series: options.open ? { current: 1 } : null,
     registrations: [],
     consentVersion: 1,
     consent: null,
     profile: null,
     tutorial: false,
+    reminder: false,
     deposits: [],
     files: [],
     confirmed: [],
@@ -127,6 +168,33 @@ export async function fakeServer(
       };
     };
 
+    // Classement, comme la fonction SQL `voice_ranking`.
+    const board = (column: 1 | 2, others = OTHERS) => {
+      const all = [...others.map((o) => ({ surnom: o[0], phrases: o[column], moi: false }))];
+      if (recorded.size > 0) {
+        all.push({ surnom: server.nickname, phrases: recorded.size, moi: true });
+      }
+      all.sort((a, b) => b.phrases - a.phrases || Number(b.moi) - Number(a.moi));
+      const places = all.map((p) => ({
+        ...p,
+        rang: 1 + all.filter((x) => x.phrases > p.phrases).length,
+      }));
+      const me = places.find((p) => p.moi);
+      const above = me && places.filter((p) => p.phrases > me.phrases).pop();
+      return {
+        participants: places.length,
+        premiers: places.slice(0, 10),
+        moi: me
+          ? {
+              rang: me.rang,
+              phrases: me.phrases,
+              manque: above ? above.phrases - me.phrases + 1 : null,
+              devant: above?.surnom ?? null,
+            }
+          : null,
+      };
+    };
+
     // Accord changé depuis la dernière fois : le serveur refuse tout, sauf de l'accepter.
     const consentGiven = server.consent?.consentement_id === server.consentVersion;
     if (!consentGiven && ['/voix/phrases', '/voix/encore', '/voix/envoi/preparer'].includes(path)) {
@@ -148,12 +216,9 @@ export async function fakeServer(
           consentement: {
             id: server.consentVersion,
             version: server.consentVersion,
-            points: ['enregistrement', 'majeur'],
+            points: Object.keys(CONSENT_POINTS),
             textes: {
-              fr: {
-                intro: 'Accord de test.',
-                points: { enregistrement: 'J’accepte d’être enregistré.', majeur: 'J’ai 18 ans.' },
-              },
+              fr: { intro: 'Accord de test.', points: CONSENT_POINTS },
             },
             audios: {},
           },
@@ -162,7 +227,7 @@ export async function fakeServer(
             numero: 'V042',
             statut: recorded.size > 0 ? 'active' : 'inscrite',
             consentement_a_jour: consentGiven,
-            rappel_requis: false,
+            rappel_requis: server.reminder,
             fiche_remplie: server.profile !== null,
             tutoriel_vu: server.tutorial,
             principale: false,
@@ -170,6 +235,9 @@ export async function fakeServer(
         });
       case '/voix/consentement':
         server.consent = body;
+        return json(route, { ok: true });
+      case '/voix/rappel':
+        server.reminder = false;
         return json(route, { ok: true });
       case '/voix/fiche':
         server.profile = body;
@@ -187,6 +255,19 @@ export async function fakeServer(
             enregistree: recorded.has(s.id),
           })),
         });
+      case '/voix/classement':
+        return json(route, {
+          surnom: server.nickname,
+          masque: false,
+          tableaux: {
+            semaine: { tous: board(1), groupe: board(1, OTHERS.slice(4)) },
+            total: { tous: board(2), groupe: board(2, OTHERS.slice(4)) },
+          },
+        });
+      case '/voix/surnom':
+        if (body?.surnom === 'Baobab') return json(route, { erreur: 'surnom_pris' }, 409);
+        server.nickname = (body?.surnom as string) || null;
+        return json(route, { ok: true });
       case '/voix/image/901':
         return json(route, { url: 'https://r2.essai/questions/901.svg' });
       case '/voix/envoi/preparer':
@@ -226,6 +307,13 @@ export async function recordSentence(page: Page) {
     if (await anyway.isVisible()) return anyway.click();
   }
   throw new Error('enregistrement refusé à chaque essai');
+}
+
+/** L'accord : tous les points d'un coup, le nom (la première fois), puis « Je donne mon accord ». */
+export async function consent(page: Page, name?: string) {
+  await page.getByRole('button', { name: 'Tout accepter' }).click();
+  if (name) await page.getByLabel('Votre nom').fill(name);
+  await page.getByRole('button', { name: 'Je donne mon accord' }).click();
 }
 
 /** Première arrivée par un lien personnel : la page de bienvenue, en français. */

@@ -159,6 +159,22 @@ export const cache = {
     return known ? data : { ...data, etape: 'lot' };
   },
   saveSentences: (s: Sentences) => write(KEYS.sentences, JSON.stringify(s)),
+  /**
+   * Phrase reçue par le serveur, ou passée : on le note dans la dernière réponse connue. Sinon, la
+   * personne qui revient sans réseau la verrait encore dans ce qu'il lui reste, et la redirait.
+   */
+  markDone(token: string, id: number, as: 'enregistree' | 'sautee' = 'enregistree') {
+    const data = cache.sentences();
+    if (!data || readToken() !== token) return;
+    const mark = (p: Sentence) => (p.id === id ? { ...p, [as]: true } : p);
+    const counts = as === 'enregistree' && data.phrases.some((p) => p.id === id && !p.enregistree);
+    cache.saveSentences({
+      ...data,
+      phrases: data.phrases.map(mark),
+      a_refaire: data.a_refaire?.map(mark),
+      total: data.total === undefined ? undefined : data.total + Number(counts),
+    });
+  },
 };
 
 /**

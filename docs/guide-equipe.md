@@ -78,6 +78,14 @@ avant d'enregistrer.
 Chaque personne qui touche ce lien a sa propre participation : elle choisit la langue de
 l'écran, donne son accord, répond à quelques questions, regarde le tutoriel, puis enregistre tout
 de suite sa première série. En haut de l'écran, elle voit toujours combien de phrases il lui reste.
+
+L'accord se lit carte par carte, avec **« J'accepte »**. **« Tout accepter »**, en bas de l'écran, va
+droit à la dernière page : elle rappelle tous les points et demande le nom. Rien n'est enregistré
+avant **« Je donne mon accord »**.
+
+À chaque visite, la même page de bienvenue s'ouvre. Pour qui a déjà commencé, le bouton dit
+**« Continuer »**, avec le nombre de phrases qui restent.
+
 À la fin d'une série, elle peut s'arrêter ou toucher **« Encore »** pour en recevoir une autre,
 autant de fois qu'elle veut.
 
@@ -140,6 +148,20 @@ et l'avancement. Les boutons du haut filtrent (« Liens personnels » cache les 
 par un lien de groupe ou par le lien public). Une personne venue par un lien ouvert n'apparaît
 qu'après avoir donné son accord. Une voix n'est jamais connue autrement que par son numéro dans
 les audios.
+
+**« Écouter »** est sur chaque ligne. **« Plus »** montre le reste : faire répéter, révoquer,
+identité, retirer la voix.
+
+### Onglet « Classement » (recruteurs et admins)
+
+À la fin d'une série, chaque participant voit sa place : **cette semaine** (elle repart de zéro
+chaque lundi) ou **depuis le début**, dans **son groupe** ou parmi **tout le monde**. Une phrase
+rejetée ne compte pas. C'est pour l'honneur : il n'y a rien à gagner.
+
+- Personne n'y voit de vrai nom. Un participant est « Voix anonyme » tant qu'il n'a pas choisi un
+  **surnom**, et il peut l'enlever quand il veut.
+- Un surnom gênant ? Dans cet onglet, touchez **« Masquer »** : il disparaît du classement, et la
+  personne peut en choisir un autre.
 
 ### Retrait d'une voix (droit à l'effacement)
 
@@ -212,7 +234,11 @@ changés en couleur : « irma tchi » devient « Ir ma ci ». Si elle vous va, t
 Les gens mélangent la langue et le français (« voisin », « porte », « fenêtre »). **Ce n'est pas une
 faute** : écrivez le mot qui est dit, comme en français, sans le remplacer.
 
-- Murya reconnaît les mots français courants et n'y touche jamais, ni à l'écran ni à l'export.
+- Murya reconnaît les mots français courants et n'y touche jamais, ni à l'écran ni à l'export. Elle
+  les reconnaît aussi **avec une terminaison** : « voisino », « cuisino », « routo ».
+- **« On dirait du français »** : vous avez écrit un mot comme vous l'entendez (« kwizino »,
+  « vwazin »). Murya montre l'écriture française en orange : « cuisino », « voisin ». Touchez-la : elle
+  remplace votre mot et le marque `[fr]`. C'est un autre mot ? Laissez-le, rien ne change.
 - **« Mot français [fr] »** : touchez un mot dans votre texte, puis ce bouton. Le mot devient
   `[fr]voisin[/fr]`. Touchez encore pour enlever la marque.
 - **« Les marquer [fr] »** marque d'un coup tous les mots français que Murya a reconnus.
@@ -226,10 +252,21 @@ Murya connaît environ 5 200 mots zarma et 26 000 mots français. Sous votre tex
 
 - c'est un de ces mots ? **Touchez-le** : il remplace le vôtre ;
 - votre mot est juste ? **Laissez-le.** Beaucoup de mots de tous les jours manquent encore ;
-- pour que Murya le connaisse, touchez **« + Ajouter »**. Vous
-  pouvez aussi toucher n'importe quel mot du texte, puis **« + Ajouter un mot »**.
+- pour que Murya le connaisse, touchez **« + Ajouter »**.
 
-Pour ajouter un mot : écrivez-le bien, dites ce que c'est, et donnez-le en français.
+Il y a plus de quatre mots ? Touchez **« Voir les autres »**.
+
+**On peut ajouter un mot à tout moment :**
+
+- dans **Écoute**, le bouton **« + Ajouter un mot »** est toujours là, en haut de la page, même sans
+  rien transcrire : il ouvre une fiche vide ;
+- pendant que vous écrivez, le même bouton est sous la case. Touchez d'abord un mot de votre texte,
+  il sera déjà dans la fiche ;
+- dans **Textes validés**, et dans **Phrases → Règles d'écriture** quand vous essayez une phrase,
+  touchez le mot que Murya ne connaît pas.
+
+Dans la fiche : écrivez bien le mot, dites ce que c'est, et donnez-le en français. Murya devine ce
+que c'est, et le mot français d'où il vient : changez si elle se trompe.
 
 | C'est un…            | Exemple                             | En français                     |
 | -------------------- | ----------------------------------- | ------------------------------- |
@@ -249,6 +286,10 @@ qualité et admins) : retrouvez un audio déjà validé par le numéro de sa phr
 réécoutez-le et corrigez son texte. L'enregistrement ne change pas ; la correction est dans
 l'export suivant.
 
+Dans **Textes validés**, **« À régler »** ne montre que les textes où il reste un mot que Murya ne
+connaît pas. Ajoutez le mot, ou corrigez le texte : la phrase est cochée, puis quitte la liste.
+**« Tous »** montre les 100 derniers textes validés.
+
 ## Phrases
 
 La liste des phrases, avec le nombre de lectures validées. Les admins et le responsable qualité
@@ -260,7 +301,7 @@ En bas de la page, **l'écriture de la langue** :
 
 - **Règles d'écriture** : celles de l'orthographe officielle, que Murya applique tout seul (« tch »
   devient « c », « ou » devient « u », « ng » en fin de syllabe devient « ŋ »…). Essayez-les avec
-  une phrase.
+  une phrase ; un mot inconnu s'ajoute au dictionnaire d'un geste.
 - **Mots décidés** : le dictionnaire de l'équipe. Ceux qui écoutent y ajoutent des mots ; seuls le
   responsable qualité et les admins peuvent en retirer. On y trouve les
   mots ajoutés en transcrivant ; on peut aussi en ajouter ici. Tapez la **bonne écriture**, puis

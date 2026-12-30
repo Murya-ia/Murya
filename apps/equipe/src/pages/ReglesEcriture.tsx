@@ -2,29 +2,50 @@
 // tout de suite avec une phrase, et les mots décidés par l'équipe. À l'écoute, Murya propose la
 // bonne écriture ; à l'export, elle est appliquée aux mots de la langue, jamais aux mots français.
 
-import { useMemo, useRef, useState, type FormEvent } from 'react';
-import { correctOrthography, orthographyRules, readNote, type Sorte } from '@murya/commun';
+import { useDeferredValue, useMemo, useRef, useState, type FormEvent } from 'react';
+import {
+  adviseText,
+  correctOrthography,
+  orthographyRules,
+  readNote,
+  type Sorte,
+} from '@murya/commun';
 import { ChoixSorte } from '../components/AjoutMot';
+import { MotsAAjouter } from '../components/MotsSignales';
 import { decideWord, replaced, useDecidedWords, type Decision } from '../lib/motsDecides';
 import { errorText, useTeam } from '../lib/team';
+
+/** Toujours la même liste vide, le temps que les mots décidés arrivent. */
+const NONE: Decision[] = [];
 
 export function ReglesEcriture() {
   const { decisions, reload } = useDecidedWords();
   return (
     <>
-      <OfficialRules decisions={decisions ?? []} />
+      <OfficialRules decisions={decisions ?? NONE} onDecided={reload} />
       <DecidedWords decisions={decisions} onChanged={() => void reload()} />
     </>
   );
 }
 
-function OfficialRules({ decisions }: { decisions: Decision[] }) {
+function OfficialRules({
+  decisions,
+  onDecided,
+}: {
+  decisions: Decision[];
+  onDecided: () => Promise<void>;
+}) {
   const { langue } = useTeam();
   const rules = useMemo(() => orthographyRules(langue.code), [langue.code]);
   const [text, setText] = useState('');
   const result = useMemo(
     () => correctOrthography(text, langue.code, { decisions }),
     [text, langue.code, decisions],
+  );
+  const settled = useDeferredValue(text);
+  const { inconnus, a_verifier } = useMemo(
+    () => adviseText(settled, langue.code, { decisions }),
+    [settled, langue.code, decisions],
   );
   const name = langue.name_fr.toLowerCase();
   if (rules.length === 0) return null;
@@ -57,13 +78,14 @@ function OfficialRules({ decisions }: { decisions: Decision[] }) {
             {result.francais.length > 0 && (
               <p>Mots français, gardés tels quels : {result.francais.join(', ')}</p>
             )}
-            {result.a_verifier.map((check) => (
+            {a_verifier.map((check) => (
               <p key={check} className="a-regarder">
                 {check.slice(0, 1).toUpperCase() + check.slice(1)}
               </p>
             ))}
           </div>
         )}
+        <MotsAAjouter inconnus={inconnus} decisions={decisions} onDecided={onDecided} />
       </div>
       <details className="mesures regles">
         <summary>Voir les {rules.length} règles</summary>
@@ -153,7 +175,9 @@ function DecidedWords({
     setFrancais(info.francais ?? '');
     setNote(info.reste);
     setError(null);
-    field.current?.focus();
+    // La case peut être loin au-dessus de la liste : on y va en douceur.
+    field.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    field.current?.focus({ preventScroll: true });
   }
 
   async function remove(decision: Decision) {

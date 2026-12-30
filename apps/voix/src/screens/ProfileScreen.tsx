@@ -1,12 +1,15 @@
-// Fiche de la voix (spec §3.3) : sexe, âge, région, langue maternelle, téléphone.
+// Fiche de la voix (spec §3.3) : sexe, âge, région, langue maternelle. Le modèle du téléphone part
+// avec, quand le navigateur le donne : on ne le demande pas à la personne.
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import type { Api } from '../data/api';
 import { useT, type TextKey } from '../i18n/i18n';
 import { Choix } from '../ui/Choix';
 import { EnTete } from '../ui/EnTete';
+import { phoneKind } from '../phone';
 import { ErrorMessage } from '../ui/ErrorMessage';
 import type { IconName } from '../ui/icons';
+import { useMissing } from '../ui/manque';
 import { Pastille } from '../ui/Pastille';
 
 const GENDERS = ['femme', 'homme', 'non_precise'] as const;
@@ -43,38 +46,36 @@ const LANGUAGES = [
   'autre',
 ] as const;
 
-/** Chrome sur Android peut donner le modèle du téléphone ; Safari ne le donne pas. */
-async function detectPhoneModel(): Promise<string> {
+/** Chrome sur Android peut donner le modèle du téléphone ; un iPhone dit seulement « iPhone ». */
+async function detectPhoneModel(): Promise<string | undefined> {
+  if (phoneKind() === 'iphone') return 'iPhone';
   const data = (
     navigator as Navigator & {
       userAgentData?: { getHighEntropyValues(h: string[]): Promise<{ model?: string }> };
     }
   ).userAgentData;
   try {
-    return (await data?.getHighEntropyValues(['model']))?.model ?? '';
+    return (await data?.getHighEntropyValues(['model']))?.model?.slice(0, 100) || undefined;
   } catch {
-    return '';
+    return undefined;
   }
 }
 
-export function ProfileScreen({ api, onDone }: { api: Api; onDone: () => void }) {
+export function ProfileScreen({ api, onDone }: { api: Api; onDone: () => Promise<void> }) {
   const t = useT();
   const [gender, setGender] = useState('');
   const [age, setAge] = useState('');
   const [region, setRegion] = useState('');
   const [motherTongue, setMotherTongue] = useState('');
-  const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
-  useEffect(() => {
-    void detectPhoneModel().then((model) => setPhone((current) => current || model));
-  }, []);
-
-  const complete = gender && age && region && motherTongue;
+  const missing = useMissing(Boolean(gender && age && region && motherTongue));
+  const empty = (value: string) => missing.tried && !value;
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (busy || !missing.check()) return;
     setBusy(true);
     setError(null);
     try {
@@ -83,20 +84,21 @@ export function ProfileScreen({ api, onDone }: { api: Api; onDone: () => void })
         tranche_age: age,
         region,
         langue_maternelle: motherTongue,
-        telephone: phone.trim() || undefined,
+        telephone: await detectPhoneModel(),
       });
-      onDone();
+      // Écran suivant, ou bouton de nouveau prêt si le réseau s'est coupé entre les deux.
+      await onDone();
     } catch (e) {
       setError(e);
-      setBusy(false);
     }
+    setBusy(false);
   }
 
   return (
     <main className="page">
       <EnTete titre={t('fiche.titre')} etape={2} />
       <p>{t('fiche.intro')}</p>
-      <form className="formulaire" onSubmit={(e) => void submit(e)}>
+      <form className="formulaire" ref={missing.form} noValidate onSubmit={(e) => void submit(e)}>
         <Choix
           name="sexe"
           title={t('fiche.sexe')}
@@ -107,6 +109,7 @@ export function ProfileScreen({ api, onDone }: { api: Api; onDone: () => void })
           }))}
           value={gender}
           onChange={setGender}
+          manque={empty(gender)}
         />
         <Choix
           name="age"
@@ -114,9 +117,10 @@ export function ProfileScreen({ api, onDone }: { api: Api; onDone: () => void })
           options={AGES.map((a) => ({ value: a, label: t(`fiche.age.${a}` as TextKey) }))}
           value={age}
           onChange={setAge}
+          manque={empty(age)}
         />
 
-        <div>
+        <div className={empty(region) ? 'manque' : ''}>
           <label htmlFor="region">{t('fiche.region')}</label>
           <select id="region" value={region} onChange={(e) => setRegion(e.target.value)}>
             <option value="">{t('fiche.choisir')}</option>
@@ -128,7 +132,7 @@ export function ProfileScreen({ api, onDone }: { api: Api; onDone: () => void })
           </select>
         </div>
 
-        <div>
+        <div className={empty(motherTongue) ? 'manque' : ''}>
           <label htmlFor="langue">{t('fiche.langue_maternelle')}</label>
           <select
             id="langue"
@@ -144,18 +148,13 @@ export function ProfileScreen({ api, onDone }: { api: Api; onDone: () => void })
           </select>
         </div>
 
-        <div>
-          <label htmlFor="telephone">{t('fiche.telephone')}</label>
-          <input
-            id="telephone"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            maxLength={100}
-          />
-        </div>
-
         <ErrorMessage error={error} />
-        <button type="submit" disabled={!complete || busy}>
+        {[gender, age, region, motherTongue].some(empty) && (
+          <p className="message alerte" role="status">
+            {t('fiche.manque')}
+          </p>
+        )}
+        <button type="submit" disabled={busy}>
           {t('fiche.enregistrer')} <Pastille />
         </button>
       </form>

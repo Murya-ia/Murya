@@ -12,7 +12,8 @@ import { useScrollToTop } from './ui/useScrollToTop';
 interface HomeProps {
   /** Code du lien de groupe ouvert (`/g/<code>`), sinon null : inscription libre. */
   groupCode: string | null;
-  onRegistered: (token: string, language: UiLanguage) => void;
+  /** Rend la main quand la suite est prête à s'afficher. */
+  onRegistered: (token: string, language: UiLanguage) => Promise<void>;
 }
 
 /**
@@ -49,7 +50,7 @@ function Welcome({
     try {
       const token = await selfRegister(group);
       saveLanguage(language);
-      onRegistered(token, language);
+      await onRegistered(token, language);
     } catch (e) {
       // Lien de groupe fermé ou mal recopié : on le dit, et le bouton inscrit librement.
       if (e instanceof ApiError && ['groupe_inconnu', 'groupe_ferme'].includes(e.code)) {

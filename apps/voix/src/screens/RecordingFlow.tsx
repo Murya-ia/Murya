@@ -16,12 +16,13 @@ import {
 } from '../data/session';
 import { useT } from '../i18n/i18n';
 import { useOnline } from '../ui/Banner';
+import { Classement } from '../ui/Classement';
 import { Confettis } from '../ui/Confettis';
 import { CountUp } from '../ui/CountUp';
 import { ErrorMessage } from '../ui/ErrorMessage';
 import { GroupProgress } from '../ui/GroupProgress';
 import { InviteSomeone } from '../ui/InviteSomeone';
-import { KeepPlace } from '../ui/KeepPlace';
+import { KeepPlaceToggle } from '../ui/KeepPlace';
 import { ListenButton } from '../ui/ListenButton';
 import { Collection } from '../ui/Objets';
 import { MessageScreen } from './MessageScreen';
@@ -200,6 +201,7 @@ export function RecordingFlow({
     }
     return (
       <EndScreen
+        api={api}
         total={recordedCount(data, queue.recordedSentenceIds(token))}
         next={principal ? undefined : data.encore}
         group={data.groupe}
@@ -218,9 +220,10 @@ export function RecordingFlow({
 
 /**
  * Série finie : on remercie, et la personne choisit. S'arrêter là, continuer (« Encore 20
- * phrases »), inviter un proche, ou garder sa place pour plus tard.
+ * phrases »), voir sa place, inviter un proche, ou garder la sienne pour plus tard.
  */
 function EndScreen({
+  api,
   total,
   next,
   group,
@@ -229,6 +232,7 @@ function EndScreen({
   token,
   onMore,
 }: {
+  api: Api;
   total: number;
   /** Taille de la série suivante ; 0 : plus rien à enregistrer ; absente : on n'en parle pas. */
   next: number | undefined;
@@ -277,10 +281,14 @@ function EndScreen({
       footer={
         <>
           <ErrorMessage error={error} />
+          {/* La voix principale (`next` absent) a ses séances : elle n'est pas dans le classement. */}
+          {next !== undefined && total > 0 && (
+            <Classement api={api} refresh={`${total}-${sending}`} />
+          )}
           {group && <GroupProgress group={group} />}
           {total > 0 && <Collection total={total} />}
           {invite && <InviteSomeone path={invite} />}
-          <KeepPlace token={token} />
+          <KeepPlaceToggle token={token} />
         </>
       }
     >

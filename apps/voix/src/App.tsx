@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { readLanguage, readToken, saveToken, TOKEN_RE } from './data/session';
+import { createApi } from './data/api';
+import { cache, readLanguage, readToken, saveToken, TOKEN_RE, type Session } from './data/session';
 import { Home } from './Home';
 import { LanguageProvider, type UiLanguage } from './i18n/i18n';
 import { canRecord, hostApp } from './phone';
@@ -28,7 +29,11 @@ function readAddress(): { token: string | null; groupCode: string | null } {
 }
 
 export function App() {
-  if (location.pathname.startsWith('/preuve')) return <ProofPage />;
+  // Essai du son sur de vrais téléphones, pour l'équipe : jamais dans l'appli publique (ce serait
+  // du poids en plus pour tout le monde). « npm run dev », ou « vite build --mode preuve ».
+  if (import.meta.env.MODE !== 'production' && location.pathname.startsWith('/preuve')) {
+    return <ProofPage />;
+  }
   return <Participation />;
 }
 
@@ -56,9 +61,13 @@ function Participation() {
   return (
     <Home
       groupCode={address.groupCode}
-      onRegistered={(created, chosen) => {
+      onRegistered={async (created, chosen) => {
         saveToken(created);
         history.replaceState(null, '', '/');
+        // La page de bienvenue reste affichée le temps que l'accord arrive.
+        await createApi(created)
+          .get<Session>('/voix/session')
+          .then(cache.saveSession, () => {});
         setLanguage(chosen);
         setToken(created);
       }}

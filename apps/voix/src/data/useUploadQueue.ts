@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, createApi } from './api';
 import { idb, requestPersistentStorage } from './db';
+import { cache } from './session';
 import { UploadQueue, type QueueState, type UploadItem, type UploadTransport } from './queue';
 
 const store = {
@@ -23,7 +24,10 @@ const transport: UploadTransport = {
       phrase_id: item.sentenceId,
       taille: item.wav.size,
     });
-    if (result.deja_recu) return {};
+    if (result.deja_recu) {
+      cache.markDone(item.token, item.sentenceId);
+      return {};
+    }
     const receipt: Record<string, string> = {};
     if (result.cle && result.jeton_envoi) {
       receipt.cle = result.cle;
@@ -44,14 +48,19 @@ const transport: UploadTransport = {
       throw new ApiError(response.status, `r2_${response.status}`);
     }
   },
-  confirm(item, receipt) {
-    return createApi(item.token).post('/voix/envoi/confirmer', {
-      ...receipt,
-      id: item.id,
-      phrase_id: item.sentenceId,
-      mesures: item.metrics,
-      micro: item.mic,
-    });
+  async confirm(item, receipt) {
+    const answer = await createApi(item.token).post<{ statut_voix?: string }>(
+      '/voix/envoi/confirmer',
+      {
+        ...receipt,
+        id: item.id,
+        phrase_id: item.sentenceId,
+        mesures: item.metrics,
+        micro: item.mic,
+      },
+    );
+    cache.markDone(item.token, item.sentenceId);
+    return answer;
   },
 };
 
