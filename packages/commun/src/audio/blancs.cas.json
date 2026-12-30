@@ -81,15 +81,59 @@
     "garde": [152, 317]
   },
   {
-    "cas": "un frottement lointain, bien plus faible que la voix",
+    "cas": "un petit frottement, bien plus faible que la voix",
     "trames": [
       [50, -70],
+      [8, -55],
+      [142, -70],
+      [80, -20],
+      [40, -70]
+    ],
+    "garde": [150, 320]
+  },
+  {
+    "cas": "un long bruit faible : gardé, ce sont peut-être des mots",
+    "trames": [
+      [60, -70],
       [25, -55],
       [125, -70],
       [80, -20],
       [40, -70]
     ],
-    "garde": [150, 320]
+    "garde": [10, 330]
+  },
+  {
+    "cas": "premier mot dix fois moins fort que la suite : gardé",
+    "trames": [
+      [200, -70],
+      [8, -42],
+      [100, -70],
+      [80, -20],
+      [150, -70]
+    ],
+    "garde": [150, 438]
+  },
+  {
+    "cas": "une toux bien plus forte que la voix : la phrase est gardée",
+    "trames": [
+      [200, -70],
+      [80, -41],
+      [100, -70],
+      [150, -8],
+      [200, -70]
+    ],
+    "garde": [150, 580]
+  },
+  {
+    "cas": "une moto passe avant une voix normale : la phrase est gardée",
+    "trames": [
+      [200, -70],
+      [150, -8],
+      [100, -70],
+      [80, -41],
+      [200, -70]
+    ],
+    "garde": [150, 580]
   },
   {
     "cas": "une syllabe seule",

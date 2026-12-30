@@ -18,9 +18,9 @@ import numpy as np
 
 FRAME_MS = 20
 # Durées, en trames de 20 ms.
-MARGIN, MIN_VOICE, MIN_MARGIN, CALM_EDGE, MAX_SHIFT = 50, 5, 5, 12, 25
+MARGIN, MIN_VOICE, MIN_MARGIN, CALM_EDGE, MAX_SHIFT, MAX_LOST = 50, 5, 5, 12, 25, 10
 # Niveaux, en dB.
-ABOVE_NOISE, MIN_DBFS, BELOW_LOUD, MIN_CONTRAST = 10, -65, 20, 15
+ABOVE_NOISE, MIN_DBFS, BELOW_LOUD, MIN_CONTRAST = 10, -65, 28, 15
 
 
 def _percentile(values: np.ndarray, p: float) -> float:
@@ -64,6 +64,12 @@ def kept_frames(levels: np.ndarray) -> tuple[int, int]:
     if voice is None:
         return 0, count
     first, last = voice
+    # Trop de sons, même faibles, dans ce qu'on allait retirer : peut-être des mots. On les garde.
+    widest = _voice(levels, audible) or voice
+    if (levels[: max(0, first - MARGIN)] >= audible).sum() > MAX_LOST:
+        first = widest[0]
+    if (levels[last + MARGIN :] >= audible).sum() > MAX_LOST:
+        last = widest[1]
     while first > 0 and levels[first - 1] >= audible:
         first -= 1
     while last < count and levels[last] >= audible:

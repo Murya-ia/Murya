@@ -18,6 +18,9 @@ const MIN_MARGIN = 100 / FRAME_MS;
 /** L'audio ne commence ni ne finit sur un choc : la coupe se déplace, d'une demi-seconde au plus. */
 const CALM_EDGE = 240 / FRAME_MS;
 const MAX_SHIFT = 500 / FRAME_MS;
+/** On ne retire pas plus de sons que cela, même faibles : assez pour les chocs du doigt, trop peu
+ * pour un mot (une voix normale paraît faible à côté d'une toux ou d'une moto). */
+const MAX_LOST = 200 / FRAME_MS;
 
 // Niveaux, en dB.
 /** Un son dépasse le bruit de fond d'au moins cela : plus sensible que la vérification « on vous
@@ -25,8 +28,8 @@ const MAX_SHIFT = 500 / FRAME_MS;
 const ABOVE_NOISE = 10;
 /** …et il dépasse ce niveau absolu. */
 const MIN_DBFS = -65;
-/** La voix est au plus à cela sous les sons forts de l'audio. Plus bas : un frottement, au loin. */
-const BELOW_LOUD = 20;
+/** La voix est au plus à cela sous les sons forts de l'audio. Plus bas : un petit bruit, au loin. */
+const BELOW_LOUD = 28;
 /** Voix à peine plus forte que le bruit : on ne sait pas où elle commence, on ne coupe rien. */
 const MIN_CONTRAST = 15;
 
@@ -43,8 +46,13 @@ export function keptFrames(levels: Float64Array): [number, number] {
   if (loud - noise < MIN_CONTRAST) return whole;
   const voice = voiceBounds(levels, Math.max(audible, loud - BELOW_LOUD));
   if (!voice) return whole;
-  // Le début et la fin d'un mot sont plus faibles que son milieu.
   let [first, last] = voice;
+  const widest = voiceBounds(levels, audible) ?? voice;
+  const lost = (from: number, to: number) =>
+    levels.subarray(from, to).filter((level) => level >= audible).length > MAX_LOST;
+  if (lost(0, Math.max(0, first - MARGIN))) first = widest[0];
+  if (lost(Math.min(count, last + MARGIN), count)) last = widest[1];
+  // Le début et la fin d'un mot sont plus faibles que son milieu.
   while (first > 0 && levels[first - 1]! >= audible) first--;
   while (last < count && levels[last]! >= audible) last++;
 
