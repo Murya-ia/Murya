@@ -241,7 +241,7 @@ du worker), et les workflows Worker / Sauvegarde / Exports lancés à la main.
 
 | Élément        | Valeur                                                               |
 | -------------- | -------------------------------------------------------------------- |
-| Compte         | `mmmuryaa@gmail.com` (connexion avec le GitHub d'équipe `murya-ai`)  |
+| Compte         | l'adresse de l'équipe (dans Bitwarden), par le GitHub `murya-ai`     |
 | Organisation   | Murya (offre gratuite)                                               |
 | Projet staging | `murya-staging`, réf. `zsjvyiirvpqigqsvwcgy`, région West EU (Paris) |
 | Adresse API    | https://zsjvyiirvpqigqsvwcgy.supabase.co                             |
