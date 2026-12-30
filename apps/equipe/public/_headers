@@ -1,8 +1,10 @@
 # En-têtes de sécurité appliqués par Cloudflare (Worker « fichiers statiques »).
-# connect-src : Supabase (*.supabase.co) et l'API ; à restreindre quand le domaine sera acheté.
+# connect-src : seulement l'API, Supabase et le stockage des audios. Une nouvelle adresse (nom de domaine
+# acheté, nouveau projet) est à ajouter ici, sinon le navigateur la bloque.
 /*
+  Strict-Transport-Security: max-age=31536000
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
   X-Robots-Tag: noindex
   Permissions-Policy: microphone=(), camera=(), geolocation=()
-  Content-Security-Policy: default-src 'self'; connect-src 'self' https: wss://*.supabase.co; media-src 'self' blob: https:; img-src 'self' data: blob: https://*.r2.cloudflarestorage.com; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'
+  Content-Security-Policy: default-src 'self'; connect-src 'self' https://murya-api.murya-api.workers.dev https://murya-api-staging.murya-api.workers.dev https://agmwkzuxydcvzsprotaw.supabase.co wss://agmwkzuxydcvzsprotaw.supabase.co https://zsjvyiirvpqigqsvwcgy.supabase.co wss://zsjvyiirvpqigqsvwcgy.supabase.co https://*.r2.cloudflarestorage.com; media-src 'self' blob: https:; img-src 'self' data: blob: https://*.r2.cloudflarestorage.com; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
