@@ -71,6 +71,7 @@ const BLOCK_CODES = new Set([
   'phrase_non_attribuee',
   'phrase_inconnue',
   'enregistrement_inconnu',
+  'trop_de_prises',
   'requete_invalide',
 ]);
 
